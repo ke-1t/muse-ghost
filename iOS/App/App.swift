@@ -3,6 +3,7 @@ import SwiftUI
 @main struct FlightApp: App {
     @StateObject private var check = ControlHost.setup
     @StateObject private var live = ControlHost.live
+    @StateObject private var language = AppLanguageStore.shared
     init() {
         CrashNotes.shared.listen()
         MindLog.woke()
@@ -18,6 +19,7 @@ import SwiftUI
     var body: some Scene {
         WindowGroup {
             root
+                .environment(\.locale, language.locale)
                 .onReceive(NotificationCenter.default.publisher(for: UIApplication.didBecomeActiveNotification)) {
                     _ in live.foreground()
                 }
@@ -43,7 +45,7 @@ private struct TouchPad: UIViewRepresentable {
         let view = FlightTarget()
         view.backgroundColor = .clear
         view.isAccessibilityElement = true
-        view.accessibilityLabel = "Local touch target"
+        view.accessibilityLabel = GhostL10n.tr("Local touch target")
         view.accessibilityTraits = .image
         view.model = model
         model.target = view
@@ -51,19 +53,23 @@ private struct TouchPad: UIViewRepresentable {
     }
     func updateUIView(_ view: FlightTarget, context: Context) {
         model.target = view
-        view.accessibilityValue = model.hit ? "Touch received" : "Waiting"
+        view.accessibilityLabel = GhostL10n.tr("Local touch target")
+        view.accessibilityValue = GhostL10n.tr(model.hit ? "Touch received" : "Waiting")
     }
 }
 
 struct FlightView: View {
     @ObservedObject var model: FlightModel
+    @ObservedObject private var language = AppLanguageStore.shared
     @Environment(\.accessibilityReduceMotion) private var reduced
     @Environment(\.dynamicTypeSize) private var type
     private var fault: FlightFault? { model.busy || model.pairing ? nil : model.fault }
     private var action: some View {
         Button(
-            model.repairSuggested || model.fault?.fix == .pair
-                ? "Pair again" : model.paired ? "Test one tap" : "Pair this iPhone"
+            GhostL10n.tr(
+                model.repairSuggested || model.fault?.fix == .pair
+                    ? "Pair again" : model.paired ? "Test one tap" : "Pair this iPhone"
+            )
         ) {
             if model.paired && !model.repairSuggested && model.fault?.fix != .pair { model.test() } else { model.pair() }
         }.buttonStyle(FlightButton())
@@ -75,9 +81,9 @@ struct FlightView: View {
             VStack(spacing: 8) {
                 ScrollView {
                     FlightTitle(
-                        title: model.title.isEmpty ? (model.paired ? "Hands off" : "Pair this iPhone") : model.title,
-                        words: model.info.isEmpty
-                            ? (model.paired ? "MuseGhost taps the circle below by itself." : "Pair first, then try one tap here.") : model.info
+                        title: fault?.localizedTitle ?? (model.title.isEmpty ? GhostL10n.tr(model.paired ? "Hands off" : "Pair this iPhone") : GhostL10n.tr(model.title)),
+                        words: fault?.localizedMessage ?? (model.info.isEmpty
+                            ? GhostL10n.tr(model.paired ? "MuseGhost taps the circle below by itself." : "Pair first, then try one tap here.") : GhostL10n.tr(model.info))
                     )
                     .padding(.top, 14).frame(maxWidth: 480).frame(maxWidth: .infinity)
                 }
@@ -87,9 +93,9 @@ struct FlightView: View {
                 // between issuing the tap and receiving the UIKit event.
                 ZStack {
                     Circle().stroke(FlightPalette.line, lineWidth: 1.5)
-                    Circle().fill(model.hit ? FlightPalette.good : FlightPalette.accent).padding(model.armed ? 8 : 14)
+                    Circle().fill(model.hit ? FlightPalette.good : FlightPalette.ink).padding(model.armed ? 8 : 14)
                     Image(systemName: model.hit ? "checkmark" : "hand.tap")
-                        .font(.system(size: diameter * 0.28, weight: .medium)).foregroundStyle(.white)
+                        .font(.system(size: diameter * 0.28, weight: .medium)).foregroundStyle(FlightPalette.ground)
                 }
                 .animation(reduced ? nil : .smooth(duration: 0.24), value: model.hit)
                 .allowsHitTesting(false).accessibilityHidden(true).frame(width: diameter, height: diameter)
@@ -110,12 +116,12 @@ struct FlightView: View {
                         .defaultScrollAnchor(.bottom, for: .alignment)
                         .id(fault?.code)
                     Group {
-                        if model.busy || model.pairing { Button("Cancel", action: model.stop).buttonStyle(FlightButton(.quiet)) }
+                        if model.busy || model.pairing { Button(GhostL10n.tr("Cancel"), action: model.stop).buttonStyle(FlightButton(.quiet)) }
                         else { action }
                     }
                     .frame(maxWidth: 480)
                     if fault == nil, !model.busy, !model.pairing {
-                        Text(model.paired ? "Needs WireGuard (MuseGhost-Loopback) connected." : "The pairing stays on this iPhone.")
+                        Text(verbatim: GhostL10n.tr(model.paired ? "Needs WireGuard (MuseGhost-Loopback) connected." : "The pairing stays on this iPhone."))
                             .font(.footnote).foregroundStyle(FlightPalette.detail).fixedSize(horizontal: false, vertical: true)
                     }
                 }
@@ -125,7 +131,7 @@ struct FlightView: View {
             .frame(width: space.size.width, height: space.size.height)
         }
         .foregroundStyle(FlightPalette.ink)
-        .background { FlightPalette.ground.ignoresSafeArea() }.tint(FlightPalette.accent)
+        .background { FlightPalette.ground.ignoresSafeArea() }.tint(FlightPalette.ink)
         .onReceive(NotificationCenter.default.publisher(for: UIApplication.willResignActiveNotification)) { _ in
             model.leaving()
         }

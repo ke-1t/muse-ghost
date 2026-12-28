@@ -7,6 +7,7 @@ import UIKit
 struct LiveView: View {
     @ObservedObject var model: FlightLive
     @ObservedObject var setup: FlightModel
+    @ObservedObject private var language = AppLanguageStore.shared
     @Environment(\.scenePhase) private var scene
     @Environment(\.accessibilityReduceMotion) private var reduced
     @Environment(\.dynamicTypeSize) private var typeSize
@@ -137,14 +138,14 @@ struct LiveView: View {
             // of presented controllers. Push it only after the sheet is gone.
             .navigationDestination(isPresented: $showTest) {
                 FlightView(model: setup)
-                    .navigationTitle("Test one tap")
+                    .navigationTitle(GhostL10n.tr("Test one tap"))
                     .navigationBarTitleDisplayMode(.inline)
                     .navigationBarBackButtonHidden(setup.busy || setup.pairing)
                     .toolbar(.visible, for: .navigationBar)
             }
         }
         .preferredColorScheme(.light)
-        .tint(FlightPalette.accent)
+        .tint(FlightPalette.ink)
         .sheet(item: $sheet, onDismiss: finishSheet) { panel in
             Group {
                 switch panel {
@@ -200,16 +201,12 @@ struct LiveView: View {
 
     private var header: some View {
         HStack(spacing: 0) {
-            HStack(spacing: 8) {
-                ZStack {
-                    RoundedRectangle(cornerRadius: 7, style: .continuous)
-                        .fill(FlightPalette.accentDeep)
-                    GhostMark()
-                        .fill(.white, style: FillStyle(eoFill: true))
-                        .frame(width: 21, height: 21)
-                }
-                .frame(width: 26, height: 26)
-                .accessibilityHidden(true)
+            HStack(spacing: 6) {
+                Image("GhostArt")
+                    .resizable()
+                    .scaledToFit()
+                    .frame(width: 24, height: 24)
+                    .accessibilityHidden(true)
                 Text("MuseGhost").font(.headline).tracking(-0.3)
                     .lineLimit(1).minimumScaleFactor(0.72).accessibilityAddTraits(.isHeader)
             }
@@ -219,15 +216,15 @@ struct LiveView: View {
                     Circle().fill(FlightPalette.stop).frame(width: 8, height: 8).accessibilityHidden(true)
                     Text(elapsed).font(.subheadline.weight(.medium)).monospacedDigit()
                 }
-                .padding(.trailing, 10).accessibilityElement(children: .combine).accessibilityLabel("Session time \(elapsed)")
+                .padding(.trailing, 10).accessibilityElement(children: .combine).accessibilityLabel(GhostL10n.format("Session time %@", elapsed))
             }
             if idle {
                 ShareLink(item: MuseInfo.repo) { Image(systemName: "square.and.arrow.up") }
-                    .buttonStyle(FlightIconButton()).accessibilityLabel("Share MuseGhost").accessibilityIdentifier("flight.share")
-                tool("Help", "questionmark", id: "flight.help") { sheet = .help }
-                tool("Settings", "gearshape", id: "flight.settings") { sheet = .settings }
+                    .buttonStyle(FlightIconButton()).accessibilityLabel(GhostL10n.tr("Share MuseGhost")).accessibilityIdentifier("flight.share")
+                tool(GhostL10n.tr("Help"), "questionmark", id: "flight.help") { sheet = .help }
+                tool(GhostL10n.tr("Settings"), "gearshape", id: "flight.settings") { sheet = .settings }
                 if canSkip {
-                    tool("Close setup", "xmark", id: "flight.skip") {
+                    tool(GhostL10n.tr("Close setup"), "xmark", id: "flight.skip") {
                         pendingCheck = false
                         model.dismissError()
                         completedSetup = true
@@ -241,7 +238,7 @@ struct LiveView: View {
     private var canSkip: Bool {
         guided && setup.paired && model.signedIn && model.supportStep != .offer && !model.needsPairing && !setup.repairSuggested
     }
-    private func tool(_ name: LocalizedStringKey, _ icon: String, id: String, perform: @escaping () -> Void) -> some View {
+    private func tool(_ name: String, _ icon: String, id: String, perform: @escaping () -> Void) -> some View {
         Button(action: perform) { Image(systemName: icon) }
             .buttonStyle(FlightIconButton()).accessibilityLabel(name).accessibilityIdentifier(id)
     }
@@ -253,7 +250,7 @@ struct LiveView: View {
         VStack(alignment: .leading, spacing: 0) {
             if sharing {
                 FlightTitle(title: headline).padding(.bottom, 28)
-                FlightSteps(steps: model.todo.isEmpty ? SharePanel.steps : model.todo, now: model.todo.isEmpty ? 0 : model.todoNow)
+                FlightSteps(steps: model.todo.isEmpty ? SharePanel.localizedSteps : model.todo.map { GhostL10n.tr($0) }, now: model.todo.isEmpty ? 0 : model.todoNow)
                 if airy { Spacer(minLength: 0) }
             } else {
                 if airy { Spacer(minLength: 8) }
@@ -271,7 +268,7 @@ struct LiveView: View {
         let size: CGFloat = typeSize.isAccessibilitySize ? 96 : answer != nil || said != nil || model.ask != nil ? 132 : interrupted ? 0 : 216
         return FlightCloud(level: level, live: live, moving: !idle, paused: paused)
             .frame(width: size, height: size).opacity(size == 0 ? 0 : 1)
-            .contentShape(RoundedRectangle(cornerRadius: size * 0.27, style: .continuous))
+            .contentShape(Circle())
             .rotationEffect(.degrees(turns * 360))
             .onTapGesture {
                 reset()
@@ -287,37 +284,37 @@ struct LiveView: View {
     }
 
     private var headline: String {
-        if setup.pairing || setup.busy { return setup.title }
-        if model.signingIn { return "Finish pairing" }
+        if setup.pairing || setup.busy { return GhostL10n.tr(setup.title) }
+        if model.signingIn { return GhostL10n.tr("Finish pairing") }
         switch model.phase {
         case .idle:
-            if interrupted, let fault = model.fault { return fault.title }
-            if micDenied { return "Turn on the microphone" }
-            if model.checked { return "Connection works" }
-            return "Ready when you are"
-        case .waking, .connecting: return model.checking ? "Checking your iPhone" : "Getting ready"
-        case .sharing: return "Share your screen"
-        case .live: return model.ask == nil ? "Waiting for Muse" : "Allow this step?"
-        case .testing: return "Checking your iPhone"
-        case .stopping: return model.status.isEmpty ? "Stopping session" : "Getting ready"
+            if interrupted, let fault = model.fault { return fault.localizedTitle }
+            if micDenied { return GhostL10n.tr("Turn on the microphone") }
+            if model.checked { return GhostL10n.tr("Connection works") }
+            return GhostL10n.tr("Ready when you are")
+        case .waking, .connecting: return GhostL10n.tr(model.checking ? "Checking your iPhone" : "Getting ready")
+        case .sharing: return GhostL10n.tr("Share your screen")
+        case .live: return GhostL10n.tr(model.ask == nil ? "Waiting for Muse" : "Allow this step?")
+        case .testing: return GhostL10n.tr("Checking your iPhone")
+        case .stopping: return GhostL10n.tr(model.status.isEmpty ? "Stopping session" : "Getting ready")
         }
     }
     private var detail: String {
-        if setup.pairing || setup.busy { return setup.info }
-        if model.signingIn { return "Finish connecting, then come back here." }
-        if interrupted { return model.fault?.message ?? "" }
-        if !model.status.isEmpty && model.phase != .idle { return model.status }
+        if setup.pairing || setup.busy { return GhostL10n.tr(setup.info) }
+        if model.signingIn { return GhostL10n.tr("Finish connecting, then come back here.") }
+        if interrupted { return model.fault?.localizedMessage ?? "" }
+        if !model.status.isEmpty && model.phase != .idle { return GhostL10n.tr(model.status) }
         switch model.phase {
-        case .idle: return micDenied ? "MuseGhost needs microphone permission to share your screen." : model.checked ? "Muse can control this iPhone." : ""
-        case .live: return "Use any app. Come back here to answer prompts or stop."
-        case .waking, .connecting, .testing: return "Keep MuseGhost open."
+        case .idle: return micDenied ? GhostL10n.tr("MuseGhost needs microphone permission to share your screen.") : model.checked ? GhostL10n.tr("Muse can control this iPhone.") : ""
+        case .live: return GhostL10n.tr("Use any app. Come back here to answer prompts or stop.")
+        case .waking, .connecting, .testing: return GhostL10n.tr("Keep MuseGhost open.")
         case .sharing, .stopping: return ""
         }
     }
     @ViewBuilder private var message: some View {
         VStack(alignment: .leading, spacing: 14) {
             if let answer {
-                spoken(answer).accessibilityAction(named: "Clear answer", reset).accessibilityIdentifier("flight.answer")
+                spoken(answer).accessibilityAction(named: GhostL10n.tr("Clear answer"), reset).accessibilityIdentifier("flight.answer")
             } else if let ask = model.ask, live {
                 FlightTitle(title: headline)
                 Text(verbatim: ask.text).font(.title3).lineSpacing(3).privacySensitive()
@@ -332,7 +329,7 @@ struct LiveView: View {
                     FaultSteps(fault: fault).padding(.top, 14)
                     HStack(spacing: 18) {
                         FaultDetailsButton(fault: fault, report: model.report)
-                        Button("Dismiss", action: model.dismissError)
+                        Button(GhostL10n.tr("Dismiss"), action: model.dismissError)
                             .buttonStyle(FlightTextButton()).accessibilityIdentifier("flight.dismiss")
                     }
                     .padding(.leading, -6).padding(.top, 6)
@@ -352,7 +349,7 @@ struct LiveView: View {
     private var answering: some View {
         let empty = draft.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty
         return HStack(alignment: .bottom, spacing: 4) {
-            TextField("Reply to \(model.brain.name)", text: $draft, axis: .vertical).lineLimit(1...4)
+            TextField(GhostL10n.format("Reply to %@", model.brain.name), text: $draft, axis: .vertical).lineLimit(1...4)
                 .focused($writing).submitLabel(.send)
                 .onChange(of: draft) { _, text in
                     if text.hasSuffix("\n") { send() }
@@ -361,12 +358,12 @@ struct LiveView: View {
                 .accessibilityIdentifier("flight.reply")
             Button(action: send) {
                 Image(systemName: "arrow.up").font(.system(size: 16, weight: .bold))
-                    .foregroundStyle(empty ? FlightPalette.detail : .white)
-                    .frame(width: 38, height: 38).background(empty ? FlightPalette.soft : FlightPalette.accent, in: Circle())
+                    .foregroundStyle(empty ? FlightPalette.detail : FlightPalette.ground)
+                    .frame(width: 38, height: 38).background(empty ? FlightPalette.soft : FlightPalette.ink, in: Circle())
                     .frame(width: 58, height: 56).contentShape(Rectangle())
             }
             .disabled(empty)
-            .accessibilityLabel("Send").accessibilityIdentifier("flight.send")
+            .accessibilityLabel(GhostL10n.tr("Send")).accessibilityIdentifier("flight.send")
         }
         .flightCard(radius: 29)
     }
@@ -374,16 +371,16 @@ struct LiveView: View {
     @ViewBuilder private var action: some View {
         if live, model.ask != nil {
             HStack(spacing: 10) {
-                Button("Don’t Allow") { model.allow(false) }.buttonStyle(FlightButton(.quiet)).accessibilityIdentifier("flight.deny")
-                Button("Allow") { model.allow(true) }.buttonStyle(FlightButton()).accessibilityIdentifier("flight.allow")
+                Button(GhostL10n.tr("Don’t Allow")) { model.allow(false) }.buttonStyle(FlightButton(.quiet)).accessibilityIdentifier("flight.deny")
+                Button(GhostL10n.tr("Allow")) { model.allow(true) }.buttonStyle(FlightButton()).accessibilityIdentifier("flight.allow")
             }
-            Button("Stop \(model.brain.name)", action: model.stop).buttonStyle(FlightTextButton(color: FlightPalette.stop))
+            Button(GhostL10n.format("Stop %@", model.brain.name), action: model.stop).buttonStyle(FlightTextButton(color: FlightPalette.stop))
                 .accessibilityIdentifier("flight.stop")
         } else if live {
             answering
-            primary("Stop \(model.brain.name)", id: "stop", tone: .stop, perform: model.stop)
+            primary(GhostL10n.format("Stop %@", model.brain.name), id: "stop", tone: .stop, perform: model.stop)
         } else if !idle {
-            primary("Cancel", id: "stop", tone: .quiet) {
+            primary(GhostL10n.tr("Cancel"), id: "stop", tone: .quiet) {
                 if setup.pairing || setup.busy {
                     setup.stop()
                 } else if model.signingIn {
@@ -393,19 +390,19 @@ struct LiveView: View {
                 }
             }.disabled(model.phase == .stopping || model.supportStep == .installing)
         } else if interrupted, let fault = model.fault, fault.fix == .appSettings {
-            primary("Open Settings", id: "settings.open", perform: AppSettings.open)
+            primary(GhostL10n.tr("Open Settings"), id: "settings.open", perform: AppSettings.open)
         } else if interrupted, let fault = model.fault, fault.fix == .pair {
-            primary("Pair again", id: "repair", perform: setup.pair)
+            primary(GhostL10n.tr("Pair again"), id: "repair", perform: setup.pair)
         } else if !model.signedIn {
-            primary(model.brain.missing, id: "connect") {
+            primary(GhostL10n.tr(model.brain.missing), id: "connect") {
                 if model.brain == .phone { sheet = .mind }
                 else { sheet = .muse }
             }
         } else if micDenied {
-            primary("Open Settings", id: "microphone", perform: AppSettings.open)
+            primary(GhostL10n.tr("Open Settings"), id: "microphone", perform: AppSettings.open)
         } else {
             HStack(spacing: 10) {
-                primary(interrupted ? "Try again" : "Start MuseGhost", id: "start", perform: model.start)
+                primary(GhostL10n.tr(interrupted ? "Try again" : "Start MuseGhost"), id: "start", perform: model.start)
                 if !interrupted { SpeakButton() }
             }
         }
@@ -415,7 +412,7 @@ struct LiveView: View {
     }
     @ViewBuilder private var disclosure: some View {
         if settled {
-            Text(voiceNote ?? who)
+            Text(verbatim: voiceNote ?? who)
                 .font(.footnote).foregroundStyle(FlightPalette.detail).lineSpacing(2).multilineTextAlignment(typeSize.isAccessibilitySize ? .leading : .center)
                 .frame(maxWidth: .infinity, alignment: typeSize.isAccessibilitySize ? .leading : .center)
         }
@@ -423,13 +420,13 @@ struct LiveView: View {
     /// Who gets the screen while MuseGhost is waiting.
     private var who: String {
         switch model.brain {
-        case .phone: "The on-device executor runs locally on this iPhone."
-        case .ghost, .skydive, .mix: "Your Muse sees your screen while MuseGhost is active."
+        case .phone: GhostL10n.tr("The on-device executor runs locally on this iPhone.")
+        case .ghost, .skydive, .mix: GhostL10n.tr("Your Muse sees your screen while MuseGhost is active.")
         }
     }
     /// Only while the voice for spoken replies is on its way.
     private var voiceNote: String? {
-        if speaks, case .loading = BetterVoice.shared.state { return "Getting the voice ready… \(BetterVoice.shared.percent)%" }
+        if speaks, case .loading = BetterVoice.shared.state { return GhostL10n.format("Getting the voice ready… %d%%", BetterVoice.shared.percent) }
         return nil
     }
 
@@ -478,14 +475,16 @@ struct LiveView: View {
 /// The steps in iOS's own sharing panel.
 enum SharePanel {
     static let steps = ["Turn on **Microphone**.", "Choose **Share Entire Screen**.", "Tap outside the panel to close it."]
+    static var localizedSteps: [String] { steps.map { GhostL10n.tr($0) } }
 }
 
 /// Something to ask Muse, one idea at a time.
 private struct Prompts: View {
     @State private var index = 0
+    @ObservedObject private var language = AppLanguageStore.shared
     @Environment(\.accessibilityReduceMotion) private var reduced
     var body: some View {
-        Text("Try “\(Suggestion.all[index].words)”").font(.title3).foregroundStyle(FlightPalette.detail).lineSpacing(2)
+        Text(verbatim: GhostL10n.format("Try “%@”", GhostL10n.tr(Suggestion.all[index].words))).font(.title3).foregroundStyle(FlightPalette.detail).lineSpacing(2)
             .id(index).transition(.opacity)
             // Room for the longest, so nothing jumps.
             .frame(maxWidth: .infinity, minHeight: 56, alignment: .topLeading).fixedSize(horizontal: false, vertical: true)
@@ -501,6 +500,7 @@ private struct Prompts: View {
 /// Replies out loud, beside the button that starts a session.
 private struct SpeakButton: View {
     @AppStorage(SpeechChoice.speaks) private var speaks = false
+    @ObservedObject private var language = AppLanguageStore.shared
     var body: some View {
         Button { speaks.toggle() } label: {
             Image(systemName: speaks ? "speaker.wave.2.fill" : "speaker.slash").contentTransition(.symbolEffect(.replace))
@@ -508,7 +508,7 @@ private struct SpeakButton: View {
         .buttonStyle(FlightIconButton(filled: true, size: 58))
         .sensoryFeedback(.selection, trigger: speaks)
         .task(id: speaks) { if speaks { BetterVoice.shared.get() } }
-        .accessibilityLabel("Speak replies").accessibilityValue(speaks ? "On" : "Off").accessibilityAddTraits(.isToggle)
+        .accessibilityLabel(GhostL10n.tr("Speak replies")).accessibilityValue(GhostL10n.tr(speaks ? "On" : "Off")).accessibilityAddTraits(.isToggle)
         .accessibilityIdentifier("flight.speak")
     }
 }

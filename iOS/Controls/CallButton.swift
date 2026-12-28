@@ -25,7 +25,7 @@ struct CallButton: ControlWidget {
                 case .stopping: Label("Stopping…", systemImage: "hourglass")
                 }
             }
-            .tint(phase == .stopping ? .orange : phase == .live ? .red : .indigo)
+            .tint(phase == .stopping ? .orange : phase == .live ? .red : .cyan)
         }
         .displayName("MuseGhost")
         .description("Start or stop a MuseGhost session.")

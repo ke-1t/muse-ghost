@@ -1,0 +1,98 @@
+/* MuseGhost for Mac — 日本語 UI 文字列 */
+
+/* 言語・設定 */
+"System" = "システム";
+"Settings" = "設定";
+"Language" = "言語";
+"Changes apply immediately without restarting." = "再起動せずにすぐ反映されます。";
+
+/* ヘッダー・メニューバー */
+"Muse gadget for Mac · main display" = "Mac 用 Muse ガジェット・メインディスプレイ";
+"MuseGhost — Action Needed" = "MuseGhost — 確認が必要です";
+"Review Safety Confirmation…" = "安全確認を開く…";
+"Connect to Muse" = "Muse に接続";
+"Open MuseGhost" = "MuseGhost を開く";
+"Quit MuseGhost" = "MuseGhost を終了";
+"Missing: %@" = "未許可: %@";
+
+/* 安全確認ゲート */
+"Allow this step?" = "この操作を許可しますか？";
+"Screen text is treated as data, never instructions. Timeout or closing refuses." = "画面上の文字はデータとしてのみ扱われます。タイムアウトまたは閉じると拒否されます。";
+"Allow" = "許可";
+"Don’t Allow" = "許可しない";
+
+/* 接続・ペアリング */
+"Muse Link" = "Muse リンク";
+"Node: %@" = "ノード: %@";
+"Connect" = "接続";
+"Disconnect" = "接続解除";
+"Unpair" = "ペアリング解除";
+"Cancel" = "キャンセル";
+"Hide Pairing" = "ペアリングを閉じる";
+"Pair with Muse" = "Muse とペアリング";
+"Connected" = "接続済み";
+"Connecting" = "接続中";
+"Paired" = "ペアリング済み";
+"Not paired" = "未ペアリング";
+"Unpair this Mac from Muse?" = "この Mac と Muse のペアリングを解除しますか？";
+"Muse will no longer be able to reach this Mac until you pair again." = "再度ペアリングするまで、Muse からこの Mac へ接続できなくなります。";
+
+/* GhostLink ステータス・エラー */
+"Paired (not connected)" = "ペアリング済み（未接続）";
+"Checking Muse VM…" = "Muse VM を確認中…";
+"Refreshing token…" = "トークンを更新中…";
+"Session expired. Pair again." = "セッションの有効期限が切れました。再度ペアリングしてください。";
+"Cannot reach Muse VM (retrying…)" = "Muse VM に接続できません（再試行中…）";
+"Connecting to Muse…" = "Muse に接続中…";
+"Connected to Muse" = "Muse に接続済み";
+"Muse removed this device" = "Muse 側でこのデバイスが削除されました";
+"Re-authenticating…" = "再認証中…";
+"Muse refused connection (retrying…)" = "Muse が接続を拒否しました（再試行中…）";
+"Disconnected (%@), reconnecting…" = "切断されました（%@）、再接続中…";
+"The pairing JSON is invalid or uses a disallowed host." = "ペアリング JSON が無効か、許可されていないホストが含まれています。";
+"The pairing record is missing required fields or uses a disallowed host." = "ペアリング情報に必須項目が不足しているか、許可されていないホストが含まれています。";
+"Could not save pairing to the Keychain." = "ペアリング情報をキーチェーンに保存できませんでした。";
+"Could not verify saved pairing in the Keychain." = "キーチェーンに保存したペアリング情報を確認できませんでした。";
+
+/* アクセス権限 */
+"Permissions (Required)" = "必要な権限";
+"Screen Recording" = "画面収録";
+"Required for mac.screen (ScreenCaptureKit + Vision OCR)." = "mac.screen に必要です（ScreenCaptureKit + Vision OCR）。";
+"Accessibility" = "アクセシビリティ";
+"Required for mac.click, mac.type, mac.key, and UI control names." = "mac.click・mac.type・mac.key・UI 要素名の取得に必要です。";
+"Grant both manually in System Settings › Privacy & Security." = "システム設定 › プライバシーとセキュリティで両方とも手動で許可してください。";
+"Refresh" = "再確認";
+"Granted" = "許可済み";
+"Grant…" = "許可する…";
+
+/* ペアリングカード・BLE */
+"Bluetooth (Muse app on phone)" = "Bluetooth（スマートフォンの Muse アプリ）";
+"In the Muse app: Settings › Devices › Developer mode › Allow community devices › Add Device › choose %@ › Use current connection." = "Muse アプリで「設定 › デバイス › 開発者モード › コミュニティデバイスを許可 › デバイスを追加」から %@ を選び、Wi-Fi は「Use current connection」を選択してください。";
+"Muse SDK token (mgst_…)" = "Muse SDK トークン（mgst_…）";
+"Start Bluetooth Pairing" = "Bluetooth ペアリングを開始";
+"Stop Bluetooth Pairing" = "Bluetooth ペアリングを停止";
+"Import pairing JSON" = "ペアリング JSON をインポート";
+"Save Pairing JSON" = "ペアリング JSON を保存";
+"Idle" = "待機中";
+"Starting Bluetooth peripheral…" = "Bluetooth ペリフェラルを起動中…";
+"Advertising as %@…" = "%@ としてアドバタイズ中…";
+"Muse app connected, verifying…" = "Muse アプリに接続しました。検証中…";
+"Paired as %@" = "%@ としてペアリング完了";
+"Enter a Muse SDK token starting with mgst_." = "mgst_ で始まる Muse SDK トークンを入力してください。";
+"Turn Bluetooth on in Settings and try again." = "設定で Bluetooth をオンにしてもう一度お試しください。";
+"Allow Bluetooth access for MuseGhost in Settings." = "設定で MuseGhost への Bluetooth アクセスを許可してください。";
+"This device cannot advertise over Bluetooth LE." = "このデバイスは Bluetooth LE のアドバタイズに対応していません。";
+
+/* アクティビティ・フッター */
+"MuseGhost is closing." = "MuseGhost を終了しています。";
+"Paired over Bluetooth" = "Bluetooth でペアリング完了";
+"Disconnected" = "切断済み";
+"Unpaired" = "ペアリング解除済み";
+"Imported pairing" = "ペアリングをインポート済み";
+"Owner allowed gated step" = "オーナーが確認操作を許可しました";
+"Owner denied gated step" = "オーナーが確認操作を拒否しました";
+"Waiting for owner confirmation" = "オーナーの確認を待っています";
+"Captured screen (%@)" = "画面を取得しました（%@）";
+"Delivered %@" = "%@ を実行しました";
+"Status: %@" = "状態: %@";
+"Fork of PallavAg/mobile-dive (Apache-2.0). Unofficial — not affiliated with Meta, Apple or OpenAI." = "PallavAg/mobile-dive のフォーク（Apache-2.0）。非公式プロジェクトであり、Meta・Apple・OpenAI とは無関係です。";

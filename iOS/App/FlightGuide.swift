@@ -10,6 +10,7 @@ struct FlightGuide: View {
     let test: () -> Void
     /// Opens Muse gadget pairing (BLE or Mac handoff JSON).
     let pairMuse: () -> Void
+    @ObservedObject private var language = AppLanguageStore.shared
     @Environment(\.accessibilityReduceMotion) private var reduced
     @Environment(\.dynamicTypeSize) private var type
     @Environment(\.scenePhase) private var scene
@@ -36,44 +37,44 @@ struct FlightGuide: View {
     }
     private var page: Page {
         if device.pairing && device.listed {
-            return Page(title: "Approve in Settings", steps: Pairing.steps, now: nil)
+            return Page(title: GhostL10n.tr("Approve in Settings"), steps: Pairing.localizedSteps, now: nil)
         }
-        if device.pairing || device.busy { return Page(title: device.title, words: device.info) }
-        if let fault { return Page(title: fault.title, words: fault.message, steps: fault.steps) }
+        if device.pairing || device.busy { return Page(title: GhostL10n.tr(device.title), words: GhostL10n.tr(device.info)) }
+        if let fault { return Page(title: fault.localizedTitle, words: fault.localizedMessage, steps: fault.localizedSteps) }
         if repair && !busy {
-            return Page(title: "Pair this iPhone again", words: "iOS no longer accepts the saved pairing. Your Muse link stays paired.", steps: ["Tap **Pair again**."] + Pairing.steps)
+            return Page(title: GhostL10n.tr("Pair this iPhone again"), words: GhostL10n.tr("iOS no longer accepts the saved pairing. Your Muse link stays paired."), steps: [GhostL10n.tr("Tap **Pair again**.")] + Pairing.localizedSteps)
         }
-        if model.signingIn { return Page(title: "Finish pairing", words: "Complete pairing, then come back here.") }
-        if model.supportStep.busy { return Page(title: "Preparing your iPhone", words: "Keep MuseGhost open. This happens once.") }
+        if model.signingIn { return Page(title: GhostL10n.tr("Finish pairing"), words: GhostL10n.tr("Complete pairing, then come back here.")) }
+        if model.supportStep.busy { return Page(title: GhostL10n.tr("Preparing your iPhone"), words: GhostL10n.tr("Keep MuseGhost open. This happens once.")) }
         if busy {
             if !model.todo.isEmpty {
                 // The last step always turns the network on again.
                 let online = model.todoNow == model.todo.count - 1
-                return Page(title: online ? "Go back online" : "Go offline for a moment", words: online ? "" : "iOS can’t open its controls on cellular alone.", steps: model.todo, now: model.todoNow)
+                return Page(title: GhostL10n.tr(online ? "Go back online" : "Go offline for a moment"), words: online ? "" : GhostL10n.tr("iOS can’t open its controls on cellular alone."), steps: model.todo.map { GhostL10n.tr($0) }, now: model.todoNow)
             }
-            return Page(title: "Checking your iPhone", words: "Keep WireGuard connected while this runs.", note: model.status)
+            return Page(title: GhostL10n.tr("Checking your iPhone"), words: GhostL10n.tr("Keep WireGuard connected while this runs."), note: GhostL10n.tr(model.status))
         }
         if fresh {
-            return Page(title: device.title.isEmpty ? "Your iPhone,\nfor your Muse" : device.title,
-                words: device.info.isEmpty ? "Let your Muse see the screen, tap and type — no extra hardware." : device.info,
-                steps: ["**Pair.** Approve MuseGhost in Settings.", "**Check.** Make sure it can tap and type.", "**Connect.** Pair this iPhone with Muse."], now: 0,
-                note: "You need Wi-Fi. The pairing stays on this iPhone.")
+            return Page(title: device.title.isEmpty ? GhostL10n.tr("Your iPhone,\nfor your Muse") : GhostL10n.tr(device.title),
+                words: device.info.isEmpty ? GhostL10n.tr("Let your Muse see the screen, tap and type — no extra hardware.") : GhostL10n.tr(device.info),
+                steps: [GhostL10n.tr("**Pair.** Approve MuseGhost in Settings."), GhostL10n.tr("**Check.** Make sure it can tap and type."), GhostL10n.tr("**Connect.** Pair this iPhone with Muse.")], now: 0,
+                note: GhostL10n.tr("You need Wi-Fi. The pairing stays on this iPhone."))
         }
         if offer {
-            return Page(title: "One small download", words: "Apple’s control files let MuseGhost tap, type and switch apps. iOS needs them once.",
-                note: "20.5 MB from GitHub or jsDelivr. Apple gets device details to approve them.")
+            return Page(title: GhostL10n.tr("One small download"), words: GhostL10n.tr("Apple’s control files let MuseGhost tap, type and switch apps. iOS needs them once."),
+                note: GhostL10n.tr("20.5 MB from GitHub or jsDelivr. Apple gets device details to approve them."))
         }
-        if complete { return Page(title: "You’re all set", words: "Start MuseGhost, share your screen and let your Muse take it from there.", note: "iOS asks for your screen and microphone every time. Risky steps always ask you first.") }
+        if complete { return Page(title: GhostL10n.tr("You’re all set"), words: GhostL10n.tr("Start MuseGhost, share your screen and let your Muse take it from there."), note: GhostL10n.tr("iOS asks for your screen and microphone every time. Risky steps always ask you first.")) }
         if verified {
             return Page(
-                title: "Pair with Muse",
-                words: "Your iPhone is ready. Pair over Bluetooth from a second phone running the Muse app, or import pairing JSON from a Mac.",
-                note: "Credentials stay in this iPhone’s device-only Keychain."
+                title: GhostL10n.tr("Pair with Muse"),
+                words: GhostL10n.tr("Your iPhone is ready. Pair over Bluetooth from a second phone running the Muse app, or import pairing JSON from a Mac."),
+                note: GhostL10n.tr("Credentials stay in this iPhone’s device-only Keychain.")
             )
         }
-        return Page(title: "Check your iPhone", words: "Make sure MuseGhost can tap and type here.",
-            steps: ["Turn on **MuseGhost-Loopback** in **WireGuard** (export the config in Settings › Connection).", "Tap **Check connection**.", "Keep MuseGhost open until it’s done."],
-            note: "MuseGhost has no VPN of its own. Setup may download 20.5 MB and send device details to Apple.")
+        return Page(title: GhostL10n.tr("Check your iPhone"), words: GhostL10n.tr("Make sure MuseGhost can tap and type here."),
+            steps: [GhostL10n.tr("Turn on **MuseGhost-Loopback** in **WireGuard** (export the config in Settings › Connection)."), GhostL10n.tr("Tap **Check connection**."), GhostL10n.tr("Keep MuseGhost open until it’s done.")],
+            note: GhostL10n.tr("MuseGhost has no VPN of its own. Setup may download 20.5 MB and send device details to Apple."))
     }
 
     var body: some View {
@@ -118,7 +119,7 @@ struct FlightGuide: View {
                     FlightRow(title: "What Apple gets", note: "Device identifiers, to approve the files. Never your screen or microphone.", icon: "lock")
                     FlightRow(title: "Loopback VPN", note: "Keep WireGuard connected; the download and DNS go direct.", icon: "network")
                 }
-                Button("Check again") {
+                Button(GhostL10n.tr("Check again")) {
                     recheck = true
                     showingDetails = false
                 }
@@ -156,22 +157,22 @@ struct FlightGuide: View {
     private func preparing(_ value: Double) -> some View {
         VStack(alignment: .leading, spacing: 12) {
             ProgressView(value: value).progressViewStyle(SetupTrack())
-                .accessibilityLabel("Setup progress").accessibilityIdentifier("flight.preparation.progress")
+                .accessibilityLabel(GhostL10n.tr("Setup progress")).accessibilityIdentifier("flight.preparation.progress")
                 .animation(reduced ? nil : .easeOut(duration: 0.23), value: value)
-            Text(model.supportStep.words).font(.subheadline).foregroundStyle(FlightPalette.detail)
+            Text(verbatim: model.supportStep.words).font(.subheadline).foregroundStyle(FlightPalette.detail)
                 .contentTransition(.opacity)
         }
     }
     private func waiting(_ page: Page) -> some View {
         HStack(spacing: 10) {
             ProgressView().tint(FlightPalette.detail)
-            Text(device.listed ? "Waiting for your approval" : page.note.isEmpty ? "One moment" : page.note)
+            Text(verbatim: device.listed ? GhostL10n.tr("Waiting for your approval") : page.note.isEmpty ? GhostL10n.tr("One moment") : page.note)
         }
         .font(.subheadline).foregroundStyle(FlightPalette.detail).padding(.bottom, 8).accessibilityElement(children: .combine)
     }
     @ViewBuilder private func footer(_ note: String) -> some View {
         if !note.isEmpty && !busy {
-            Text(note).font(.footnote).foregroundStyle(FlightPalette.detail).lineSpacing(2)
+            Text(verbatim: note).font(.footnote).foregroundStyle(FlightPalette.detail).lineSpacing(2)
                 .multilineTextAlignment(type.isAccessibilitySize ? .leading : .center)
                 .padding(.horizontal, type.isAccessibilitySize ? 0 : 12).padding(.top, 4).fixedSize(horizontal: false, vertical: true)
         }
@@ -183,19 +184,19 @@ struct FlightGuide: View {
                 VStack(spacing: 0) { choices(fault) }
             }
         } else if repair && !busy {
-            Button("Check again", action: check).accessibilityIdentifier("flight.recheck")
+            Button(GhostL10n.tr("Check again"), action: check).accessibilityIdentifier("flight.recheck")
         } else if complete {
-            Button("Test one tap", action: test).accessibilityIdentifier("flight.guide.tap")
+            Button(GhostL10n.tr("Test one tap"), action: test).accessibilityIdentifier("flight.guide.tap")
         } else if offer {
-            Button("About this download") { showingDetails = true }.accessibilityIdentifier("flight.details")
+            Button(GhostL10n.tr("About this download")) { showingDetails = true }.accessibilityIdentifier("flight.details")
         }
     }
     @ViewBuilder private func choices(_ fault: FlightFault) -> some View {
         Group {
             if fault.fix == .appSettings {
-                Button("Try again") { device.paired ? check() : device.pair() }.accessibilityIdentifier("flight.recheck")
+                Button(GhostL10n.tr("Try again")) { device.paired ? check() : device.pair() }.accessibilityIdentifier("flight.recheck")
             } else if device.paired && fault.fix != .retry && fault.fix != .prepare {
-                Button("Check again", action: check).accessibilityIdentifier("flight.recheck")
+                Button(GhostL10n.tr("Check again"), action: check).accessibilityIdentifier("flight.recheck")
             }
             FaultDetailsButton(fault: fault, report: report)
         }
@@ -247,27 +248,29 @@ struct FlightGuide: View {
         model.checkConnection()
     }
     private func button(_ label: LocalizedStringKey, _ id: String, _ tone: FlightButton.Tone = .primary, action: @escaping () -> Void) -> some View {
-        Button(label, action: action).buttonStyle(FlightButton(tone)).accessibilityIdentifier("flight." + id)
+        Button(action: action) { Text(label, bundle: language.bundle) }.buttonStyle(FlightButton(tone)).accessibilityIdentifier("flight." + id)
     }
 }
 
 /// Everything about approving MuseGhost in Settings, for setup and Help.
 enum Pairing {
     static let steps = ["Open **Settings › Privacy & Security**.", "At the bottom, tap **Developer Mode**.", "Choose **MuseGhost** and approve."]
+    static var localizedSteps: [String] { steps.map { GhostL10n.tr($0) } }
     static let missing = "Wait 10 seconds with MuseGhost open. Then close Settings from the app switcher and open it again."
     static let restart = "Restart, unlock and tap **Turn On**. Then open MuseGhost and pair again."
 
     struct Help: View {
+        @ObservedObject private var language = AppLanguageStore.shared
         var body: some View {
             VStack(alignment: .leading, spacing: 18) {
-                line("No Developer Mode?", missing)
-                line("Asked to restart?", restart)
+                line("No Developer Mode?", GhostL10n.tr(missing))
+                line("Asked to restart?", GhostL10n.tr(restart))
             }
             .padding(18).frame(maxWidth: .infinity, alignment: .leading).flightCard()
         }
         private func line(_ title: LocalizedStringKey, _ words: String) -> some View {
             VStack(alignment: .leading, spacing: 3) {
-                Text(title).font(.subheadline.weight(.semibold))
+                Text(title, bundle: language.bundle).font(.subheadline.weight(.semibold))
                 Text(FlightSteps.styled(words)).font(.subheadline).foregroundStyle(FlightPalette.detail).lineSpacing(2)
             }
             .fixedSize(horizontal: false, vertical: true).accessibilityElement(children: .combine)
@@ -279,13 +282,14 @@ enum Pairing {
 private struct SetupBar: View {
     let step: Int
     let finished: Bool
+    @ObservedObject private var language = AppLanguageStore.shared
     var body: some View {
         HStack(spacing: 6) {
             ForEach(1...3, id: \.self) { index in
-                Capsule().fill(finished || index <= step ? FlightPalette.accent : FlightPalette.line).frame(height: 3)
+                Capsule().fill(finished || index <= step ? FlightPalette.ink : FlightPalette.line).frame(height: 3)
             }
         }
-        .accessibilityElement(children: .ignore).accessibilityLabel(finished ? "Setup complete" : "Step \(step) of 3")
+        .accessibilityElement(children: .ignore).accessibilityLabel(finished ? GhostL10n.tr("Setup complete") : GhostL10n.format("Step %d of 3", step))
     }
 }
 
@@ -295,7 +299,7 @@ struct SetupTrack: ProgressViewStyle {
         Capsule().fill(FlightPalette.line)
             .overlay(alignment: .leading) {
                 GeometryReader { track in
-                    Capsule().fill(FlightPalette.accent).frame(width: track.size.width * (configuration.fractionCompleted ?? 0))
+                    Capsule().fill(FlightPalette.ink).frame(width: track.size.width * (configuration.fractionCompleted ?? 0))
                 }
             }
             .frame(height: 6)

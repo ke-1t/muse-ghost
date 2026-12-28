@@ -1,5 +1,6 @@
 import Foundation
 #if os(iOS)
+import Combine
 import UIKit
 import UserNotifications
 #endif
@@ -62,7 +63,7 @@ enum SessionStep: Equatable { case failed, success, review }
             do { try await Task.sleep(for: retryDelay) } catch { return }
             guard let self, !Task.isCancelled else {return}
             self.reportedOutage = true
-            self.issue("Controls are still offline. Check your connection or stop sharing.")
+            self.issue(GhostL10n.tr("Controls are still offline. Check your connection or stop sharing."))
         }
     }
     func issue(_ text: String) {
@@ -104,7 +105,7 @@ extension SessionNotices {
             case .answer(let value):
                 key = "answer"
                 let question = value.hasSuffix("?") || value.hasSuffix("？")
-                content.title = question ? "\(Brain.chosen.name) asks" : Brain.chosen.name
+                content.title = question ? GhostL10n.format("%@ asks", Brain.chosen.name) : Brain.chosen.name
                 content.body = value
                 content.categoryIdentifier = NoticeDesk.reply
                 if question { desk.asked() }
@@ -131,17 +132,28 @@ extension SessionNotices {
     /// A question went out, and no notification can show it.
     var onUnseen: (() -> Void)?
     private let center = UNUserNotificationCenter.current()
+    private var cancellables = Set<AnyCancellable>()
 
     override init() {
         super.init()
         center.delegate = self
-        let answer = UNTextInputNotificationAction(identifier: "reply", title: "Reply", options: [.authenticationRequired],
-            textInputButtonTitle: "Send", textInputPlaceholder: "Your answer")
+        registerCategories()
+        NotificationCenter.default.publisher(for: AppLanguageStore.didChangeNotification)
+            .receive(on: DispatchQueue.main)
+            .sink { [weak self] _ in
+                self?.registerCategories()
+            }
+            .store(in: &cancellables)
+    }
+
+    private func registerCategories() {
+        let answer = UNTextInputNotificationAction(identifier: "reply", title: GhostL10n.tr("Reply"), options: [.authenticationRequired],
+            textInputButtonTitle: GhostL10n.tr("Send"), textInputPlaceholder: GhostL10n.tr("Your answer"))
         center.setNotificationCategories([
             UNNotificationCategory(identifier: Self.reply, actions: [answer], intentIdentifiers: []),
             UNNotificationCategory(identifier: Self.consent, actions: [
-                UNNotificationAction(identifier: "allow", title: "Allow", options: [.authenticationRequired]),
-                UNNotificationAction(identifier: "deny", title: "Don’t Allow", options: [.destructive]),
+                UNNotificationAction(identifier: "allow", title: GhostL10n.tr("Allow"), options: [.authenticationRequired]),
+                UNNotificationAction(identifier: "deny", title: GhostL10n.tr("Don’t Allow"), options: [.destructive]),
             ], intentIdentifiers: []),
         ])
     }
@@ -153,7 +165,7 @@ extension SessionNotices {
     func show(_ ask: OwnerAsk) async -> Bool {
         guard await visible() else { return false }
         let content = UNMutableNotificationContent()
-        content.title = "Allow this step?"
+        content.title = GhostL10n.tr("Allow this step?")
         content.body = ask.text
         content.categoryIdentifier = Self.consent
         content.threadIdentifier = "mobile-dive-live"

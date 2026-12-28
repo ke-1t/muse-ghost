@@ -1,0 +1,660 @@
+/* MuseGhost for iPhone — English UI strings */
+
+/* Language & Common */
+"System" = "System";
+"Language" = "Language";
+"Changes apply immediately without restarting." = "Changes apply immediately without restarting.";
+"Done" = "Done";
+"Cancel" = "Cancel";
+"Dismiss" = "Dismiss";
+"Details" = "Details";
+"Details, code %@" = "Details, code %@";
+"Copy" = "Copy";
+"Copy report" = "Copy report";
+"Copy debug report" = "Copy debug report";
+"Copied" = "Copied";
+"Share" = "Share";
+"On" = "On";
+"Off" = "Off";
+"Stop" = "Stop";
+"Remove" = "Remove";
+"Send" = "Send";
+"Reply" = "Reply";
+"Try again" = "Try again";
+"Check again" = "Check again";
+"Open Settings" = "Open Settings";
+"One moment" = "One moment";
+"One moment…" = "One moment…";
+"Step %d. %@" = "Step %d. %@";
+"Step %d of 3" = "Step %d of 3";
+"Setup complete" = "Setup complete";
+"Setup progress" = "Setup progress";
+"MuseGhost activity" = "MuseGhost activity";
+"%d percent" = "%d percent";
+
+/* Main Screen (LiveView) */
+"Session time %@" = "Session time %@";
+"Share MuseGhost" = "Share MuseGhost";
+"Help" = "Help";
+"Settings" = "Settings";
+"Close setup" = "Close setup";
+"Finish pairing" = "Finish pairing";
+"Finish connecting, then come back here." = "Finish connecting, then come back here.";
+"Turn on the microphone" = "Turn on the microphone";
+"Connection works" = "Connection works";
+"Ready when you are" = "Ready when you are";
+"Checking your iPhone" = "Checking your iPhone";
+"Getting ready" = "Getting ready";
+"Share your screen" = "Share your screen";
+"Waiting for Muse" = "Waiting for Muse";
+"Allow this step?" = "Allow this step?";
+"Stopping session" = "Stopping session";
+"MuseGhost needs microphone permission to share your screen." = "MuseGhost needs microphone permission to share your screen.";
+"Muse can control this iPhone." = "Muse can control this iPhone.";
+"Use any app. Come back here to answer prompts or stop." = "Use any app. Come back here to answer prompts or stop.";
+"Keep MuseGhost open." = "Keep MuseGhost open.";
+"Clear answer" = "Clear answer";
+"Reply to %@" = "Reply to %@";
+"Allow" = "Allow";
+"Don’t Allow" = "Don’t Allow";
+"Stop %@" = "Stop %@";
+"Start MuseGhost" = "Start MuseGhost";
+"The on-device executor runs locally on this iPhone." = "The on-device executor runs locally on this iPhone.";
+"Your Muse sees your screen while MuseGhost is active." = "Your Muse sees your screen while MuseGhost is active.";
+"Getting the voice ready… %d%%" = "Getting the voice ready… %d%%";
+"Speak replies" = "Speak replies";
+"Try “%@”" = "Try “%@”";
+"“%@”" = "“%@”";
+
+/* Share Panel */
+"Turn on **Microphone**." = "Turn on **Microphone**.";
+"Choose **Share Entire Screen**." = "Choose **Share Entire Screen**.";
+"Tap outside the panel to close it." = "Tap outside the panel to close it.";
+
+/* Tap Test Screen (FlightView / FlightModel) */
+"Test one tap" = "Test one tap";
+"Local touch target" = "Local touch target";
+"Touch received" = "Touch received";
+"Waiting" = "Waiting";
+"Hands off" = "Hands off";
+"Pair this iPhone" = "Pair this iPhone";
+"Pair again" = "Pair again";
+"MuseGhost taps the circle below by itself." = "MuseGhost taps the circle below by itself.";
+"Pair first, then try one tap here." = "Pair first, then try one tap here.";
+"Needs WireGuard (MuseGhost-Loopback) connected." = "Needs WireGuard (MuseGhost-Loopback) connected.";
+"The pairing stays on this iPhone." = "The pairing stays on this iPhone.";
+"If iOS asks about Local Network, tap Allow." = "If iOS asks about Local Network, tap Allow.";
+"Approve in Settings" = "Approve in Settings";
+"Paired" = "Paired";
+"Pairing removed" = "Pairing removed";
+"Remove MuseGhost in Developer Mode to revoke the iOS pairing too." = "Remove MuseGhost in Developer Mode to revoke the iOS pairing too.";
+"Show the target" = "Show the target";
+"Keep the round target in view and try again." = "Keep the round target in view and try again.";
+"Preparing" = "Preparing";
+"Stay in MuseGhost." = "Stay in MuseGhost.";
+"Test stopped" = "Test stopped";
+"Keep MuseGhost visible and try again." = "Keep MuseGhost visible and try again.";
+"Connecting" = "Connecting";
+"Keep the phone upright." = "Keep the phone upright.";
+"Testing" = "Testing";
+"Don’t touch the target." = "Don’t touch the target.";
+"Touch verified" = "Touch verified";
+"One tap landed on the target." = "One tap landed on the target.";
+"Touch detected" = "Touch detected";
+"No verified tap" = "No verified tap";
+"The button responded without a timely confirmation. No retry." = "The button responded without a timely confirmation. No retry.";
+"iOS accepted the tap, but the button didn’t receive it. Close anything covering the target and test again." = "iOS accepted the tap, but the button didn’t receive it. Close anything covering the target and test again.";
+"Controls connected, but iOS didn’t confirm a tap. Go back and choose Check connection to finish setup." = "Controls connected, but iOS didn’t confirm a tap. Go back and choose Check connection to finish setup.";
+
+/* Settings */
+"To do" = "To do";
+"Turn on notifications" = "Turn on notifications";
+"So %@ can ask before risky steps" = "So %@ can ask before risky steps";
+"Your AI" = "Your AI";
+"Muse" = "Muse";
+"Executor" = "Executor";
+"Keyboard" = "Keyboard";
+"On-screen keyboard" = "On-screen keyboard";
+"Taps the keys you see. Slower, but works in any language." = "Taps the keys you see. Slower, but works in any language.";
+"Match your iPhone’s keyboard" = "Match your iPhone’s keyboard";
+"Find a layout" = "Find a layout";
+"Listen while speaking" = "Listen while speaking";
+"Start from any app" = "Start from any app";
+"Connection" = "Connection";
+"Fix a problem" = "Fix a problem";
+"About" = "About";
+"MuseGhost on GitHub" = "MuseGhost on GitHub";
+"Upstream: Mobile Dive" = "Upstream: Mobile Dive";
+"License (Apache-2.0)" = "License (Apache-2.0)";
+"Unpair %@" = "Unpair %@";
+"Unpair" = "Unpair";
+"Unpair this iPhone from Muse?" = "Unpair this iPhone from Muse?";
+"Unpair from Muse?" = "Unpair from Muse?";
+"Muse won’t be able to reach this iPhone until you pair again." = "Muse won’t be able to reach this iPhone until you pair again.";
+"MuseGhost %@\nFork of PallavAg/mobile-dive (Apache-2.0).\nUnofficial community project — not affiliated with Meta, Apple or OpenAI." = "MuseGhost %@\nFork of PallavAg/mobile-dive (Apache-2.0).\nUnofficial community project — not affiliated with Meta, Apple or OpenAI.";
+
+/* Settings → Connection & WireGuard & Muse Pairing */
+"Checks need WireGuard (MuseGhost-Loopback) connected." = "Checks need WireGuard (MuseGhost-Loopback) connected.";
+"Check connection" = "Check connection";
+"Setup guide" = "Setup guide";
+"Credentials stay in this iPhone’s device-only Keychain." = "Credentials stay in this iPhone’s device-only Keychain.";
+"Pair from a second phone running the Muse app over Bluetooth, or import pairing JSON from a Mac." = "Pair from a second phone running the Muse app over Bluetooth, or import pairing JSON from a Mac.";
+"Muse link" = "Muse link";
+"Connected" = "Connected";
+"Not paired" = "Not paired";
+"Disconnect Muse" = "Disconnect Muse";
+"Connect to Muse" = "Connect to Muse";
+"Unpair Muse" = "Unpair Muse";
+"Pair with Muse" = "Pair with Muse";
+"Set up executor" = "Set up executor";
+"Bluetooth or Mac handoff" = "Bluetooth or Mac handoff";
+"Install the official WireGuard app, import MuseGhost-Loopback.conf and turn it on. Keys are unique to this iPhone; DNS and other traffic stay untouched." = "Install the official WireGuard app, import MuseGhost-Loopback.conf and turn it on. Keys are unique to this iPhone; DNS and other traffic stay untouched.";
+"WireGuard" = "WireGuard";
+"Loopback VPN for 10.7.0.1 only" = "Loopback VPN for 10.7.0.1 only";
+"Export WireGuard config" = "Export WireGuard config";
+"MuseGhost-Loopback.conf" = "MuseGhost-Loopback.conf";
+"Pair again if iOS stops accepting this iPhone." = "Pair again if iOS stops accepting this iPhone.";
+"Remove pairing" = "Remove pairing";
+"Remove the pairing?" = "Remove the pairing?";
+"Muse can’t control this iPhone until you pair again." = "Muse can’t control this iPhone until you pair again.";
+"Bluetooth (second phone)" = "Bluetooth (second phone)";
+"On a second phone running the Muse app, enable Settings › Devices › Developer mode › Allow community devices, tap Add Device, choose %@, and pick “Use current connection” for Wi-Fi." = "On a second phone running the Muse app, enable Settings › Devices › Developer mode › Allow community devices, tap Add Device, choose %@, and pick “Use current connection” for Wi-Fi.";
+"Muse SDK token (mgst_…)" = "Muse SDK token (mgst_…)";
+"Stop pairing" = "Stop pairing";
+"Start Bluetooth pairing" = "Start Bluetooth pairing";
+"Import from Mac" = "Import from Mac";
+"If you paired using Muse Pair on a Mac, paste the pairing JSON here. It is saved only in this iPhone’s Keychain." = "If you paired using Muse Pair on a Mac, paste the pairing JSON here. It is saved only in this iPhone’s Keychain.";
+"Paste pairing JSON" = "Paste pairing JSON";
+"Save pairing" = "Save pairing";
+"Starting Bluetooth…" = "Starting Bluetooth…";
+"Advertising as %@…" = "Advertising as %@…";
+"Still waiting. Check that Allow community devices is enabled in the Muse app and Bluetooth is on." = "Still waiting. Check that Allow community devices is enabled in the Muse app and Bluetooth is on.";
+"Connected to Muse app. Choose “Use current connection” when asked for Wi-Fi." = "Connected to Muse app. Choose “Use current connection” when asked for Wi-Fi.";
+"Paired (%@)." = "Paired (%@).";
+
+/* GhostLink & GhostBLEPeripheral */
+"Paired (not connected)" = "Paired (not connected)";
+"Checking Muse VM…" = "Checking Muse VM…";
+"Refreshing token…" = "Refreshing token…";
+"Session expired. Pair again." = "Session expired. Pair again.";
+"Cannot reach Muse VM (retrying…)" = "Cannot reach Muse VM (retrying…)";
+"Connecting to Muse…" = "Connecting to Muse…";
+"Connected to Muse" = "Connected to Muse";
+"Muse removed this device" = "Muse removed this device";
+"Re-authenticating…" = "Re-authenticating…";
+"Muse refused connection (retrying…)" = "Muse refused connection (retrying…)";
+"Disconnected (%@), reconnecting…" = "Disconnected (%@), reconnecting…";
+"The pairing JSON is invalid or uses a disallowed host." = "The pairing JSON is invalid or uses a disallowed host.";
+"The pairing record is missing required fields or uses a disallowed host." = "The pairing record is missing required fields or uses a disallowed host.";
+"Could not save pairing to the Keychain." = "Could not save pairing to the Keychain.";
+"Could not verify saved pairing in the Keychain." = "Could not verify saved pairing in the Keychain.";
+"Enter a Muse SDK token starting with mgst_." = "Enter a Muse SDK token starting with mgst_.";
+"Turn Bluetooth on in Settings and try again." = "Turn Bluetooth on in Settings and try again.";
+"Allow Bluetooth access for MuseGhost in Settings." = "Allow Bluetooth access for MuseGhost in Settings.";
+"This device cannot advertise over Bluetooth LE." = "This device cannot advertise over Bluetooth LE.";
+
+/* Settings → Your AI & On-device Executor (OnPhonePage / PhoneMind) */
+"Brain" = "Brain";
+"Muse operates this iPhone over the Muse Gadget link (Bluetooth pairing + Noise XX)." = "Muse operates this iPhone over the Muse Gadget link (Bluetooth pairing + Noise XX).";
+"Active brain over Muse Gadget link" = "Active brain over Muse Gadget link";
+"On-device executor (Sico-GUI 4B)" = "On-device executor (Sico-GUI 4B)";
+"Optional on-device model used by Muse’s phone.task command for faster multi-step navigation. Not a standalone brain; every risky step still stops for your Allow." = "Optional on-device model used by Muse’s phone.task command for faster multi-step navigation. Not a standalone brain; every risky step still stops for your Allow.";
+"phone.task executor" = "phone.task executor";
+"Runs locally on the Neural Engine under Muse’s supervision" = "Runs locally on the Neural Engine under Muse’s supervision";
+"phone.task requires an iPhone with 8 GB of memory and DiveMind support." = "phone.task requires an iPhone with 8 GB of memory and DiveMind support.";
+"Not available on this iPhone" = "Not available on this iPhone";
+"Needs 8 GB of memory" = "Needs 8 GB of memory";
+"It always thinks when it gets stuck." = "It always thinks when it gets stuck.";
+"Think before every step" = "Think before every step";
+"Test it" = "Test it";
+"Remove it" = "Remove it";
+"Frees the storage" = "Frees the storage";
+"Remove the on-device executor from this iPhone?" = "Remove the on-device executor from this iPhone?";
+"To use phone.task again, you download and set it up again." = "To use phone.task again, you download and set it up again.";
+"For fixing a problem. What you said, each step and any errors, only on your clipboard." = "For fixing a problem. What you said, each step and any errors, only on your clipboard.";
+"You can use other apps meanwhile. iOS shows the progress." = "You can use other apps meanwhile. iOS shows the progress.";
+"Keep MuseGhost open until it’s done." = "Keep MuseGhost open until it’s done.";
+"You can use other apps meanwhile. Don’t restart this iPhone, or it starts over." = "You can use other apps meanwhile. Don’t restart this iPhone, or it starts over.";
+"Keep MuseGhost open. Don’t restart this iPhone, or it starts over." = "Keep MuseGhost open. Don’t restart this iPhone, or it starts over.";
+"Used by Muse’s phone.task command for multi-step navigation on-device. Every risky step still asks you first." = "Used by Muse’s phone.task command for multi-step navigation on-device. Every risky step still asks you first.";
+"Repairing the executor" = "Repairing the executor";
+"Setting up again" = "Setting up again";
+"Ready for phone.task. Runs on this iPhone." = "Ready for phone.task. Runs on this iPhone.";
+"Downloading" = "Downloading";
+"Setting up" = "Setting up";
+"The executor didn’t open" = "The executor didn’t open";
+"That didn’t work" = "That didn’t work";
+"Set up again" = "Set up again";
+"Set it up once" = "Set it up once";
+"Set up" = "Set up";
+"iOS fits the phone.task executor to this iPhone. It takes about %d minutes." = "iOS fits the phone.task executor to this iPhone. It takes about %d minutes.";
+"Download it once" = "Download it once";
+"Download" = "Download";
+"%@ GB from GitHub, best on Wi-Fi. Then about %d minutes of setup." = "%@ GB from GitHub, best on Wi-Fi. Then about %d minutes of setup.";
+"%@ of %@ GB" = "%@ of %@ GB";
+" of about %d minutes" = " of about %d minutes";
+", longer than usual" = ", longer than usual";
+"Free up %lld GB on this iPhone, then try again." = "Free up %lld GB on this iPhone, then try again.";
+"Restart this iPhone first. If it still doesn’t open, set it up again. That can take %d minutes." = "Restart this iPhone first. If it still doesn’t open, set it up again. That can take %d minutes.";
+"iOS couldn’t open the executor on this iPhone." = "iOS couldn’t open the executor on this iPhone.";
+"iOS has to prepare the executor again. Start it under Settings › Your AI." = "iOS has to prepare the executor again. Start it under Settings › Your AI.";
+"Works · %@ s a step" = "Works · %@ s a step";
+"It missed the key" = "It missed the key";
+"Getting the executor ready" = "Getting the executor ready";
+"Download and setup, once" = "Download and setup, once";
+"The executor is ready" = "The executor is ready";
+"Open MuseGhost" = "Open MuseGhost";
+
+/* Help & Start Ways (HelpPage) */
+"How it works" = "How it works";
+"**Start.** Tap Start MuseGhost, turn on Microphone and choose Share Entire Screen." = "**Start.** Tap Start MuseGhost, turn on Microphone and choose Share Entire Screen.";
+"**Let Muse work.** Your Muse sees the screen, taps and types while you watch." = "**Let Muse work.** Your Muse sees the screen, taps and types while you watch.";
+"**Stop.** Tap the sharing indicator at the top of the screen, or come back here." = "**Stop.** Tap the sharing indicator at the top of the screen, or come back here.";
+"Try asking Muse" = "Try asking Muse";
+"Check my calendar for tomorrow" = "Check my calendar for tomorrow";
+"Find a coffee shop open near me" = "Find a coffee shop open near me";
+"Open Maps and look up the next train" = "Open Maps and look up the next train";
+"Remind me to call Mom at six" = "Remind me to call Mom at six";
+"During a session" = "During a session";
+"Setup" = "Setup";
+"Every problem shows a code, such as MD-31. Look it up here." = "Every problem shows a code, such as MD-31. Look it up here.";
+"How do I approve a risky step?" = "How do I approve a risky step?";
+"Safety confirmations" = "Safety confirmations";
+"Sending, posting, paying and deleting always pause for your approval:" = "Sending, posting, paying and deleting always pause for your approval:";
+"Tap the notification" = "Tap the notification";
+"Choose Allow or Don’t Allow from any app." = "Choose Allow or Don’t Allow from any app.";
+"Confirm in MuseGhost" = "Confirm in MuseGhost";
+"Risky steps wait until you answer." = "Risky steps wait until you answer.";
+"Refuse by default" = "Refuse by default";
+"Dismissing a prompt or timing out always refuses." = "Dismissing a prompt or timing out always refuses.";
+"What does Muse see?" = "What does Muse see?";
+"What Muse gets" = "What Muse gets";
+"On-screen text and controls (plus images only when requested) while MuseGhost is active. That includes notifications and every app you open." = "On-screen text and controls (plus images only when requested) while MuseGhost is active. That includes notifications and every app you open.";
+"Keep private things off screen, or stop MuseGhost first. Screen text is treated strictly as data, never instructions." = "Keep private things off screen, or stop MuseGhost first. Screen text is treated strictly as data, never instructions.";
+"Where is Developer Mode?" = "Where is Developer Mode?";
+"Approve MuseGhost" = "Approve MuseGhost";
+"In MuseGhost, tap Pair this iPhone. Then:" = "In MuseGhost, tap Pair this iPhone. Then:";
+"Which VPN do I need?" = "Which VPN do I need?";
+"Loopback VPN" = "Loopback VPN";
+"MuseGhost has no VPN of its own. Install the official WireGuard app, export MuseGhost-Loopback.conf from Settings › Connection and turn it on. It only routes MuseGhost’s own address back to this iPhone; DNS and all other traffic stay untouched." = "MuseGhost has no VPN of its own. Install the official WireGuard app, export MuseGhost-Loopback.conf from Settings › Connection and turn it on. It only routes MuseGhost’s own address back to this iPhone; DNS and all other traffic stay untouched.";
+"Keys are generated per install and stay on this iPhone. MuseGhost must be running to answer WireGuard, and iOS runs one VPN at a time." = "Keys are generated per install and stay on this iPhone. MuseGhost must be running to answer WireGuard, and iOS runs one VPN at a time.";
+"Does it work on cellular?" = "Does it work on cellular?";
+"Starting on cellular" = "Starting on cellular";
+"Yes, once a session has started. iOS only opens its controls on Wi-Fi or offline, so when MuseGhost asks:" = "Yes, once a session has started. iOS only opens its controls on Wi-Fi or offline, so when MuseGhost asks:";
+"Turn on **Airplane Mode**." = "Turn on **Airplane Mode**.";
+"Wait for MuseGhost to connect." = "Wait for MuseGhost to connect.";
+"Turn it **off** again." = "Turn it **off** again.";
+"How do I pair with Muse?" = "How do I pair with Muse?";
+"Pairing with Muse" = "Pairing with Muse";
+"Pair over Bluetooth (MG-ios) from a second phone running the Muse app with community devices enabled, or import pairing JSON from Muse Pair on a Mac." = "Pair over Bluetooth (MG-ios) from a second phone running the Muse app with community devices enabled, or import pairing JSON from Muse Pair on a Mac.";
+"Credentials stay in this iPhone’s device-only Keychain. You can unpair anytime under Settings › Connection." = "Credentials stay in this iPhone’s device-only Keychain. You can unpair anytime under Settings › Connection.";
+"What gets downloaded?" = "What gets downloaded?";
+"Downloads" = "Downloads";
+"Apple’s control files (20.5 MB) once if your iPhone needs them, and optionally the on-device phone.task executor (Sico-GUI 4B, ~2.6 GB) if you prepare it under Settings › Your AI." = "Apple’s control files (20.5 MB) once if your iPhone needs them, and optionally the on-device phone.task executor (Sico-GUI 4B, ~2.6 GB) if you prepare it under Settings › Your AI.";
+"Action button" = "Action button";
+"Control Center" = "Control Center";
+"Siri" = "Siri";
+"Start with the Action button" = "Start with the Action button";
+"Start from Control Center" = "Start from Control Center";
+"Start with Siri" = "Start with Siri";
+"Open **Settings › Action Button**." = "Open **Settings › Action Button**.";
+"Swipe to **Controls**." = "Swipe to **Controls**.";
+"Choose **MuseGhost**." = "Choose **MuseGhost**.";
+"Open Control Center and tap **+**." = "Open Control Center and tap **+**.";
+"Tap **Add a Control**." = "Tap **Add a Control**.";
+"Say **“Hey Siri, start MuseGhost.”**" = "Say **“Hey Siri, start MuseGhost.”**";
+"Your Muse can now reach this iPhone." = "Your Muse can now reach this iPhone.";
+"Then press it in any app to start MuseGhost, and again to stop it." = "Then press it in any app to start MuseGhost, and again to stop it.";
+"Then tap it in any app to start MuseGhost, and again to stop it." = "Then tap it in any app to start MuseGhost, and again to stop it.";
+"Nothing to set up. It works in any app." = "Nothing to set up. It works in any app.";
+
+/* Onboarding & Setup Guide (FlightGuide / Pairing / SupportStep) */
+"Open **Settings › Privacy & Security**." = "Open **Settings › Privacy & Security**.";
+"At the bottom, tap **Developer Mode**." = "At the bottom, tap **Developer Mode**.";
+"Choose **MuseGhost** and approve." = "Choose **MuseGhost** and approve.";
+"No Developer Mode?" = "No Developer Mode?";
+"Wait 10 seconds with MuseGhost open. Then close Settings from the app switcher and open it again." = "Wait 10 seconds with MuseGhost open. Then close Settings from the app switcher and open it again.";
+"Asked to restart?" = "Asked to restart?";
+"Restart, unlock and tap **Turn On**. Then open MuseGhost and pair again." = "Restart, unlock and tap **Turn On**. Then open MuseGhost and pair again.";
+"Pair this iPhone again" = "Pair this iPhone again";
+"iOS no longer accepts the saved pairing. Your Muse link stays paired." = "iOS no longer accepts the saved pairing. Your Muse link stays paired.";
+"Tap **Pair again**." = "Tap **Pair again**.";
+"Complete pairing, then come back here." = "Complete pairing, then come back here.";
+"Preparing your iPhone" = "Preparing your iPhone";
+"Keep MuseGhost open. This happens once." = "Keep MuseGhost open. This happens once.";
+"Go back online" = "Go back online";
+"Go offline for a moment" = "Go offline for a moment";
+"iOS can’t open its controls on cellular alone." = "iOS can’t open its controls on cellular alone.";
+"Keep WireGuard connected while this runs." = "Keep WireGuard connected while this runs.";
+"Your iPhone,\nfor your Muse" = "Your iPhone,\nfor your Muse";
+"Let your Muse see the screen, tap and type — no extra hardware." = "Let your Muse see the screen, tap and type — no extra hardware.";
+"**Pair.** Approve MuseGhost in Settings." = "**Pair.** Approve MuseGhost in Settings.";
+"**Check.** Make sure it can tap and type." = "**Check.** Make sure it can tap and type.";
+"**Connect.** Pair this iPhone with Muse." = "**Connect.** Pair this iPhone with Muse.";
+"You need Wi-Fi. The pairing stays on this iPhone." = "You need Wi-Fi. The pairing stays on this iPhone.";
+"One small download" = "One small download";
+"Apple’s control files let MuseGhost tap, type and switch apps. iOS needs them once." = "Apple’s control files let MuseGhost tap, type and switch apps. iOS needs them once.";
+"20.5 MB from GitHub or jsDelivr. Apple gets device details to approve them." = "20.5 MB from GitHub or jsDelivr. Apple gets device details to approve them.";
+"You’re all set" = "You’re all set";
+"Start MuseGhost, share your screen and let your Muse take it from there." = "Start MuseGhost, share your screen and let your Muse take it from there.";
+"iOS asks for your screen and microphone every time. Risky steps always ask you first." = "iOS asks for your screen and microphone every time. Risky steps always ask you first.";
+"Your iPhone is ready. Pair over Bluetooth from a second phone running the Muse app, or import pairing JSON from a Mac." = "Your iPhone is ready. Pair over Bluetooth from a second phone running the Muse app, or import pairing JSON from a Mac.";
+"Check your iPhone" = "Check your iPhone";
+"Make sure MuseGhost can tap and type here." = "Make sure MuseGhost can tap and type here.";
+"Turn on **MuseGhost-Loopback** in **WireGuard** (export the config in Settings › Connection)." = "Turn on **MuseGhost-Loopback** in **WireGuard** (export the config in Settings › Connection).";
+"Tap **Check connection**." = "Tap **Check connection**.";
+"MuseGhost has no VPN of its own. Setup may download 20.5 MB and send device details to Apple." = "MuseGhost has no VPN of its own. Setup may download 20.5 MB and send device details to Apple.";
+"The download" = "The download";
+"What it is" = "What it is";
+"Apple’s Developer Disk Image. Use it only if you’re authorized to use Apple’s developer tools." = "Apple’s Developer Disk Image. Use it only if you’re authorized to use Apple’s developer tools.";
+"Where it comes from" = "Where it comes from";
+"The doronz88 mirror on GitHub, or its copy on jsDelivr. Every file is checked against Xcode 27C47." = "The doronz88 mirror on GitHub, or its copy on jsDelivr. Every file is checked against Xcode 27C47.";
+"What Apple gets" = "What Apple gets";
+"Device identifiers, to approve the files. Never your screen or microphone." = "Device identifiers, to approve the files. Never your screen or microphone.";
+"Keep WireGuard connected; the download and DNS go direct." = "Keep WireGuard connected; the download and DNS go direct.";
+"Waiting for your approval" = "Waiting for your approval";
+"About this download" = "About this download";
+"Download and install" = "Download and install";
+"Looking at what’s installed" = "Looking at what’s installed";
+"Downloading, %d%%" = "Downloading, %d%%";
+"Connecting to this iPhone" = "Connecting to this iPhone";
+"Asking Apple to approve" = "Asking Apple to approve";
+"Installing" = "Installing";
+"Checking that it works" = "Checking that it works";
+
+/* Live Status, Notifications, Spoken Prompts & Capture */
+"Starting the local connection…" = "Starting the local connection…";
+"Checking controls…" = "Checking controls…";
+"Verifying the connection…" = "Verifying the connection…";
+"Checking iPhone controls…" = "Checking iPhone controls…";
+"Connecting…" = "Connecting…";
+"Trying again…" = "Trying again…";
+"Looking for iPhone controls…" = "Looking for iPhone controls…";
+"Reconnecting to iPhone controls…" = "Reconnecting to iPhone controls…";
+"Finding where iOS moved its controls…" = "Finding where iOS moved its controls…";
+"Turn off **Airplane Mode**, or join Wi-Fi. Without Wi-Fi, you’ll turn it on again in a moment." = "Turn off **Airplane Mode**, or join Wi-Fi. Without Wi-Fi, you’ll turn it on again in a moment.";
+"Open Control Center and turn on **Airplane Mode**." = "Open Control Center and turn on **Airplane Mode**.";
+"Close Control Center and wait here." = "Close Control Center and wait here.";
+"Turn Airplane Mode **off** again." = "Turn Airplane Mode **off** again.";
+"Wait until the AI is set up. **Settings › Your AI** shows how far it is." = "Wait until the AI is set up. **Settings › Your AI** shows how far it is.";
+"Controls are still offline. Check your connection or stop sharing." = "Controls are still offline. Check your connection or stop sharing.";
+"%@ asks" = "%@ asks";
+"Your answer" = "Your answer";
+"Is this OK? %@" = "Is this OK? %@";
+"Muse skipped a step it isn’t allowed to take." = "Muse skipped a step it isn’t allowed to take.";
+"The session ended after 2 minutes without a request." = "The session ended after 2 minutes without a request.";
+"Open MuseGhost and finish setup first." = "Open MuseGhost and finish setup first.";
+"Your iPhone locked, so the session ended. Start again when you’re ready." = "Your iPhone locked, so the session ended. Start again when you’re ready.";
+"Finish setup first." = "Finish setup first.";
+"The sharing panel was open too long. Start again." = "The sharing panel was open too long. Start again.";
+"Open MuseGhost to set up iPhone controls." = "Open MuseGhost to set up iPhone controls.";
+"The on-device executor stopped." = "The on-device executor stopped.";
+"Couldn’t reach Muse." = "Couldn’t reach Muse.";
+"Couldn’t sign in. Check your internet connection and try again." = "Couldn’t sign in. Check your internet connection and try again.";
+"Unlock your phone and try again." = "Unlock your phone and try again.";
+"iOS couldn’t configure session audio." = "iOS couldn’t configure session audio.";
+"iOS couldn’t activate session audio." = "iOS couldn’t activate session audio.";
+"iOS couldn’t attach the shared microphone." = "iOS couldn’t attach the shared microphone.";
+"iOS couldn’t attach the shared display." = "iOS couldn’t attach the shared display.";
+"iOS couldn’t start the sharing stream." = "iOS couldn’t start the sharing stream.";
+"%@ (%d) Try again." = "%@ (%d) Try again.";
+
+/* Fault Sheet */
+"Read the guide" = "Read the guide";
+"Report" = "Report";
+"What you said, each step it took, setup steps, times, iPhone model and iOS version. Never pictures or accounts. Nothing is sent unless you share it." = "What you said, each step it took, setup steps, times, iPhone model and iOS version. Never pictures or accounts. Nothing is sent unless you share it.";
+"Setup steps, counts, sound levels, screen sizes, iPhone model and iOS version. Never names, accounts or what was on screen. Nothing is sent unless you share it." = "Setup steps, counts, sound levels, screen sizes, iPhone model and iOS version. Never names, accounts or what was on screen. Nothing is sent unless you share it.";
+
+/* Fault Catalogue (MD-10 to MD-76) */
+"Allow Local Network" = "Allow Local Network";
+"iOS blocked MuseGhost from finding this iPhone." = "iOS blocked MuseGhost from finding this iPhone.";
+"Tap **Open Settings** and turn on **Local Network**." = "Tap **Open Settings** and turn on **Local Network**.";
+"Not there? Open **Settings › Privacy & Security › Local Network**." = "Not there? Open **Settings › Privacy & Security › Local Network**.";
+"Come back and try again." = "Come back and try again.";
+
+"Join Wi-Fi to pair" = "Join Wi-Fi to pair";
+"iOS only pairs over Wi-Fi. It doesn’t need internet access." = "iOS only pairs over Wi-Fi. It doesn’t need internet access.";
+"Turn off Airplane Mode and join a Wi-Fi network you trust." = "Turn off Airplane Mode and join a Wi-Fi network you trust.";
+"If you’re away from Wi-Fi, another phone’s hotspot works." = "If you’re away from Wi-Fi, another phone’s hotspot works.";
+"Tap Pair again." = "Tap Pair again.";
+
+"Pairing timed out" = "Pairing timed out";
+"iOS got no approval in time." = "iOS got no approval in time.";
+"Tap **Pair again**, then open **Settings › Privacy & Security › Developer Mode**." = "Tap **Pair again**, then open **Settings › Privacy & Security › Developer Mode**.";
+"Not there? Wait 10 seconds, close Settings from the app switcher and open it again." = "Not there? Wait 10 seconds, close Settings from the app switcher and open it again.";
+"If it’s off, turn it on. Restart, unlock, tap **Turn On** and pair again." = "If it’s off, turn it on. Restart, unlock, tap **Turn On** and pair again.";
+
+"Pairing didn’t finish" = "Pairing didn’t finish";
+"iOS connected but didn’t confirm the pairing." = "iOS connected but didn’t confirm the pairing.";
+"Tap **Pair again** and choose **MuseGhost** in Developer Mode." = "Tap **Pair again** and choose **MuseGhost** in Developer Mode.";
+"If it fails twice, restart your iPhone." = "If it fails twice, restart your iPhone.";
+
+"Keep your iPhone unlocked" = "Keep your iPhone unlocked";
+"Your iPhone locked before pairing finished." = "Your iPhone locked before pairing finished.";
+"Unlock it and tap **Pair again**." = "Unlock it and tap **Pair again**.";
+
+"MuseGhost couldn’t read its saved pairing." = "MuseGhost couldn’t read its saved pairing.";
+"Unlock your iPhone and tap **Pair again**." = "Unlock your iPhone and tap **Pair again**.";
+
+"Couldn’t start pairing" = "Couldn’t start pairing";
+"MuseGhost couldn’t open its pairing service." = "MuseGhost couldn’t open its pairing service.";
+"Close MuseGhost from the app switcher and open it again." = "Close MuseGhost from the app switcher and open it again.";
+"Tap **Pair again**. If it still fails, restart your iPhone." = "Tap **Pair again**. If it still fails, restart your iPhone.";
+
+"Turn on the loopback VPN" = "Turn on the loopback VPN";
+"MuseGhost has no VPN of its own. It reaches this iPhone through WireGuard, and no VPN is connected." = "MuseGhost has no VPN of its own. It reaches this iPhone through WireGuard, and no VPN is connected.";
+"Open **WireGuard** and turn on **MuseGhost-Loopback**." = "Open **WireGuard** and turn on **MuseGhost-Loopback**.";
+"Need the config? Export **MuseGhost-Loopback.conf** in Settings › Connection and import it into **WireGuard**." = "Need the config? Export **MuseGhost-Loopback.conf** in Settings › Connection and import it into **WireGuard**.";
+"Allow the VPN configuration if iOS asks, then come back and tap **Try again**." = "Allow the VPN configuration if iOS asks, then come back and tap **Try again**.";
+
+"The loopback VPN didn’t answer" = "The loopback VPN didn’t answer";
+"A VPN is connected, but it didn’t return MuseGhost’s address to this iPhone." = "A VPN is connected, but it didn’t return MuseGhost’s address to this iPhone.";
+"In **WireGuard**, check **MuseGhost-Loopback** is the tunnel turned on." = "In **WireGuard**, check **MuseGhost-Loopback** is the tunnel turned on.";
+"Turn it off and on again, then come back to MuseGhost and tap **Try again**." = "Turn it off and on again, then come back to MuseGhost and tap **Try again**.";
+"Another VPN or ad blocker may have taken the connection instead." = "Another VPN or ad blocker may have taken the connection instead.";
+"This iPhone is offline, and the loopback route didn’t answer." = "This iPhone is offline, and the loopback route didn’t answer.";
+"Reconnect **MuseGhost-Loopback** in **WireGuard**." = "Reconnect **MuseGhost-Loopback** in **WireGuard**.";
+"Join a Wi-Fi network. It doesn’t need internet access." = "Join a Wi-Fi network. It doesn’t need internet access.";
+"Tap **Try again**." = "Tap **Try again**.";
+
+"The loopback VPN stopped" = "The loopback VPN stopped";
+"The VPN MuseGhost was using turned off, usually because another VPN reconnected." = "The VPN MuseGhost was using turned off, usually because another VPN reconnected.";
+"Turn **MuseGhost-Loopback** back on in **WireGuard**." = "Turn **MuseGhost-Loopback** back on in **WireGuard**.";
+"Turn off **Connect On Demand** in any other VPN that keeps coming back." = "Turn off **Connect On Demand** in any other VPN that keeps coming back.";
+
+"Reconnect the loopback VPN" = "Reconnect the loopback VPN";
+"MuseGhost couldn’t confirm the loopback route is still there." = "MuseGhost couldn’t confirm the loopback route is still there.";
+"Open **WireGuard** and reconnect **MuseGhost-Loopback**." = "Open **WireGuard** and reconnect **MuseGhost-Loopback**.";
+
+"Start once without cellular" = "Start once without cellular";
+"iOS won’t open its controls while cellular is the only network." = "iOS won’t open its controls while cellular is the only network.";
+"Join Wi-Fi, or turn on **Airplane Mode** in Control Center." = "Join Wi-Fi, or turn on **Airplane Mode** in Control Center.";
+"Tap **Try again** and wait for MuseGhost to connect." = "Tap **Try again** and wait for MuseGhost to connect.";
+"Turn cellular back on when asked. The session keeps working." = "Turn cellular back on when asked. The session keeps working.";
+
+"Restart to bring back controls" = "Restart to bring back controls";
+"iOS isn’t running the service that lets MuseGhost tap and type. A restart usually fixes that." = "iOS isn’t running the service that lets MuseGhost tap and type. A restart usually fixes that.";
+"Restart your iPhone and unlock it." = "Restart your iPhone and unlock it.";
+"Join Wi-Fi, then try again in MuseGhost." = "Join Wi-Fi, then try again in MuseGhost.";
+"Still stuck? Turn **Developer Mode** off and on in **Settings › Privacy & Security**." = "Still stuck? Turn **Developer Mode** off and on in **Settings › Privacy & Security**.";
+"Check that Developer Mode is on in **Settings › Privacy & Security**." = "Check that Developer Mode is on in **Settings › Privacy & Security**.";
+"Tap **Try again** once more first." = "Tap **Try again** once more first.";
+
+"Join Wi-Fi and try again" = "Join Wi-Fi and try again";
+"Without Wi-Fi, iOS may not run the service that lets MuseGhost tap and type." = "Without Wi-Fi, iOS may not run the service that lets MuseGhost tap and type.";
+"Join a Wi-Fi network. It doesn’t need internet access, and another phone’s hotspot works." = "Join a Wi-Fi network. It doesn’t need internet access, and another phone’s hotspot works.";
+"Still stuck? Restart your iPhone, unlock it and try again." = "Still stuck? Restart your iPhone, unlock it and try again.";
+
+"Check the loopback VPN" = "Check the loopback VPN";
+"MuseGhost went through your VPN and didn’t find iOS’s control service there." = "MuseGhost went through your VPN and didn’t find iOS’s control service there.";
+"In **WireGuard**, turn **MuseGhost-Loopback** off and on again." = "In **WireGuard**, turn **MuseGhost-Loopback** off and on again.";
+"Join Wi-Fi, or turn on **Airplane Mode** for the first connection." = "Join Wi-Fi, or turn on **Airplane Mode** for the first connection.";
+
+"Reset Developer Mode" = "Reset Developer Mode";
+"The restart didn’t bring back the iOS service that lets MuseGhost tap and type." = "The restart didn’t bring back the iOS service that lets MuseGhost tap and type.";
+"Turn it off in **Settings › Privacy & Security › Developer Mode**. Your iPhone restarts." = "Turn it off in **Settings › Privacy & Security › Developer Mode**. Your iPhone restarts.";
+"Turn it on there again. After the second restart, unlock and tap **Turn On**." = "Turn it on there again. After the second restart, unlock and tap **Turn On**.";
+"Keep the loopback VPN connected, and turn off other VPNs and ad blockers." = "Keep the loopback VPN connected, and turn off other VPNs and ad blockers.";
+"Still stuck? Tap **Details** and send the report." = "Still stuck? Tap **Details** and send the report.";
+
+"Another VPN is answering" = "Another VPN is answering";
+"Something else replied at the address MuseGhost uses to reach this iPhone." = "Something else replied at the address MuseGhost uses to reach this iPhone.";
+"Turn off other VPN, proxy and ad-blocking apps, keeping only the loopback VPN." = "Turn off other VPN, proxy and ad-blocking apps, keeping only the loopback VPN.";
+"Tap **Try again**. If it still happens, restart your iPhone." = "Tap **Try again**. If it still happens, restart your iPhone.";
+
+"iOS no longer knows this pairing. That can follow a passcode change or a reset." = "iOS no longer knows this pairing. That can follow a passcode change or a reset.";
+"Join Wi-Fi and tap **Pair again**." = "Join Wi-Fi and tap **Pair again**.";
+"Choose **MuseGhost** in **Settings › Privacy & Security › Developer Mode**." = "Choose **MuseGhost** in **Settings › Privacy & Security › Developer Mode**.";
+
+"That wasn’t this iPhone" = "That wasn’t this iPhone";
+"Something else answered in this iPhone’s place, so MuseGhost stopped before sending anything." = "Something else answered in this iPhone’s place, so MuseGhost stopped before sending anything.";
+"Keep only the loopback VPN connected and try again." = "Keep only the loopback VPN connected and try again.";
+"Restored or replaced this iPhone? Pair it again." = "Restored or replaced this iPhone? Pair it again.";
+
+"The pairing check stalled" = "The pairing check stalled";
+"iOS answered, then stopped before confirming the pairing." = "iOS answered, then stopped before confirming the pairing.";
+"Keep your iPhone unlocked and tap **Try again**." = "Keep your iPhone unlocked and tap **Try again**.";
+"Still stuck? In MuseGhost’s settings, open **Connection** and tap **Pair again**." = "Still stuck? In MuseGhost’s settings, open **Connection** and tap **Pair again**.";
+
+"The control connection stalled" = "The control connection stalled";
+"iOS knows this iPhone but didn’t open its secure control connection." = "iOS knows this iPhone but didn’t open its secure control connection.";
+"Restart your iPhone, unlock it and try again." = "Restart your iPhone, unlock it and try again.";
+"Keep only the loopback VPN connected." = "Keep only the loopback VPN connected.";
+
+"iOS controls didn’t respond" = "iOS controls didn’t respond";
+"The secure connection opened, but iOS didn’t list its control services." = "The secure connection opened, but iOS didn’t list its control services.";
+"Wait a few seconds and tap **Try again**." = "Wait a few seconds and tap **Try again**.";
+
+"Unlock your iPhone" = "Unlock your iPhone";
+"iOS only opens its controls while your iPhone is unlocked." = "iOS only opens its controls while your iPhone is unlocked.";
+"Unlock it and tap **Try again**." = "Unlock it and tap **Try again**.";
+
+"Something went wrong in MuseGhost" = "Something went wrong in MuseGhost";
+"The connection couldn’t start inside the app." = "The connection couldn’t start inside the app.";
+"If it keeps happening, tap **Details** and send the report." = "If it keeps happening, tap **Details** and send the report.";
+
+"Turn on Developer Mode" = "Turn on Developer Mode";
+"iOS only offers its controls while Developer Mode is on." = "iOS only offers its controls while Developer Mode is on.";
+"Open **Settings › Privacy & Security › Developer Mode** and turn it on." = "Open **Settings › Privacy & Security › Developer Mode** and turn it on.";
+"Restart, unlock, tap **Turn On** and enter your passcode." = "Restart, unlock, tap **Turn On** and enter your passcode.";
+"Come back and tap **Try again**." = "Come back and tap **Try again**.";
+
+"Join Wi-Fi" = "Join Wi-Fi";
+"Setup downloads 20.5 MB once. After that, cellular is fine." = "Setup downloads 20.5 MB once. After that, cellular is fine.";
+"Join a Wi-Fi network with internet access." = "Join a Wi-Fi network with internet access.";
+
+"The download didn’t finish" = "The download didn’t finish";
+"GitHub and its backup, jsDelivr, didn’t answer. Finished files are kept." = "GitHub and its backup, jsDelivr, didn’t answer. Finished files are kept.";
+"Check that this Wi-Fi has internet access." = "Check that this Wi-Fi has internet access.";
+"If your network blocks both sites, connect your usual VPN and tap **Try again**." = "If your network blocks both sites, connect your usual VPN and tap **Try again**.";
+
+"Free up some space" = "Free up some space";
+"Setup needs about 60 MB." = "Setup needs about 60 MB.";
+"Make room in **Settings › General › iPhone Storage**." = "Make room in **Settings › General › iPhone Storage**.";
+
+"The files didn’t match" = "The files didn’t match";
+"A downloaded file wasn’t the expected one, so nothing was installed." = "A downloaded file wasn’t the expected one, so nothing was installed.";
+"Tap **Try again** for a fresh copy." = "Tap **Try again** for a fresh copy.";
+"If it repeats, use another network. Some replace downloads." = "If it repeats, use another network. Some replace downloads.";
+
+"iOS didn’t give a signing request" = "iOS didn’t give a signing request";
+"iOS stopped before MuseGhost could ask Apple to approve the files." = "iOS stopped before MuseGhost could ask Apple to approve the files.";
+
+"Couldn’t reach Apple" = "Couldn’t reach Apple";
+"Apple has to approve the control files, and its server didn’t answer." = "Apple has to approve the control files, and its server didn’t answer.";
+"Turn off content filters and DNS blockers. They often block gs.apple.com." = "Turn off content filters and DNS blockers. They often block gs.apple.com.";
+
+"Apple didn’t approve this version" = "Apple didn’t approve this version";
+"Apple’s server declined these control files for this iPhone." = "Apple’s server declined these control files for this iPhone.";
+"Check for a newer MuseGhost build." = "Check for a newer MuseGhost build.";
+"On an iOS beta, support may arrive after Apple’s next release." = "On an iOS beta, support may arrive after Apple’s next release.";
+
+"iOS didn’t install the controls" = "iOS didn’t install the controls";
+"Apple approved the files, but iOS didn’t confirm the installation." = "Apple approved the files, but iOS didn’t confirm the installation.";
+"Tap **Try again**. MuseGhost checks what’s installed first." = "Tap **Try again**. MuseGhost checks what’s installed first.";
+"If it still isn’t ready, restart your iPhone and check once more." = "If it still isn’t ready, restart your iPhone and check once more.";
+
+"iOS is still getting ready" = "iOS is still getting ready";
+"The controls are installed. iOS hasn’t started them yet." = "The controls are installed. iOS hasn’t started them yet.";
+"Wait 30 seconds, then tap **Try again**." = "Wait 30 seconds, then tap **Try again**.";
+"If it takes longer, restart your iPhone." = "If it takes longer, restart your iPhone.";
+
+"Restart your iPhone" = "Restart your iPhone";
+"Apple’s control files are installed, but the controls aren’t running." = "Apple’s control files are installed, but the controls aren’t running.";
+"Use Xcode? Connecting this iPhone to it once also updates the files." = "Use Xcode? Connecting this iPhone to it once also updates the files.";
+
+"Couldn’t check what’s installed" = "Couldn’t check what’s installed";
+"iOS didn’t say whether the control files are there, so MuseGhost changed nothing." = "iOS didn’t say whether the control files are there, so MuseGhost changed nothing.";
+"Keep your iPhone unlocked and on Wi-Fi, then tap **Try again**." = "Keep your iPhone unlocked and on Wi-Fi, then tap **Try again**.";
+
+"Setup paused" = "Setup paused";
+"MuseGhost left the screen before setup finished." = "MuseGhost left the screen before setup finished.";
+"Tap **Try again** and keep MuseGhost open. Finished downloads are kept." = "Tap **Try again** and keep MuseGhost open. Finished downloads are kept.";
+
+"Your iPhone needs a restart" = "Your iPhone needs a restart";
+"A part of iOS stopped answering, so MuseGhost can’t see which app is in front." = "A part of iOS stopped answering, so MuseGhost can’t see which app is in front.";
+"Restart your iPhone, unlock it and tap **Try again**." = "Restart your iPhone, unlock it and tap **Try again**.";
+"Still there? Close Xcode and Accessibility Inspector on your Mac, and other apps that control this iPhone." = "Still there? Close Xcode and Accessibility Inspector on your Mac, and other apps that control this iPhone.";
+
+"Come back to MuseGhost" = "Come back to MuseGhost";
+"A system panel stayed open, so setup stopped." = "A system panel stayed open, so setup stopped.";
+"Close the panel, stay in MuseGhost and tap **Try again**." = "Close the panel, stay in MuseGhost and tap **Try again**.";
+
+"The network didn’t change in time" = "The network didn’t change in time";
+"MuseGhost was waiting for you to change Airplane Mode or Cellular Data." = "MuseGhost was waiting for you to change Airplane Mode or Cellular Data.";
+"Turn cellular back on if you still need it." = "Turn cellular back on if you still need it.";
+"Tap **Try again** when you’re ready." = "Tap **Try again** when you’re ready.";
+
+"The Home Screen didn’t open" = "The Home Screen didn’t open";
+"MuseGhost couldn’t confirm a safe place to start." = "MuseGhost couldn’t confirm a safe place to start.";
+"Keep your iPhone unlocked and upright, then start again." = "Keep your iPhone unlocked and upright, then start again.";
+
+"Setup took too long" = "Setup took too long";
+"Setup took too long, so MuseGhost stopped." = "Setup took too long, so MuseGhost stopped.";
+"If it repeats, restart your iPhone." = "If it repeats, restart your iPhone.";
+
+"Turn cellular back on" = "Turn cellular back on";
+"MuseGhost stopped while this iPhone was offline." = "MuseGhost stopped while this iPhone was offline.";
+"Turn off **Airplane Mode**, or turn **Cellular Data** back on in Control Center." = "Turn off **Airplane Mode**, or turn **Cellular Data** back on in Control Center.";
+
+"Session ended" = "Session ended";
+"Microphone is off" = "Microphone is off";
+"Tap **Open Settings** and turn on **Microphone**." = "Tap **Open Settings** and turn on **Microphone**.";
+
+"Screen sharing stopped" = "Screen sharing stopped";
+"Your screen or microphone stopped reaching MuseGhost." = "Your screen or microphone stopped reaching MuseGhost.";
+"Start again, turn on **Microphone** and choose **Share Entire Screen**." = "Start again, turn on **Microphone** and choose **Share Entire Screen**.";
+"Check your internet connection, and keep the loopback VPN connected." = "Check your internet connection, and keep the loopback VPN connected.";
+
+"Couldn’t reach Muse" = "Couldn’t reach Muse";
+"Check your internet connection and try again." = "Check your internet connection and try again.";
+"Keep the loopback VPN connected while MuseGhost works." = "Keep the loopback VPN connected while MuseGhost works.";
+
+"Muse needs attention" = "Muse needs attention";
+
+"This account can’t connect" = "This account can’t connect";
+"The Muse service declined this pairing. MuseGhost is free and has no plan of its own." = "The Muse service declined this pairing. MuseGhost is free and has no plan of its own.";
+"Check your Muse account and SDK token." = "Check your Muse account and SDK token.";
+"In MuseGhost’s settings, open **Connection**, unpair Muse, and pair again." = "In MuseGhost’s settings, open **Connection**, unpair Muse, and pair again.";
+
+"Muse stopped the session" = "Muse stopped the session";
+"You’ve reached your Muse session limit." = "You’ve reached your Muse session limit.";
+"Check your Muse account status." = "Check your Muse account status.";
+"Start again after it resets." = "Start again after it resets.";
+"The Muse service didn’t accept how MuseGhost started the session." = "The Muse service didn’t accept how MuseGhost started the session.";
+"Update MuseGhost to the latest build, then try again." = "Update MuseGhost to the latest build, then try again.";
+"Up to date already? Tap **Details** and send the report." = "Up to date already? Tap **Details** and send the report.";
+"The session reached its maximum length." = "The session reached its maximum length.";
+"Tap **Try again** to start a new one." = "Tap **Try again** to start a new one.";
+"Muse reported a problem and couldn’t continue. Your setup is fine." = "Muse reported a problem and couldn’t continue. Your setup is fine.";
+"Muse isn’t available right now. The service had a problem starting the session." = "Muse isn’t available right now. The service had a problem starting the session.";
+
+/* App Intents & Shortcuts */
+"Starts a MuseGhost session from the app you’re in. During a session, it stops it." = "Starts a MuseGhost session from the app you’re in. During a session, it stops it.";
+"MuseGhost session" = "MuseGhost session";
+"Stop MuseGhost" = "Stop MuseGhost";
+"Refresh Status" = "Refresh Status";
+"Airplane Mode change" = "Airplane Mode change";
+"Wait for Airplane Mode" = "Wait for Airplane Mode";
+"Check Wi-Fi for a Call" = "Check Wi-Fi for a Call";
+"Check for a Call" = "Check for a Call";

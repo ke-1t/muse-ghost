@@ -1,0 +1,32 @@
+/* MuseGhost コントロール＆ライブアクティビティ — 日本語 */
+"MuseGhost" = "MuseGhost";
+"Start MuseGhost" = "MuseGhost を開始";
+"Cancel Start" = "開始をキャンセル";
+"Stop MuseGhost" = "MuseGhost を停止";
+"Stopping…" = "停止中…";
+"Start or stop a MuseGhost session." = "MuseGhost セッションを開始または停止します。";
+"MuseGhost session" = "MuseGhost セッション";
+"Refresh Status" = "状態を更新";
+"Call" = "セッション";
+
+/* ライブアクティビティ / Dynamic Island */
+"Ended" = "終了";
+"Connecting" = "接続中";
+"Live" = "実行中";
+"Loading" = "読み込み中";
+"Listening" = "待機中";
+"Hearing" = "聞き取り中";
+"Thinking" = "処理中";
+"Tapping" = "タップ中";
+"Typing" = "入力中";
+"Scrolling" = "スクロール中";
+"Opening" = "開いています";
+"Waiting" = "待機中";
+"Your OK?" = "確認待ち";
+"Done" = "完了";
+"Stopped" = "停止";
+"Step %d" = "ステップ %d";
+"%d step · " = "%d ステップ · ";
+"%d steps · " = "%d ステップ · ";
+"“%@”" = "「%@」";
+"Say what to do." = "指示を出してください。";

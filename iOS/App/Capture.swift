@@ -11,13 +11,13 @@ enum CaptureStep: String {
     func message(_ code: Int) -> String {
         let text: String
         switch self {
-        case .category: text = "iOS couldn’t configure call audio."
-        case .activate: text = "iOS couldn’t activate call audio."
-        case .microphone: text = "iOS couldn’t attach the shared microphone."
-        case .screen: text = "iOS couldn’t attach the shared display."
-        case .stream: text = "iOS couldn’t start the sharing stream."
+        case .category: text = GhostL10n.tr("iOS couldn’t configure session audio.")
+        case .activate: text = GhostL10n.tr("iOS couldn’t activate session audio.")
+        case .microphone: text = GhostL10n.tr("iOS couldn’t attach the shared microphone.")
+        case .screen: text = GhostL10n.tr("iOS couldn’t attach the shared display.")
+        case .stream: text = GhostL10n.tr("iOS couldn’t start the sharing stream.")
         }
-        return "\(text) (\(code)) Try again."
+        return GhostL10n.format("%@ (%d) Try again.", text, code)
     }
 }
 

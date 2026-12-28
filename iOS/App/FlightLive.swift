@@ -149,7 +149,7 @@ import AVFAudio
     }
     /// The phone locked. iOS closes its controls and the screen with it.
     func locked(){
-        finish(phase == .live ? .session("Your iPhone locked, so the call ended. Start again when you’re ready."):nil,code:"locked")
+        finish(phase == .live ? .session("Your iPhone locked, so the session ended. Start again when you’re ready."):nil,code:"locked")
     }
 
     // MARK: Answering Skydive
@@ -723,7 +723,7 @@ import AVFAudio
             switch event {
             case .failed:break
             case .success:self.notices.recovered()
-            case .review:self.notices.issue("Muse skipped a step it isn’t allowed to take.")
+            case .review:self.notices.issue(GhostL10n.tr("Muse skipped a step it isn’t allowed to take."))
             }
         }
         service.onFrame={ [weak self] in if self?.ticket==id {self?.frames+=1} }
@@ -741,7 +741,7 @@ import AVFAudio
         service.onAsk={ [weak self] request in
             guard let self,self.ticket==id,self.phase == .live else {return false}
             self.ask=request
-            self.speak("Is this OK? "+request.text)
+            self.speak(GhostL10n.format("Is this OK? %@", request.text))
             if self.app.applicationState != .active,await !self.desk.show(request) {await self.comeForward()}
             return self.ticket==id
         }
@@ -1056,7 +1056,7 @@ import AVFAudio
         frontWatch?.cancel()
         frontWatch=nil
         if !checking {
-            let message = code=="quiet" ? "The call ended after 2 minutes without a request." : reason?.message
+            let message = code=="quiet" ? GhostL10n.tr("The session ended after 2 minutes without a request.") : reason?.localizedMessage
             notices.finish(message)
         }
         voice.finish()
@@ -1166,7 +1166,7 @@ import AVFAudio
         }
         if let fault=missing {
             // Control Center doesn't open the app or show why nothing happened.
-            live.tell(fault == .microphone ? fault.message:"Open MuseGhost and finish setup first.")
+            live.tell(fault == .microphone ? fault.localizedMessage : GhostL10n.tr("Open MuseGhost and finish setup first."))
             throw fault
         }
         try await live.startFromControl(received:received)

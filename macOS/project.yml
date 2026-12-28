@@ -1,5 +1,6 @@
 name: MuseGhostMac
 options:
+  developmentLanguage: en
   deploymentTarget:
     macOS: '15.0'
 settings:
@@ -35,6 +36,8 @@ targets:
       properties:
         CFBundleDisplayName: MuseGhost
         CFBundleName: MuseGhost
+        CFBundleDevelopmentRegion: en
+        CFBundleLocalizations: [en, ja]
         CFBundleVersion: $(CURRENT_PROJECT_VERSION)
         CFBundleShortVersionString: $(MARKETING_VERSION)
         LSMinimumSystemVersion: $(MACOSX_DEPLOYMENT_TARGET)

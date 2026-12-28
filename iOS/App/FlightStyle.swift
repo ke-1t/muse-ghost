@@ -1,26 +1,18 @@
 import SwiftUI
 
-/// MuseGhost visual palette: cool ghostly mist surfaces with deep indigo/violet
-/// primary accents and high-contrast midnight ink.
+/// Paper and ink. The cloud and Jolly+cursor artwork are the only things with color of their own.
 enum FlightPalette {
-    /// Cool lavender-tinted off-white page ground.
-    static let ground = shade(0xF3F1FA)
-    /// Crisp white cards and grouped surfaces.
+    /// The page, a warm off-white.
+    static let ground = shade(0xF8F7F4)
+    /// Groups and fields, like a sheet of paper on it.
     static let surface = shade(0xFFFFFF)
-    /// Quiet violet-tinted secondary button and field fill.
-    static let soft = shade(0xE8E4F6)
-    /// Hairline dividers and card borders.
-    static let line = shade(0xDDD8EE)
-    /// High-contrast midnight indigo body ink (16:1+ on ground).
-    static let ink = shade(0x181330)
-    /// Primary MuseGhost indigo-violet accent (8.2:1 with white text).
-    static let accent = shade(0x4B34C7)
-    /// Deep twilight indigo for shadows and icon gradients.
-    static let accentDeep = shade(0x1A1340)
-    /// Muted slate-violet secondary copy (6.7:1+ on ground).
-    static let detail = shade(0x585275)
-    static let good = shade(0x0F7B58)
-    static let stop = shade(0xC92A2A)
+    /// The quieter buttons and small marks.
+    static let soft = shade(0xEDEBE6)
+    static let line = shade(0xE8E6E1)
+    static let ink = shade(0x151413)
+    static let detail = shade(0x6A6762)
+    static let good = shade(0x0E7A55)
+    static let stop = shade(0xD6301F)
 
     private static func shade(_ hex: UInt32) -> Color {
         Color(red: Double(hex >> 16 & 0xFF) / 255, green: Double(hex >> 8 & 0xFF) / 255, blue: Double(hex & 0xFF) / 255)
@@ -39,11 +31,8 @@ struct FlightButton: ButtonStyle {
             .font(.headline).multilineTextAlignment(.center)
             .padding(.horizontal, 20).padding(.vertical, 14)
             .frame(maxWidth: .infinity, minHeight: 58)
-            .foregroundStyle(tone == .quiet ? FlightPalette.ink : .white)
-            .background(
-                tone == .quiet ? FlightPalette.soft : tone == .stop ? FlightPalette.stop : FlightPalette.accent,
-                in: Capsule()
-            )
+            .foregroundStyle(tone == .quiet ? FlightPalette.ink : tone == .stop ? .white : FlightPalette.ground)
+            .background(tone == .quiet ? FlightPalette.soft : tone == .stop ? FlightPalette.stop : FlightPalette.ink, in: Capsule())
             .contentShape(Capsule())
             .scaleEffect(configuration.isPressed && !reduced ? 0.98 : 1)
             .opacity(!enabled ? 0.4 : configuration.isPressed ? 0.8 : 1)
@@ -54,7 +43,7 @@ struct FlightButton: ButtonStyle {
 
 /// The smaller choice beside a main button.
 struct FlightTextButton: ButtonStyle {
-    var color = FlightPalette.accent
+    var color = FlightPalette.ink
     func makeBody(configuration: Configuration) -> some View {
         configuration.label.font(.subheadline.weight(.medium)).foregroundStyle(color)
             .padding(.horizontal, 6).frame(minHeight: 44).contentShape(Rectangle())
@@ -74,35 +63,57 @@ struct FlightIconButton: ButtonStyle {
     }
 }
 
-/// Minimal white sheet ghost mark matching Tools/museghost-icon.svg.
-/// Render with `FillStyle(eoFill: true)` so the eyes punch cleanly through.
-struct GhostMark: Shape {
+/// Soft tip and an asymmetric, rounded notch.
+struct FlightPointer: Shape {
     func path(in rect: CGRect) -> Path {
         var p = Path()
-        p.move(to: CGPoint(x: 0.225, y: 0.440))
-        p.addCurve(to: CGPoint(x: 0.500, y: 0.160), control1: CGPoint(x: 0.225, y: 0.285), control2: CGPoint(x: 0.348, y: 0.160))
-        p.addCurve(to: CGPoint(x: 0.775, y: 0.440), control1: CGPoint(x: 0.652, y: 0.160), control2: CGPoint(x: 0.775, y: 0.285))
-        p.addCurve(to: CGPoint(x: 0.785, y: 0.745), control1: CGPoint(x: 0.775, y: 0.560), control2: CGPoint(x: 0.785, y: 0.665))
-        p.addCurve(to: CGPoint(x: 0.692, y: 0.842), control1: CGPoint(x: 0.785, y: 0.820), control2: CGPoint(x: 0.742, y: 0.848))
-        p.addCurve(to: CGPoint(x: 0.595, y: 0.790), control1: CGPoint(x: 0.652, y: 0.837), control2: CGPoint(x: 0.625, y: 0.790))
-        p.addCurve(to: CGPoint(x: 0.500, y: 0.848), control1: CGPoint(x: 0.565, y: 0.790), control2: CGPoint(x: 0.542, y: 0.848))
-        p.addCurve(to: CGPoint(x: 0.405, y: 0.790), control1: CGPoint(x: 0.458, y: 0.848), control2: CGPoint(x: 0.435, y: 0.790))
-        p.addCurve(to: CGPoint(x: 0.308, y: 0.842), control1: CGPoint(x: 0.375, y: 0.790), control2: CGPoint(x: 0.348, y: 0.837))
-        p.addCurve(to: CGPoint(x: 0.215, y: 0.745), control1: CGPoint(x: 0.258, y: 0.848), control2: CGPoint(x: 0.215, y: 0.820))
-        p.addCurve(to: CGPoint(x: 0.225, y: 0.440), control1: CGPoint(x: 0.215, y: 0.665), control2: CGPoint(x: 0.225, y: 0.560))
+        p.move(to: CGPoint(x: 0.04, y: 0.33))
+        p.addCurve(
+            to: CGPoint(x: 0.34, y: 0.035), control1: CGPoint(x: -0.03, y: 0.1),
+            control2: CGPoint(x: 0.104, y: -0.045))
+        p.addLine(to: CGPoint(x: 0.845, y: 0.24))
+        p.addCurve(
+            to: CGPoint(x: 0.86, y: 0.62), control1: CGPoint(x: 1.045, y: 0.306),
+            control2: CGPoint(x: 1.03, y: 0.563))
+        p.addLine(to: CGPoint(x: 0.739, y: 0.653))
+        p.addQuadCurve(to: CGPoint(x: 0.645, y: 0.752), control: CGPoint(x: 0.659, y: 0.674))
+        p.addLine(to: CGPoint(x: 0.616, y: 0.857))
+        p.addCurve(
+            to: CGPoint(x: 0.232, y: 0.844), control1: CGPoint(x: 0.561, y: 1.045),
+            control2: CGPoint(x: 0.303, y: 1.037))
         p.closeSubpath()
-
-        // Left and right eyes (punched out with even-odd fill).
-        p.addEllipse(in: CGRect(x: 0.405 - 0.044, y: 0.450 - 0.064, width: 0.088, height: 0.128))
-        p.addEllipse(in: CGRect(x: 0.595 - 0.044, y: 0.450 - 0.064, width: 0.088, height: 0.128))
-
         return p.applying(
-            CGAffineTransform(translationX: rect.minX, y: rect.minY).scaledBy(x: rect.width, y: rect.height)
-        )
+            CGAffineTransform(translationX: rect.minX, y: rect.minY).scaledBy(x: rect.width, y: rect.height))
     }
 }
 
-/// A slow, slight float for the ghost emblem at rest.
+/// Six arcs with softened joins.
+private struct CloudShape: Shape {
+    func path(in rect: CGRect) -> Path {
+        var p = Path()
+        // The lobes reach past the ring they sit on, so stay inside the frame.
+        let rect = rect.insetBy(dx: rect.width * 0.035, dy: rect.height * 0.035)
+        let turn = CGFloat.pi / 3
+        func point(_ angle: CGFloat, _ r: CGFloat) -> CGPoint {
+            CGPoint(
+                x: rect.midX + rect.width * r * cos(angle),
+                y: rect.midY + rect.height * r * sin(angle))
+        }
+        for n in 0..<6 {
+            let a = CGFloat(n) * turn + 0.14
+            let start = point(a - turn * 0.45, 0.457)
+            if n == 0 { p.move(to: start) }
+            p.addCurve(
+                to: point(a + turn * 0.45, 0.457),
+                control1: point(a - 0.247, 0.555), control2: point(a + 0.247, 0.555))
+            p.addQuadCurve(to: point(a + turn * 0.55, 0.457), control: point(a + turn * 0.5, 0.444))
+        }
+        p.closeSubpath()
+        return p
+    }
+}
+
+/// A slow, slight float for the hero art at rest. It moves the finished drawing, so the glass isn't redrawn.
 struct FlightBob: ViewModifier {
     let on: Bool
     @State private var driver = VoiceLight()
@@ -112,12 +123,11 @@ struct FlightBob: ViewModifier {
         TimelineView(.animation(minimumInterval: 1 / 30, paused: still)) { clock in
             let sample = driver.sample(
                 time: clock.date.timeIntervalSinceReferenceDate, level: 0, live: false, paused: still, reduced: reduced)
-            content.offset(y: reduced ? 0 : 2.5 * sin(sample.elapsed * 2.1))
+            content.offset(y: reduced ? 0 : 2 * sin(sample.elapsed * 2.25))
         }
     }
 }
 
-/// MuseGhost hero emblem: deep midnight-indigo/violet aura with the white sheet ghost.
 struct FlightCloud: View {
     var symbol: String? = nil
     var level: Double = 0
@@ -127,6 +137,7 @@ struct FlightCloud: View {
     @State private var driver = VoiceLight()
     @Environment(\.accessibilityReduceMotion) private var reduced
     @Environment(\.scenePhase) private var scene
+    @ObservedObject private var language = AppLanguageStore.shared
 
     var body: some View {
         let still = reduced || paused || scene != .active || !(live || moving)
@@ -134,48 +145,41 @@ struct FlightCloud: View {
             let sample = driver.sample(
                 time: clock.date.timeIntervalSinceReferenceDate, level: level,
                 live: live, paused: still, reduced: reduced)
-            let wave = still ? 0 : sin(sample.elapsed * 2.1)
+            let wave = still ? 0 : sin(sample.elapsed * 2.25)
             let power = reduced && live ? level : sample.amplitude
             GeometryReader { geo in
                 let side = min(geo.size.width, geo.size.height)
-                let shape = RoundedRectangle(cornerRadius: side * 0.27, style: .continuous)
                 ZStack {
-                    shape
-                        .fill(aura(wave, power).shadow(.inner(color: .white.opacity(0.22), radius: side * 0.04, y: side * 0.015)))
-                        .shadow(color: FlightPalette.accent.opacity(live ? 0.34 : 0.22), radius: side * 0.11, y: side * 0.04)
-                    Group {
-                        if let symbol {
-                            Image(systemName: symbol)
-                                .font(.system(size: side * 0.36, weight: .semibold))
-                                .foregroundStyle(.white)
-                        } else {
-                            GhostMark()
-                                .fill(.white, style: FillStyle(eoFill: true))
-                                .frame(width: side * 0.84, height: side * 0.84)
-                        }
+                    if let symbol {
+                        CloudShape().fill(sky(wave, power).shadow(.inner(color: .white.opacity(0.55), radius: side * 0.045, y: side * 0.02)))
+                        Image(systemName: symbol).font(.system(size: side * 0.36, weight: .semibold)).foregroundStyle(.white)
+                    } else {
+                        Image("GhostArt")
+                            .resizable()
+                            .scaledToFit()
                     }
                 }
                 .frame(width: side, height: side)
-                .scaleEffect(reduced ? 1 : 1 + 0.08 * power + 0.012 * wave)
-                .offset(y: wave * side * 0.018)
+                .scaleEffect(reduced ? 1 : 1 + 0.104 * power + 0.012 * wave)
+                .offset(y: wave * side * 0.017)
                 .frame(maxWidth: .infinity, maxHeight: .infinity)
             }
         }
-        .accessibilityElement(children: .ignore).accessibilityLabel("MuseGhost activity")
-        .accessibilityValue("\(Int(level * 100)) percent").accessibilityHidden(!live)
+        .accessibilityElement(children: .ignore).accessibilityLabel(GhostL10n.tr("MuseGhost activity"))
+        .accessibilityValue(GhostL10n.format("%d percent", Int(level * 100))).accessibilityHidden(!live)
     }
 
-    /// Deep indigo and violet aura that drifts softly when active.
-    private func aura(_ wave: Double, _ power: Double) -> MeshGradient {
+    /// One light, from the upper left. It drifts while something is going on.
+    private func sky(_ wave: Double, _ power: Double) -> MeshGradient {
         let drift = Float(wave * 0.07 + power * 0.1)
         func color(_ r: Double, _ g: Double, _ b: Double) -> Color { Color(red: r, green: g, blue: b) }
         return MeshGradient(
             width: 3, height: 3,
             points: [[0, 0], [0.5, 0], [1, 0], [0, 0.5], [0.46 + drift, 0.44 - drift], [1, 0.52 + drift], [0, 1], [0.5 - drift, 1], [1, 1]],
             colors: [
-                color(0.28, 0.19, 0.65), color(0.20, 0.14, 0.48), color(0.11, 0.08, 0.30),
-                color(0.35, 0.24, 0.78), color(0.24, 0.17, 0.58), color(0.12, 0.09, 0.33),
-                color(0.16, 0.11, 0.40), color(0.11, 0.08, 0.28), color(0.06, 0.04, 0.16),
+                color(0.55, 0.96, 0.90), color(0.36, 0.89, 0.95), color(0.20, 0.71, 0.99),
+                color(0.33, 0.88, 0.93), color(0.16, 0.71, 0.98), color(0.07, 0.50, 0.97),
+                color(0.18, 0.72, 0.98), color(0.08, 0.52, 0.97), color(0.05, 0.37, 0.90),
             ])
     }
 }

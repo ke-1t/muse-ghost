@@ -24,6 +24,7 @@ struct SettingsPage: View {
     let signOut: () -> Void
     let close: () -> Void
     @Environment(\.scenePhase) private var scene
+    @ObservedObject private var language = AppLanguageStore.shared
     @State private var microphone = AVAudioApplication.shared.recordPermission
     @State private var alerts: UNAuthorizationStatus?
     @State private var leaving = false
@@ -40,7 +41,7 @@ struct SettingsPage: View {
             if !paired || !signedIn || muted || silent {
                 FlightSection(title: "To do") {
                     if !paired { Fix(title: "Pair this iPhone", icon: "iphone", id: "settings.pair") { go(.pair) } }
-                    if !signedIn { Fix(title: "\(brain.missing)", icon: "link.badge.plus", id: "account") { go(canSignIn ? .signIn : paired ? .guide : .pair) } }
+                    if !signedIn { Fix(title: LocalizedStringKey(brain.missing), icon: "link.badge.plus", id: "account") { go(canSignIn ? .signIn : paired ? .guide : .pair) } }
                     if muted { Fix(title: "Turn on the microphone", icon: "mic", leaves: true, id: "settings.mic", action: AppSettings.open) }
                     if silent {
                         Fix(title: "Turn on notifications", note: "So \(brain.name) can ask before risky steps", icon: "bell", leaves: true, id: "notifications",
@@ -50,9 +51,10 @@ struct SettingsPage: View {
             }
             FlightSection {
                 NavigationLink { YourAIPage(brain: brain, use: use) } label: {
-                    FlightRow(title: "Your AI", icon: "sparkles") { RowArrow(value: "\(brain.title)") }
+                    FlightRow(title: "Your AI", icon: "sparkles") { RowArrow(value: LocalizedStringKey(brain.title)) }
                 }
                 .buttonStyle(RowButton()).accessibilityIdentifier("settings.brain")
+                LanguageChoice()
                 KeyboardChoice()
                 Switch(title: "Speak replies", icon: "speaker.wave.2", on: $speaks).accessibilityIdentifier("flight.speak")
                 if speaks { Switch(title: "Listen while speaking", icon: "ear", on: $listens) }
@@ -78,14 +80,14 @@ struct SettingsPage: View {
                 FlightSection {
                     Button { leaving = true } label: { FlightRow(title: "Unpair \(brain.account)", icon: "rectangle.portrait.and.arrow.right") }
                         .buttonStyle(RowButton()).accessibilityIdentifier("flight.logout")
-                        .confirmationDialog("Unpair this iPhone from Muse?", isPresented: $leaving, titleVisibility: .visible) {
-                            Button("Unpair", role: .destructive, action: signOut)
+                        .confirmationDialog(GhostL10n.tr("Unpair this iPhone from Muse?"), isPresented: $leaving, titleVisibility: .visible) {
+                            Button(GhostL10n.tr("Unpair"), role: .destructive, action: signOut)
                         } message: {
-                            Text("Muse won’t be able to reach this iPhone until you pair again.")
+                            Text(verbatim: GhostL10n.tr("Muse won’t be able to reach this iPhone until you pair again."))
                         }
                 }
             }
-            Text("MuseGhost \(Bundle.main.version)\nFork of PallavAg/mobile-dive (Apache-2.0).\nUnofficial community project — not affiliated with Meta, Apple or OpenAI.")
+            Text(verbatim: GhostL10n.format("MuseGhost %@\nFork of PallavAg/mobile-dive (Apache-2.0).\nUnofficial community project — not affiliated with Meta, Apple or OpenAI.", Bundle.main.version))
                 .font(.footnote).foregroundStyle(FlightPalette.detail).lineSpacing(3)
                 .multilineTextAlignment(.center).frame(maxWidth: .infinity).textSelection(.enabled)
         }
@@ -128,13 +130,14 @@ struct ConnectionPage: View {
     let paired: Bool
     let go: (SettingsStep) -> Void
     @ObservedObject private var muse = GhostLink.shared
+    @ObservedObject private var language = AppLanguageStore.shared
     @State private var removing = false
     @State private var unpairingMuse = false
 
     private var museBadge: String {
-        if muse.connected { return "Connected" }
-        if muse.connecting { return "Connecting" }
-        return muse.paired ? "Paired" : "Not paired"
+        if muse.connected { return GhostL10n.tr("Connected") }
+        if muse.connecting { return GhostL10n.tr("Connecting") }
+        return GhostL10n.tr(muse.paired ? "Paired" : "Not paired")
     }
 
     private var museNote: String {
@@ -182,10 +185,10 @@ struct ConnectionPage: View {
                     }
                     .buttonStyle(RowButton())
                     .accessibilityIdentifier("flight.muse.unpair")
-                    .confirmationDialog("Unpair from Muse?", isPresented: $unpairingMuse, titleVisibility: .visible) {
-                        Button("Unpair", role: .destructive) { muse.unpair() }
+                    .confirmationDialog(GhostL10n.tr("Unpair from Muse?"), isPresented: $unpairingMuse, titleVisibility: .visible) {
+                        Button(GhostL10n.tr("Unpair"), role: .destructive) { muse.unpair() }
                     } message: {
-                        Text("Muse won’t be able to reach this iPhone until you pair again.")
+                        Text(verbatim: GhostL10n.tr("Muse won’t be able to reach this iPhone until you pair again."))
                     }
                 } else {
                     NavigationLink { GhostPairingPage(link: muse) } label: {
@@ -215,10 +218,10 @@ struct ConnectionPage: View {
                     step("Pair again", "link", id: "settings.repair", .pair)
                     Button { removing = true } label: { FlightRow(title: "Remove pairing", icon: "trash").foregroundStyle(FlightPalette.stop) }
                         .buttonStyle(RowButton()).accessibilityIdentifier("flight.forget")
-                        .confirmationDialog("Remove the pairing?", isPresented: $removing, titleVisibility: .visible) {
-                            Button("Remove pairing", role: .destructive) { go(.forget) }
+                        .confirmationDialog(GhostL10n.tr("Remove the pairing?"), isPresented: $removing, titleVisibility: .visible) {
+                            Button(GhostL10n.tr("Remove pairing"), role: .destructive) { go(.forget) }
                         } message: {
-                            Text("Muse can’t control this iPhone until you pair again.")
+                            Text(verbatim: GhostL10n.tr("Muse can’t control this iPhone until you pair again."))
                         }
                 }
             }
@@ -256,6 +259,7 @@ private struct GhostPairingPage: View {
 private struct GhostPairingSections: View {
     @ObservedObject var link: GhostLink
     let onPairedDone: () -> Void
+    @ObservedObject private var language = AppLanguageStore.shared
     @StateObject private var ble = GhostBLEPeripheral()
     @State private var sdkToken = ""
     @State private var pairingJSON = ""
@@ -269,7 +273,7 @@ private struct GhostPairingSections: View {
                 inset: 18
             ) {
                 VStack(alignment: .leading, spacing: 12) {
-                    SecureField("Muse SDK token (mgst_…)", text: $sdkToken)
+                    SecureField(GhostL10n.tr("Muse SDK token (mgst_…)"), text: $sdkToken)
                         .textInputAutocapitalization(.never)
                         .autocorrectionDisabled()
                         .padding(.horizontal, 14)
@@ -278,11 +282,11 @@ private struct GhostPairingSections: View {
                         .disabled(ble.isRunning)
                         .accessibilityIdentifier("flight.muse.token")
                     if ble.isRunning {
-                        Button("Stop pairing") { ble.stop() }
+                        Button(GhostL10n.tr("Stop pairing")) { ble.stop() }
                             .buttonStyle(FlightButton(.quiet))
                             .accessibilityIdentifier("flight.muse.ble.stop")
                     } else {
-                        Button("Start Bluetooth pairing") {
+                        Button(GhostL10n.tr("Start Bluetooth pairing")) {
                             importError = nil
                             ble.start(sdkToken: sdkToken)
                         }
@@ -300,14 +304,14 @@ private struct GhostPairingSections: View {
                 inset: 18
             ) {
                 VStack(alignment: .leading, spacing: 12) {
-                    SecureField("Paste pairing JSON", text: $pairingJSON)
+                    SecureField(GhostL10n.tr("Paste pairing JSON"), text: $pairingJSON)
                         .textInputAutocapitalization(.never)
                         .autocorrectionDisabled()
                         .padding(.horizontal, 14)
                         .padding(.vertical, 12)
                         .background(FlightPalette.soft, in: RoundedRectangle(cornerRadius: 14, style: .continuous))
                         .accessibilityIdentifier("flight.muse.json")
-                    Button("Save pairing") {
+                    Button(GhostL10n.tr("Save pairing")) {
                         if let error = link.importPairingJSON(pairingJSON) {
                             importError = error
                         } else {
@@ -321,7 +325,7 @@ private struct GhostPairingSections: View {
                     .disabled(pairingJSON.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty)
                     .accessibilityIdentifier("flight.muse.import")
                     if let importError {
-                        Text(importError)
+                        Text(verbatim: importError)
                             .font(.footnote)
                             .foregroundStyle(FlightPalette.stop)
                     }
@@ -358,38 +362,78 @@ private struct GhostPairingSections: View {
         case .starting:
             HStack(spacing: 8) {
                 ProgressView()
-                Text("Starting Bluetooth…").font(.footnote).foregroundStyle(FlightPalette.detail)
+                Text(verbatim: GhostL10n.tr("Starting Bluetooth…")).font(.footnote).foregroundStyle(FlightPalette.detail)
             }
         case .advertising:
             VStack(alignment: .leading, spacing: 6) {
                 HStack(spacing: 8) {
                     ProgressView()
-                    Text("Advertising as \(GhostBLEPeripheral.advertisedName)…")
+                    Text(verbatim: GhostL10n.format("Advertising as %@…", GhostBLEPeripheral.advertisedName))
                         .font(.footnote).foregroundStyle(FlightPalette.detail)
                 }
                 if ble.showRecoveryHint {
-                    Text("Still waiting. Check that Allow community devices is enabled in the Muse app and Bluetooth is on.")
+                    Text(verbatim: GhostL10n.tr("Still waiting. Check that Allow community devices is enabled in the Muse app and Bluetooth is on."))
                         .font(.footnote).foregroundStyle(FlightPalette.detail)
                 }
             }
         case .connected:
             HStack(spacing: 8) {
                 ProgressView()
-                Text("Connected to Muse app. Choose “Use current connection” when asked for Wi-Fi.")
+                Text(verbatim: GhostL10n.tr("Connected to Muse app. Choose “Use current connection” when asked for Wi-Fi."))
                     .font(.footnote).foregroundStyle(FlightPalette.detail)
             }
         case .paired(let nodeId):
-            Text("Paired (\(nodeId)).")
+            Text(verbatim: GhostL10n.format("Paired (%@).", nodeId))
                 .font(.footnote).foregroundStyle(FlightPalette.good)
         case .failed(let message):
-            Text(message)
+            Text(verbatim: message)
                 .font(.footnote).foregroundStyle(FlightPalette.stop)
+        }
+    }
+}
+
+private struct LanguageChoice: View {
+    @ObservedObject private var language = AppLanguageStore.shared
+    var body: some View {
+        NavigationLink { LanguagePage() } label: {
+            FlightRow(title: "Language", icon: "globe") {
+                RowArrow(value: LocalizedStringKey(language.selection.displayName))
+            }
+        }
+        .buttonStyle(RowButton()).accessibilityIdentifier("settings.language")
+    }
+}
+
+struct LanguagePage: View {
+    @ObservedObject private var language = AppLanguageStore.shared
+    var body: some View {
+        ChoicePage(title: "Language") {
+            FlightSection(footer: "Changes apply immediately without restarting.") {
+                ForEach(AppLanguage.allCases) { option in
+                    Button {
+                        language.select(option)
+                    } label: {
+                        HStack(spacing: 12) {
+                            Text(verbatim: option.displayName).font(.body)
+                            Spacer()
+                            if option == language.selection {
+                                Image(systemName: "checkmark").font(.body.weight(.semibold))
+                            }
+                        }
+                        .padding(.horizontal, 18).padding(.vertical, 14).frame(minHeight: 54).contentShape(Rectangle())
+                    }
+                    .buttonStyle(RowButton())
+                    .accessibilityAddTraits(option == language.selection ? .isSelected : [])
+                    .accessibilityIdentifier("settings.language." + option.rawValue)
+                }
+            }
         }
     }
 }
 
 private struct KeyboardChoice: View {
     @AppStorage(TypingLayout.preference) private var selected = TypingLayout.defaultID
+    @ObservedObject private var language = AppLanguageStore.shared
     var body: some View {
         NavigationLink { KeyboardPage(selected: $selected) } label: {
             FlightRow(title: "Keyboard", icon: "keyboard") { RowArrow(value: LocalizedStringKey(TypingLayout.selected(selected).name)) }
@@ -402,19 +446,20 @@ struct KeyboardPage: View {
     @Binding var selected: String
     @State private var query = ""
     @Environment(\.dismiss) private var dismiss
+    @ObservedObject private var language = AppLanguageStore.shared
     private var found: [TypingLayout] {
         TypingLayout.layouts.filter { query.isEmpty || $0.name.localizedStandardContains(query) || $0.id.hasPrefix(query.lowercased()) }
     }
     var body: some View {
         List {
             if query.isEmpty {
-                Section { choice(.screen) } footer: { Text("Taps the keys you see. Slower, but works in any language.") }
+                Section { choice(.screen) } footer: { Text(verbatim: GhostL10n.tr("Taps the keys you see. Slower, but works in any language.")) }
             }
-            Section("Match your iPhone’s keyboard") { ForEach(found) { choice($0) } }
+            Section(GhostL10n.tr("Match your iPhone’s keyboard")) { ForEach(found) { choice($0) } }
         }
         .listStyle(.insetGrouped).scrollContentBackground(.hidden).background { FlightPalette.ground.ignoresSafeArea() }
-        .navigationTitle("Keyboard").navigationBarTitleDisplayMode(.inline)
-        .searchable(text: $query, prompt: "Find a layout")
+        .navigationTitle(GhostL10n.tr("Keyboard")).navigationBarTitleDisplayMode(.inline)
+        .searchable(text: $query, prompt: GhostL10n.tr("Find a layout"))
     }
     private func choice(_ layout: TypingLayout) -> some View {
         Button {
@@ -422,9 +467,9 @@ struct KeyboardPage: View {
             dismiss()
         } label: {
             HStack {
-                Text(verbatim: layout.name)
+                Text(verbatim: layout.id == TypingLayout.screen.id ? GhostL10n.tr(layout.name) : layout.name)
                 Spacer()
-                if layout.id == selected { Image(systemName: "checkmark").font(.body.weight(.semibold)).foregroundStyle(FlightPalette.accent) }
+                if layout.id == selected { Image(systemName: "checkmark").font(.body.weight(.semibold)) }
             }
             .contentShape(Rectangle())
         }
@@ -438,9 +483,10 @@ struct Switch: View {
     var note: LocalizedStringKey?
     var icon: String?
     @Binding var on: Bool
+    @ObservedObject private var language = AppLanguageStore.shared
     var body: some View {
         FlightRow(title: title, note: note, icon: icon) {
-            Toggle(title, isOn: $on).labelsHidden().tint(FlightPalette.accent)
+            Toggle(isOn: $on) { Text(title, bundle: language.bundle) }.labelsHidden().tint(FlightPalette.good)
         }
     }
 }

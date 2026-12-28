@@ -4,7 +4,7 @@ prepare:
 prepare-mac:
 	bash Tools/prepare-mac.sh
 # Each part stands alone, so they run side by side.
-parts := Flight/AudioQueue Flight/policy Flight/Session Flight/Screens Flight/receipts Flight/Startup Flight/WireGuard Flight/GhostTransport Flight/GhostPhone Flight/GhostSpeed Flight/GhostMac
+parts := Flight/AudioQueue Flight/policy Flight/Session Flight/Screens Flight/receipts Flight/Startup Flight/WireGuard Flight/GhostTransport Flight/GhostPhone Flight/GhostSpeed Flight/GhostMac Flight/Localization
 test:
 	@$(MAKE) --no-print-directory -j8 $(parts)
 $(parts):

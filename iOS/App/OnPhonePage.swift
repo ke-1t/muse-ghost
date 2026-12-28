@@ -13,6 +13,7 @@ struct OnPhonePage: View {
 struct MindSections: View {
     private let mind = PhoneMind.shared
     @State private var removing = false
+    @ObservedObject private var language = AppLanguageStore.shared
     var body: some View {
         FlightSection(footer: footer) { status.padding(18) }
         if mind.state == .ready, !mind.settling {
@@ -26,9 +27,9 @@ struct MindSections: View {
                 .buttonStyle(RowButton()).disabled(mind.testing).accessibilityIdentifier("mind.test")
                 Button { removing = true } label: { FlightRow(title: "Remove it", note: "Frees the storage", icon: "trash") {} }
                     .buttonStyle(RowButton()).disabled(mind.testing).accessibilityIdentifier("mind.remove")
-                    .confirmationDialog("Remove the on-device executor from this iPhone?", isPresented: $removing, titleVisibility: .visible) {
-                        Button("Remove", role: .destructive) { mind.remove() }
-                    } message: { Text("To use phone.task again, you download and set it up again.") }
+                    .confirmationDialog(GhostL10n.tr("Remove the on-device executor from this iPhone?"), isPresented: $removing, titleVisibility: .visible) {
+                        Button(GhostL10n.tr("Remove"), role: .destructive) { mind.remove() }
+                    } message: { Text(verbatim: GhostL10n.tr("To use phone.task again, you download and set it up again.")) }
             }
         }
         FlightSection(footer: "For fixing a problem. What you said, each step and any errors, only on your clipboard.") {
@@ -54,38 +55,39 @@ struct MindSections: View {
         case .ready where mind.again != nil:
             working("Setting up again")
         case .ready:
-            Label { Text("Ready for phone.task. Runs on this iPhone.") } icon: { Image(systemName: "checkmark.circle.fill").foregroundStyle(FlightPalette.good) }
+            Label { Text(verbatim: GhostL10n.tr("Ready for phone.task. Runs on this iPhone.")) } icon: { Image(systemName: "checkmark.circle.fill") }
                 .font(.headline).frame(maxWidth: .infinity, alignment: .leading)
         case .downloading:
             VStack(alignment: .leading, spacing: 12) {
                 HStack {
-                    Text("Downloading").font(.headline)
+                    Text(verbatim: GhostL10n.tr("Downloading")).font(.headline)
                     Spacer()
-                    Button("Stop") { mind.stop() }.font(.subheadline.weight(.medium)).accessibilityIdentifier("mind.stop")
+                    Button(GhostL10n.tr("Stop")) { mind.stop() }.font(.subheadline.weight(.medium)).accessibilityIdentifier("mind.stop")
                 }
                 MindProgress()
             }
         case .preparing: working("Setting up")
         case .failed(let why): start(mind.jammed ? "The executor didn’t open" : "That didn’t work", why, mind.jammed ? "Set up again" : "Try again")
         case .waiting, .missing:
-            if PhoneMind.here { start("Set it up once", "iOS fits the phone.task executor to this iPhone. It takes about \(PhoneMind.minutes) minutes.", "Set up") }
-            else { start("Download it once", "\(PhoneMind.size) GB from GitHub, best on Wi-Fi. Then about \(PhoneMind.minutes) minutes of setup.", "Download") }
+            if PhoneMind.here { start("Set it up once", GhostL10n.format("iOS fits the phone.task executor to this iPhone. It takes about %d minutes.", PhoneMind.minutes), "Set up") }
+            else { start("Download it once", GhostL10n.format("%@ GB from GitHub, best on Wi-Fi. Then about %d minutes of setup.", PhoneMind.size, PhoneMind.minutes), "Download") }
         }
     }
     private func working(_ title: LocalizedStringKey) -> some View {
         VStack(alignment: .leading, spacing: 12) {
-            Text(title).font(.headline)
+            Text(title, bundle: language.bundle).font(.headline)
             MindProgress()
         }
     }
     private func start(_ title: LocalizedStringKey, _ words: String, _ button: LocalizedStringKey) -> some View {
         VStack(alignment: .leading, spacing: 16) {
             VStack(alignment: .leading, spacing: 4) {
-                Text(title).font(.headline)
+                Text(title, bundle: language.bundle).font(.headline)
                 Text(verbatim: words).font(.subheadline).foregroundStyle(FlightPalette.detail)
             }
             .fixedSize(horizontal: false, vertical: true)
-            Button(button) { mind.prepare() }.buttonStyle(FlightButton()).accessibilityIdentifier("mind.prepare")
+            Button { mind.prepare() } label: { Text(button, bundle: language.bundle) }
+                .buttonStyle(FlightButton()).accessibilityIdentifier("mind.prepare")
         }
         .frame(maxWidth: .infinity, alignment: .leading)
     }
@@ -94,11 +96,12 @@ struct MindSections: View {
 /// How far the download or the setup is, here and in the setup guide.
 struct MindProgress: View {
     private let mind = PhoneMind.shared
+    @ObservedObject private var language = AppLanguageStore.shared
     var body: some View {
         switch mind.state {
         case .downloading(let bytes):
             let all = Int64(MindDownload.bytes)
-            bar(min(Double(bytes) / Double(all), 1), "\(PhoneMind.gigabytes(bytes)) of \(PhoneMind.size) GB")
+            bar(min(Double(bytes) / Double(all), 1), GhostL10n.format("%@ of %@ GB", PhoneMind.gigabytes(bytes), PhoneMind.size))
         case .preparing(let since, _): clock(since, of: PhoneMind.usual)
         default:
             if let since = mind.mending { clock(since, of: PhoneMind.mend) } else if let since = mind.again { clock(since, of: PhoneMind.usual) }
@@ -109,7 +112,7 @@ struct MindProgress: View {
         TimelineView(.periodic(from: since, by: 1)) { clock in
             let spent = max(0, clock.date.timeIntervalSince(since)), minutes = usual < 300 ? 2 : PhoneMind.minutes
             bar(PhoneMind.reached(spent, of: usual), Duration.seconds(spent).formatted(.time(pattern: .minuteSecond))
-                + (spent < Double(minutes * 60) ? " of about \(minutes) minutes" : ", longer than usual"))
+                + (spent < Double(minutes * 60) ? GhostL10n.format(" of about %d minutes", minutes) : GhostL10n.tr(", longer than usual")))
         }
     }
     private func bar(_ value: Double, _ words: String) -> some View {
@@ -128,8 +131,9 @@ extension PhoneMind {
 /// The same report where setup failed, beside the way out.
 struct CopyButton: View {
     @State private var copied = false
+    @ObservedObject private var language = AppLanguageStore.shared
     var body: some View {
-        Button(copied ? "Copied" : "Copy debug report") {
+        Button(GhostL10n.tr(copied ? "Copied" : "Copy debug report")) {
             UIPasteboard.general.string = MindReport.text()
             copied = true
         }

@@ -1,0 +1,5 @@
+/* MuseGhost for iPhone — InfoPlist strings (日本語) */
+"NSBluetoothAlwaysUsageDescription" = "この iPhone を Bluetooth 経由で Muse ガジェットとしてペアリングします。";
+"NSLocalNetworkUsageDescription" = "Muse が画面を確認してタップ操作を行えるよう、この iPhone をペアリングします。";
+"NSCameraUsageDescription" = "リンクされた WebRTC ライブラリはカメラ映像に対応していますが、MuseGhost がセッション中に共有するのは画面とマイクのみで、カメラアクセスは要求しません。";
+"NSMicrophoneUsageDescription" = "MuseGhost が指示を待機している間、あなたの画面があなた自身の Muse に共有されます。";

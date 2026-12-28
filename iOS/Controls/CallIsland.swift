@@ -38,7 +38,8 @@ private struct CallSight {
     init(_ state: DiveCallAttributes.ContentState, gone: Bool) {
         since = state.connectedAt
         stage = gone || state.connectedAt == nil ? nil : state.stage
-        word = gone ? "Ended" : state.connectedAt == nil ? "Connecting" : state.stage?.kind.word ?? "Live"
+        let raw = gone ? "Ended" : state.connectedAt == nil ? "Connecting" : state.stage?.kind.word ?? "Live"
+        word = NSLocalizedString(raw, comment: "")
     }
 }
 
@@ -89,12 +90,12 @@ private struct CallTitle: View {
         .lineLimit(1).frame(maxWidth: .infinity, alignment: .leading)
     }
     private var more: Text {
-        guard let stage = call.stage else { return call.since.map { Text($0, style: .timer) } ?? Text("MuseGhost") }
-        let step = stage.step > 0 ? "Step \(stage.step)" : ""
-        if let began = stage.began { return Text(step.isEmpty ? "" : step + " · ") + Text(began, style: .timer) }
-        guard stage.kind.ended, let took = stage.took else { return Text("MuseGhost") }
-        let steps = stage.step > 0 ? "\(stage.step) step\(stage.step == 1 ? "" : "s") · " : ""
-        return Text(steps + Duration.seconds(took).formatted(.units(allowed: [.minutes, .seconds], width: .abbreviated, fractionalPart: .hide)))
+        guard let stage = call.stage else { return call.since.map { Text($0, style: .timer) } ?? Text(verbatim: "MuseGhost") }
+        let step = stage.step > 0 ? String(format: NSLocalizedString("Step %d", comment: ""), stage.step) : ""
+        if let began = stage.began { return Text(verbatim: step.isEmpty ? "" : step + " · ") + Text(began, style: .timer) }
+        guard stage.kind.ended, let took = stage.took else { return Text(verbatim: "MuseGhost") }
+        let steps = stage.step > 0 ? String(format: NSLocalizedString(stage.step == 1 ? "%d step · " : "%d steps · ", comment: ""), stage.step) : ""
+        return Text(verbatim: steps + Duration.seconds(took).formatted(.units(allowed: [.minutes, .seconds], width: .abbreviated, fractionalPart: .hide)))
     }
 }
 
@@ -104,8 +105,8 @@ private struct CallWords: View {
     var body: some View {
         VStack(alignment: .leading, spacing: 3) {
             if let stage = call.stage {
-                if !stage.request.isEmpty { Text("“\(stage.request)”").font(.subheadline.weight(.semibold)).lineLimit(1) }
-                if !stage.detail.isEmpty { Text(stage.detail).font(.subheadline).opacity(0.75).lineLimit(2).fixedSize(horizontal: false, vertical: true) }
+                if !stage.request.isEmpty { Text(verbatim: String(format: NSLocalizedString("“%@”", comment: ""), stage.request)).font(.subheadline.weight(.semibold)).lineLimit(1) }
+                if !stage.detail.isEmpty { Text(verbatim: stage.detail).font(.subheadline).opacity(0.75).lineLimit(2).fixedSize(horizontal: false, vertical: true) }
                 else if stage.request.isEmpty { Text("Say what to do.").font(.subheadline).opacity(0.75) }
             }
         }
@@ -135,8 +136,8 @@ private struct CallCard: View {
             }
             if call.stage != nil { CallWords(call: call) }
         }
-        .padding(16).foregroundStyle(Color(red: 0.094, green: 0.075, blue: 0.188)).environment(\.colorScheme, .light)
+        .padding(16).foregroundStyle(.black).environment(\.colorScheme, .light)
         // Drawn here, because iOS mixes a tint with the wallpaper.
-        .frame(maxWidth: .infinity, maxHeight: .infinity).background(Color(red: 0.953, green: 0.945, blue: 0.980))
+        .frame(maxWidth: .infinity, maxHeight: .infinity).background(Color(red: 0.973, green: 0.969, blue: 0.957))
     }
 }

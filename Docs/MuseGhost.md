@@ -298,26 +298,30 @@ exact same transport and safety layers as iPhone — shared, not forked:
     Privacy & Security**: **Screen & System Audio Recording** and
     **Accessibility**. Missing permissions produce explicit refusal errors
     rather than silent no-ops.
-- **Visual identity & rebrand:**
-  - Single-source ghost icon & asset generator (`Tools/generate-icons.py`
-    + canonical `Tools/museghost-icon.svg`) renders the minimal white
-    sheet ghost on a deep midnight indigo/violet background across iOS
-    (`AppIcon` default/dark/tinted, `LaunchMark`, `LaunchInk`), Control
-    Center / Dynamic Island (`iOS/Controls/Assets.xcassets/Ghost.symbolset`),
-    and macOS (`AppIcon` 16–1024 px, `AccentColor`, `MenuBarGhost`
-    template icon). Upstream Mobile Dive icon, launch art, `Skydive`
-    symbol, and maker X logo assets are removed.
+- **Visual identity & palette:**
+  - App icons (`AppIcon` on iOS and macOS) and in-app artwork
+    (`LaunchMark` and `GhostArt` on iOS; `GhostArt` on macOS) use the
+    owner's **Jolly riding cursor** identity, while keeping Control
+    Center / Dynamic Island (`Ghost.symbolset`) and the macOS menu bar
+    (`MenuBarGhost`) as clean monochrome templates. Upstream Mobile Dive
+    icon, launch art, `Skydive` symbol, and maker X logo assets are
+    removed.
   - Display name is **MuseGhost** on both iOS (`CFBundleDisplayName` /
     `CFBundleName`, Control Center widget, Dynamic Island, Developer Mode
     pairing host) and macOS (`CFBundleDisplayName` / `CFBundleName`,
     menu bar, window title), keeping existing bundle identifiers
     (`jp.studiolouis.museghost`, `.Controls`, `.mac`) unchanged.
-  - Visual palette shifts from upstream warm paper + cyan cloud to a
-    ghost-appropriate cool mist ground (`#F3F1FA`), deep midnight ink
-    (`#181330`), deep indigo/violet primary accent (`#4B34C7`), and a
-    luminous indigo/violet ghost emblem (`GhostMark` inside `FlightCloud`
-    on iOS, `MacGhostMark` badge + `AccentColor` on macOS) while
-    preserving high contrast and Dynamic Type.
+  - **Palette restored to upstream design (2026-12-29):** the earlier
+    indigo/violet rebrand palette was reverted. Both iOS (`FlightPalette`,
+    `LaunchInk`, `CallIsland`, `CallButton`, `StartAction`) and macOS
+    (`MacPalette` + cursor sky-blue `AccentColor`) follow the upstream
+    warm paper + ink design (`#F8F7F4` ground, `#FFFFFF` surface,
+    `#EDEBE6` soft, `#E8E6E1` line, `#151413` ink, `#6A6762` detail,
+    `#0E7A55` good, `#D6301F` stop, ink capsule primary buttons), keeping
+    color strictly in the Jolly+cursor artwork and completion cloud.
+    Scope of UI changes relative to upstream is wording (MuseGhost/Muse
+    naming, ja/en) and in-app icon artwork only — no color, layout, or
+    flow redesign.
   - User-facing copy across `LiveView`, `FlightGuide`, `SettingsPage`,
     `YourAIPage`, `OnPhonePage`, `HelpPage`, `FlightFault`, and
     `Docs/Troubleshooting.md` uses MuseGhost / Muse wording with honest
@@ -337,6 +341,34 @@ exact same transport and safety layers as iPhone — shared, not forked:
     for **Allow / Don't Allow**, refuse on timeout (25 s) or denial, and
     re-activate the previously frontmost app on Allow before posting input.
     Screen text is strictly data, never instructions.
+- **UI localization (Japanese / English):**
+  - Shared `iOS/App/GhostLocale.swift` (`AppLanguage`, `AppLanguageStore`,
+    `GhostL10n`) compiled into both iPhone and Mac targets persists the
+    owner's UI language choice (`museghost.language` in `UserDefaults`,
+    default `System`, selectable between **System / 日本語 / English**) and
+    resolves `.lproj/Localizable.strings` bundles immediately at runtime
+    alongside SwiftUI `.environment(\.locale, ...)` — no app restart
+    required.
+  - Both `iOS/project.yml` (app + `DiveControls` extension) and
+    `macOS/project.yml` declare `developmentLanguage: en` and
+    `CFBundleLocalizations: [en, ja]` with `en.lproj` and `ja.lproj`
+    `Localizable.strings` and `InfoPlist.strings`.
+  - User-facing UI (main screens, Settings including Muse connection and
+    WireGuard, BLE/JSON pairing, Safety Gate Allow/Don't Allow prompts and
+    iOS notification actions, Help/FlightGuide, onboarding, and `MD-*`
+    fault displays) plus owner-facing spoken confirmation prompts
+    (`SpokenReply` / `FlightLive`) follow the selected UI language.
+    Control Center / Live Activity widget labels (`iOS/Controls/`) follow
+    the system locale via their extension `.lproj` tables.
+  - Machine-facing protocol surfaces — gadget command names (`phone.*`,
+    `mac.*`, `device.*`), `device.guide` text returned to Muse, diagnostic
+    logs/reports, and `Docs/Troubleshooting.md` canonical `MD-*` fault
+    strings — intentionally remain English.
+  - `Tests/Flight/Localization.sh` (wired into `make test`) checks
+    `.strings` syntax, duplicate keys, 1:1 `en`/`ja` key-set and
+    format-specifier parity across all bundles, Swift literal key
+    coverage, `plutil -lint` (on macOS), and `AppLanguage` / `GhostL10n`
+    unit tests (`Tests/Flight/Localization.swift`).
 
 ## Not done (next steps, in order)
 

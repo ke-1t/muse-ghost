@@ -50,17 +50,18 @@ struct Topic: Identifiable {
 
 struct TopicPage: View {
     let topic: Topic
+    @ObservedObject private var language = AppLanguageStore.shared
     var body: some View {
         ChoicePage(title: "") {
-            FlightTitle(title: topic.title, words: topic.words)
-            if !topic.steps.isEmpty { FlightSteps(steps: topic.steps) }
+            FlightTitle(title: GhostL10n.tr(topic.title), words: GhostL10n.tr(topic.words))
+            if !topic.steps.isEmpty { FlightSteps(steps: topic.steps.map { GhostL10n.tr($0) }) }
             if topic.id == "approve" { Pairing.Help() }
             if !topic.ways.isEmpty {
                 FlightSection {
                     ForEach(topic.ways, id: \.icon) { FlightRow(title: $0.title, note: $0.note, icon: $0.icon) }
                 }
             }
-            if !topic.note.isEmpty { Text(topic.note).foregroundStyle(FlightPalette.detail).lineSpacing(3) }
+            if !topic.note.isEmpty { Text(verbatim: GhostL10n.tr(topic.note)).foregroundStyle(FlightPalette.detail).lineSpacing(3) }
         }
     }
 }
@@ -107,29 +108,29 @@ enum StartWay: String, CaseIterable, Identifiable {
 }
 struct StartWayPage: View {
     let way: StartWay
+    @ObservedObject private var language = AppLanguageStore.shared
     var body: some View {
         ChoicePage(title: "") {
-            Image(systemName: way.icon).font(.system(size: 34, weight: .regular))
-                .foregroundStyle(FlightPalette.accent)
-                .frame(height: 44).accessibilityHidden(true)
-            FlightTitle(title: way.title)
-            FlightSteps(steps: way.steps)
-            Text(way.note).foregroundStyle(FlightPalette.detail).lineSpacing(3)
+            Image(systemName: way.icon).font(.system(size: 34, weight: .regular)).frame(height: 44).accessibilityHidden(true)
+            FlightTitle(title: GhostL10n.tr(way.title))
+            FlightSteps(steps: way.steps.map { GhostL10n.tr($0) })
+            Text(verbatim: GhostL10n.tr(way.note)).foregroundStyle(FlightPalette.detail).lineSpacing(3)
         }
     }
 }
 
 struct HelpPage: View {
     let close: () -> Void
+    @ObservedObject private var language = AppLanguageStore.shared
     var body: some View {
         FlightPage(title: "How it works", large: true, close: close) {
             FlightSteps(steps: [
-                "**Start.** Tap Start MuseGhost, turn on Microphone and choose Share Entire Screen.",
-                "**Let Muse work.** Your Muse sees the screen, taps and types while you watch.",
-                "**Stop.** Tap the sharing indicator at the top of the screen, or come back here.",
+                GhostL10n.tr("**Start.** Tap Start MuseGhost, turn on Microphone and choose Share Entire Screen."),
+                GhostL10n.tr("**Let Muse work.** Your Muse sees the screen, taps and types while you watch."),
+                GhostL10n.tr("**Stop.** Tap the sharing indicator at the top of the screen, or come back here."),
             ])
             FlightSection(title: "Try asking Muse", inset: 18) {
-                ForEach(Suggestion.all) { FlightRow(title: "“\($0.words)”") }
+                ForEach(Suggestion.all) { FlightRow(title: "“\(GhostL10n.tr($0.words))”") }
             }
             topics("During a session", Topic.talk)
             topics("Setup", Topic.setup)

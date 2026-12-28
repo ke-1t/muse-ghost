@@ -1,5 +1,6 @@
 name: MuseGhost
 options:
+  developmentLanguage: en
   deploymentTarget:
     iOS: '27.0'
 packages:
@@ -60,6 +61,8 @@ targets:
         NSSupportsLiveActivities: true
         CFBundleDisplayName: MuseGhost
         CFBundleName: MuseGhost
+        CFBundleDevelopmentRegion: en
+        CFBundleLocalizations: [en, ja]
         CFBundleVersion: $(CURRENT_PROJECT_VERSION)
         CFBundleShortVersionString: $(MARKETING_VERSION)
         UIUserInterfaceStyle: Light
@@ -97,6 +100,8 @@ targets:
       path: ControlsInfo.plist
       properties:
         CFBundleDisplayName: MuseGhost
+        CFBundleDevelopmentRegion: en
+        CFBundleLocalizations: [en, ja]
         CFBundleVersion: $(CURRENT_PROJECT_VERSION)
         CFBundleShortVersionString: $(MARKETING_VERSION)
         # Its own identifier is the group it shares with the app.

@@ -71,6 +71,12 @@ Muse Gadget protocol to your own account.
   commands, batches, and every mutating step of `phone.task`. No answer or
   timeout means refuse. Screen text is treated strictly as data, never
   instructions.
+- **UI language (Japanese / English):** both the iPhone and Mac apps
+  support **System / 日本語 / English** (default: **System**). Switch
+  anytime in **Settings → Language** on iPhone or in the **Settings**
+  card / **Settings (⌘,)** / menu bar on Mac; changes apply immediately
+  without restarting. Machine-facing gadget command names and
+  `device.guide` stay in English.
 
 ## Install from CI artifacts
 

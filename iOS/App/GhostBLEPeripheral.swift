@@ -90,7 +90,7 @@ final class GhostBLEPeripheral: NSObject, ObservableObject {
     func start(sdkToken raw: String) {
         let token = raw.trimmingCharacters(in: .whitespacesAndNewlines)
         guard token.hasPrefix("mgst_"), token.count >= 12 else {
-            phase = .failed("Enter a Muse SDK token starting with mgst_.")
+            phase = .failed(GhostL10n.tr("Enter a Muse SDK token starting with mgst_."))
             return
         }
         stop()
@@ -365,11 +365,11 @@ extension GhostBLEPeripheral: CBPeripheralManagerDelegate {
                 service.characteristics = [rx, tx]
                 peripheral.add(service)
             case .poweredOff:
-                self.phase = .failed("Turn Bluetooth on in Settings and try again.")
+                self.phase = .failed(GhostL10n.tr("Turn Bluetooth on in Settings and try again."))
             case .unauthorized:
-                self.phase = .failed("Allow Bluetooth access for MuseGhost in Settings.")
+                self.phase = .failed(GhostL10n.tr("Allow Bluetooth access for MuseGhost in Settings."))
             case .unsupported:
-                self.phase = .failed("This device cannot advertise over Bluetooth LE.")
+                self.phase = .failed(GhostL10n.tr("This device cannot advertise over Bluetooth LE."))
             default:
                 break
             }

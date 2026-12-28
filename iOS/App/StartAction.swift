@@ -32,7 +32,7 @@ struct DiveShortcuts: AppShortcutsProvider {
             shortTitle: "Start MuseGhost",
             systemImageName: "sparkles")
     }
-    static let shortcutTileColor: ShortcutTileColor = .purple
+    static let shortcutTileColor: ShortcutTileColor = .navy
 }
 
 /// Carries a press to the home screen, which may still be opening.

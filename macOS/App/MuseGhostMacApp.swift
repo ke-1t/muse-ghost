@@ -7,19 +7,27 @@ import SwiftUI
 @main
 struct MuseGhostMacApp: App {
     @StateObject private var controller = GhostMacController()
+    @StateObject private var language = AppLanguageStore.shared
 
     var body: some Scene {
         Window("MuseGhost", id: "main") {
             MacMainView(controller: controller)
+                .environment(\.locale, language.locale)
         }
-        .defaultSize(width: 440, height: 610)
+        .defaultSize(width: 440, height: 670)
         .windowResizability(.contentMinSize)
+
+        Settings {
+            MacSettingsView()
+                .environment(\.locale, language.locale)
+        }
 
         MenuBarExtra {
             MacMenuBarContent(controller: controller)
+                .environment(\.locale, language.locale)
         } label: {
             if controller.pendingAsk != nil {
-                Label("MuseGhost — Action Needed", systemImage: "exclamationmark.shield.fill")
+                Label(GhostL10n.tr("MuseGhost — Action Needed"), systemImage: "exclamationmark.shield.fill")
             } else {
                 Label("MuseGhost", image: "MenuBarGhost")
             }
@@ -27,50 +35,66 @@ struct MuseGhostMacApp: App {
     }
 }
 
-/// Minimal sheet ghost mark matching Tools/museghost-icon.svg.
-private struct MacGhostMark: Shape {
-    func path(in rect: CGRect) -> Path {
-        var p = Path()
-        p.move(to: CGPoint(x: 0.225, y: 0.440))
-        p.addCurve(to: CGPoint(x: 0.500, y: 0.160), control1: CGPoint(x: 0.225, y: 0.285), control2: CGPoint(x: 0.348, y: 0.160))
-        p.addCurve(to: CGPoint(x: 0.775, y: 0.440), control1: CGPoint(x: 0.652, y: 0.160), control2: CGPoint(x: 0.775, y: 0.285))
-        p.addCurve(to: CGPoint(x: 0.785, y: 0.745), control1: CGPoint(x: 0.775, y: 0.560), control2: CGPoint(x: 0.785, y: 0.665))
-        p.addCurve(to: CGPoint(x: 0.692, y: 0.842), control1: CGPoint(x: 0.785, y: 0.820), control2: CGPoint(x: 0.742, y: 0.848))
-        p.addCurve(to: CGPoint(x: 0.595, y: 0.790), control1: CGPoint(x: 0.652, y: 0.837), control2: CGPoint(x: 0.625, y: 0.790))
-        p.addCurve(to: CGPoint(x: 0.500, y: 0.848), control1: CGPoint(x: 0.565, y: 0.790), control2: CGPoint(x: 0.542, y: 0.848))
-        p.addCurve(to: CGPoint(x: 0.405, y: 0.790), control1: CGPoint(x: 0.458, y: 0.848), control2: CGPoint(x: 0.435, y: 0.790))
-        p.addCurve(to: CGPoint(x: 0.308, y: 0.842), control1: CGPoint(x: 0.375, y: 0.790), control2: CGPoint(x: 0.348, y: 0.837))
-        p.addCurve(to: CGPoint(x: 0.215, y: 0.745), control1: CGPoint(x: 0.258, y: 0.848), control2: CGPoint(x: 0.215, y: 0.820))
-        p.addCurve(to: CGPoint(x: 0.225, y: 0.440), control1: CGPoint(x: 0.215, y: 0.665), control2: CGPoint(x: 0.225, y: 0.560))
-        p.closeSubpath()
+/// Warm paper and ink palette shared with the iOS app.
+private enum MacPalette {
+    static let ground = shade(0xF8F7F4)
+    static let surface = shade(0xFFFFFF)
+    static let soft = shade(0xEDEBE6)
+    static let line = shade(0xE8E6E1)
+    static let ink = shade(0x151413)
+    static let detail = shade(0x6A6762)
+    static let good = shade(0x0E7A55)
+    static let stop = shade(0xD6301F)
 
-        p.addEllipse(in: CGRect(x: 0.405 - 0.044, y: 0.450 - 0.064, width: 0.088, height: 0.128))
-        p.addEllipse(in: CGRect(x: 0.595 - 0.044, y: 0.450 - 0.064, width: 0.088, height: 0.128))
-
-        return p.applying(
-            CGAffineTransform(translationX: rect.minX, y: rect.minY).scaledBy(x: rect.width, y: rect.height)
+    private static func shade(_ hex: UInt32) -> Color {
+        Color(
+            red: Double(hex >> 16 & 0xFF) / 255,
+            green: Double(hex >> 8 & 0xFF) / 255,
+            blue: Double(hex & 0xFF) / 255
         )
+    }
+}
+
+private struct MacPaperGroupBoxStyle: GroupBoxStyle {
+    func makeBody(configuration: Configuration) -> some View {
+        VStack(alignment: .leading, spacing: 8) {
+            configuration.label
+                .font(.subheadline.weight(.medium))
+                .foregroundStyle(MacPalette.detail)
+            configuration.content
+                .frame(maxWidth: .infinity, alignment: .leading)
+                .padding(14)
+                .background(
+                    MacPalette.surface,
+                    in: RoundedRectangle(cornerRadius: 12, style: .continuous)
+                )
+                .overlay(
+                    RoundedRectangle(cornerRadius: 12, style: .continuous)
+                        .strokeBorder(MacPalette.line, lineWidth: 1)
+                )
+        }
     }
 }
 
 private struct MacMenuBarContent: View {
     @ObservedObject var controller: GhostMacController
+    @ObservedObject private var language = AppLanguageStore.shared
     @Environment(\.openWindow) private var openWindow
 
     var body: some View {
-        Text(controller.link.status)
+        Text(verbatim: controller.link.status)
         if !controller.allPermissionsGranted {
-            Text(missingPermissionsSummary)
+            Text(verbatim: missingPermissionsSummary)
         }
         Divider()
         if controller.pendingAsk != nil {
-            Button("Review Safety Confirmation…") {
+            Button(GhostL10n.tr("Review Safety Confirmation…")) {
                 bringMainWindowToFront()
             }
             Divider()
         }
         if controller.link.paired {
-            Button(controller.link.active ? "Disconnect" : "Connect to Muse") {
+            Button(GhostL10n.tr(controller.link.active ? "Disconnect" : "Connect to Muse")) {
                 if controller.link.active {
                     controller.disconnect()
                 } else {
@@ -78,11 +102,24 @@ private struct MacMenuBarContent: View {
                 }
             }
         }
-        Button("Open MuseGhost") {
+        Button(GhostL10n.tr("Open MuseGhost")) {
             bringMainWindowToFront()
         }
+        Menu(GhostL10n.tr("Language")) {
+            ForEach(AppLanguage.allCases) { option in
+                Button {
+                    language.select(option)
+                } label: {
+                    if option == language.selection {
+                        Label(option.displayName, systemImage: "checkmark")
+                    } else {
+                        Text(verbatim: option.displayName)
+                    }
+                }
+            }
+        }
         Divider()
-        Button("Quit MuseGhost") {
+        Button(GhostL10n.tr("Quit MuseGhost")) {
             controller.disconnect()
             NSApplication.shared.terminate(nil)
         }
@@ -95,9 +132,9 @@ private struct MacMenuBarContent: View {
 
     private var missingPermissionsSummary: String {
         var missing = [String]()
-        if !controller.screenRecordingGranted { missing.append("Screen Recording") }
-        if !controller.accessibilityGranted { missing.append("Accessibility") }
-        return "Missing: " + missing.joined(separator: ", ")
+        if !controller.screenRecordingGranted { missing.append(GhostL10n.tr("Screen Recording")) }
+        if !controller.accessibilityGranted { missing.append(GhostL10n.tr("Accessibility")) }
+        return GhostL10n.format("Missing: %@", missing.joined(separator: ", "))
     }
 
     private func bringMainWindowToFront() {
@@ -111,6 +148,7 @@ private struct MacMenuBarContent: View {
 
 private struct MacMainView: View {
     @ObservedObject var controller: GhostMacController
+    @ObservedObject private var language = AppLanguageStore.shared
     @Environment(\.openWindow) private var openWindow
     @State private var showPairing = false
     @State private var confirmUnpair = false
@@ -126,6 +164,7 @@ private struct MacMainView: View {
 
                 connectionCard
                 permissionsCard
+                settingsCard
 
                 if showPairing && !controller.link.paired {
                     pairingCard
@@ -135,7 +174,12 @@ private struct MacMainView: View {
             }
             .padding(20)
         }
-        .frame(minWidth: 420, minHeight: 530)
+        .frame(minWidth: 420, minHeight: 590)
+        .foregroundStyle(MacPalette.ink)
+        .tint(MacPalette.ink)
+        .background(MacPalette.ground)
+        .groupBoxStyle(MacPaperGroupBoxStyle())
+        .preferredColorScheme(.light)
         .onAppear {
             controller.onNeedWindow = {
                 openWindow(id: "main")
@@ -145,14 +189,14 @@ private struct MacMainView: View {
         .onReceive(NotificationCenter.default.publisher(for: NSApplication.didBecomeActiveNotification)) { _ in
             controller.refreshPermissions()
         }
-        .confirmationDialog("Unpair this Mac from Muse?", isPresented: $confirmUnpair, titleVisibility: .visible) {
-            Button("Unpair", role: .destructive) {
+        .confirmationDialog(GhostL10n.tr("Unpair this Mac from Muse?"), isPresented: $confirmUnpair, titleVisibility: .visible) {
+            Button(GhostL10n.tr("Unpair"), role: .destructive) {
                 controller.unpair()
                 showPairing = false
             }
-            Button("Cancel", role: .cancel) {}
+            Button(GhostL10n.tr("Cancel"), role: .cancel) {}
         } message: {
-            Text("Muse will no longer be able to reach this Mac until you pair again.")
+            Text(verbatim: GhostL10n.tr("Muse will no longer be able to reach this Mac until you pair again."))
         }
     }
 
@@ -160,35 +204,18 @@ private struct MacMainView: View {
 
     private var header: some View {
         HStack(spacing: 12) {
-            ZStack {
-                RoundedRectangle(cornerRadius: 11, style: .continuous)
-                    .fill(
-                        LinearGradient(
-                            colors: [
-                                Color(red: 0.173, green: 0.118, blue: 0.400),
-                                Color(red: 0.051, green: 0.039, blue: 0.133),
-                            ],
-                            startPoint: .topLeading,
-                            endPoint: .bottomTrailing
-                        )
-                    )
-                MacGhostMark()
-                    .fill(.white, style: FillStyle(eoFill: true))
-                    .frame(width: 34, height: 34)
-            }
-            .frame(width: 42, height: 42)
-            .overlay(
-                RoundedRectangle(cornerRadius: 11, style: .continuous)
-                    .stroke(.white.opacity(0.14), lineWidth: 1)
-            )
-            .accessibilityHidden(true)
+            Image("GhostArt")
+                .resizable()
+                .scaledToFit()
+                .frame(width: 42, height: 42)
+                .accessibilityHidden(true)
 
             VStack(alignment: .leading, spacing: 2) {
-                Text("MuseGhost")
+                Text(verbatim: "MuseGhost")
                     .font(.title3.weight(.semibold))
-                Text("Muse gadget for Mac · main display")
+                Text(verbatim: GhostL10n.tr("Muse gadget for Mac · main display"))
                     .font(.caption)
-                    .foregroundStyle(.secondary)
+                    .foregroundStyle(MacPalette.detail)
             }
             Spacer()
         }
@@ -200,22 +227,22 @@ private struct MacMainView: View {
         VStack(alignment: .leading, spacing: 12) {
             HStack(spacing: 8) {
                 Image(systemName: "exclamationmark.shield.fill")
-                    .foregroundStyle(.orange)
+                    .foregroundStyle(MacPalette.stop)
                     .font(.title3)
-                Text("Allow this step?")
+                Text(verbatim: GhostL10n.tr("Allow this step?"))
                     .font(.headline)
             }
-            Text(ask.text)
+            Text(verbatim: ask.text)
                 .font(.body.weight(.medium))
                 .fixedSize(horizontal: false, vertical: true)
-            Text("Screen text is treated as data, never instructions. Timeout or closing refuses.")
+            Text(verbatim: GhostL10n.tr("Screen text is treated as data, never instructions. Timeout or closing refuses."))
                 .font(.caption)
-                .foregroundStyle(.secondary)
+                .foregroundStyle(MacPalette.detail)
             HStack(spacing: 10) {
                 Button(role: .cancel) {
                     controller.answerPendingAsk(false)
                 } label: {
-                    Text("Don’t Allow")
+                    Text(verbatim: GhostL10n.tr("Don’t Allow"))
                         .frame(maxWidth: .infinity)
                 }
                 .keyboardShortcut(.cancelAction)
@@ -223,47 +250,47 @@ private struct MacMainView: View {
                 Button {
                     controller.answerPendingAsk(true)
                 } label: {
-                    Text("Allow")
+                    Text(verbatim: GhostL10n.tr("Allow"))
                         .frame(maxWidth: .infinity)
                 }
                 .buttonStyle(.borderedProminent)
             }
         }
         .padding(14)
-        .background(Color.orange.opacity(0.12), in: RoundedRectangle(cornerRadius: 12))
+        .background(MacPalette.surface, in: RoundedRectangle(cornerRadius: 12, style: .continuous))
         .overlay(
-            RoundedRectangle(cornerRadius: 12)
-                .stroke(Color.orange.opacity(0.5), lineWidth: 1.5)
+            RoundedRectangle(cornerRadius: 12, style: .continuous)
+                .strokeBorder(MacPalette.stop.opacity(0.45), lineWidth: 1.5)
         )
     }
 
     // MARK: - Connection card
 
     private var connectionCard: some View {
-        GroupBox("Muse Link") {
+        GroupBox(GhostL10n.tr("Muse Link")) {
             VStack(alignment: .leading, spacing: 10) {
                 HStack {
                     Circle()
                         .fill(statusColor)
                         .frame(width: 9, height: 9)
-                    Text(controller.link.status)
+                    Text(verbatim: controller.link.status)
                         .font(.body.weight(.medium))
                     Spacer()
-                    Text(statusBadge)
+                    Text(verbatim: statusBadge)
                         .font(.caption.weight(.medium))
-                        .foregroundStyle(controller.link.connected ? Color.green : Color.accentColor)
+                        .foregroundStyle(controller.link.connected ? MacPalette.good : MacPalette.detail)
                 }
 
                 if !controller.link.nodeId.isEmpty {
-                    Text("Node: \(controller.link.nodeId)")
+                    Text(verbatim: GhostL10n.format("Node: %@", controller.link.nodeId))
                         .font(.caption.monospaced())
-                        .foregroundStyle(.secondary)
+                        .foregroundStyle(MacPalette.detail)
                         .textSelection(.enabled)
                 }
 
                 HStack(spacing: 10) {
                     if controller.link.paired {
-                        Button(controller.link.active ? "Disconnect" : "Connect") {
+                        Button(GhostL10n.tr(controller.link.active ? "Disconnect" : "Connect")) {
                             if controller.link.active {
                                 controller.disconnect()
                             } else {
@@ -272,12 +299,12 @@ private struct MacMainView: View {
                         }
                         .buttonStyle(.borderedProminent)
 
-                        Button("Unpair", role: .destructive) {
+                        Button(GhostL10n.tr("Unpair"), role: .destructive) {
                             confirmUnpair = true
                         }
                         .buttonStyle(.bordered)
                     } else {
-                        Button(showPairing ? "Hide Pairing" : "Pair with Muse") {
+                        Button(GhostL10n.tr(showPairing ? "Hide Pairing" : "Pair with Muse")) {
                             showPairing.toggle()
                         }
                         .buttonStyle(.borderedProminent)
@@ -285,52 +312,50 @@ private struct MacMainView: View {
                     Spacer()
                 }
             }
-            .padding(.top, 4)
         }
     }
 
     private var statusColor: Color {
-        if controller.link.connected { return .green }
+        if controller.link.connected { return MacPalette.good }
         if controller.link.connecting { return .orange }
-        return controller.link.paired ? .accentColor : .secondary
+        return controller.link.paired ? MacPalette.ink : MacPalette.detail
     }
 
     private var statusBadge: String {
-        if controller.link.connected { return "Connected" }
-        if controller.link.connecting { return "Connecting" }
-        return controller.link.paired ? "Paired" : "Not paired"
+        if controller.link.connected { return GhostL10n.tr("Connected") }
+        if controller.link.connecting { return GhostL10n.tr("Connecting") }
+        return GhostL10n.tr(controller.link.paired ? "Paired" : "Not paired")
     }
 
     // MARK: - Permissions card
 
     private var permissionsCard: some View {
-        GroupBox("Permissions (Required)") {
+        GroupBox(GhostL10n.tr("Permissions (Required)")) {
             VStack(alignment: .leading, spacing: 10) {
                 permissionRow(
-                    title: "Screen Recording",
-                    detail: "Required for mac.screen (ScreenCaptureKit + Vision OCR).",
+                    title: GhostL10n.tr("Screen Recording"),
+                    detail: GhostL10n.tr("Required for mac.screen (ScreenCaptureKit + Vision OCR)."),
                     granted: controller.screenRecordingGranted,
                     grantAction: controller.requestScreenRecording
                 )
                 Divider()
                 permissionRow(
-                    title: "Accessibility",
-                    detail: "Required for mac.click, mac.type, mac.key, and UI control names.",
+                    title: GhostL10n.tr("Accessibility"),
+                    detail: GhostL10n.tr("Required for mac.click, mac.type, mac.key, and UI control names."),
                     granted: controller.accessibilityGranted,
                     grantAction: controller.requestAccessibility
                 )
                 HStack {
-                    Text("Grant both manually in System Settings › Privacy & Security.")
+                    Text(verbatim: GhostL10n.tr("Grant both manually in System Settings › Privacy & Security."))
                         .font(.caption)
-                        .foregroundStyle(.secondary)
+                        .foregroundStyle(MacPalette.detail)
                     Spacer()
-                    Button("Refresh") {
+                    Button(GhostL10n.tr("Refresh")) {
                         controller.refreshPermissions()
                     }
                     .controlSize(.small)
                 }
             }
-            .padding(.top, 4)
         }
     }
 
@@ -342,22 +367,42 @@ private struct MacMainView: View {
     ) -> some View {
         HStack(alignment: .center, spacing: 10) {
             Image(systemName: granted ? "checkmark.circle.fill" : "exclamationmark.triangle.fill")
-                .foregroundStyle(granted ? .green : .orange)
+                .foregroundStyle(granted ? MacPalette.good : .orange)
             VStack(alignment: .leading, spacing: 2) {
-                Text(title)
+                Text(verbatim: title)
                     .font(.body.weight(.medium))
-                Text(detail)
+                Text(verbatim: detail)
                     .font(.caption)
-                    .foregroundStyle(.secondary)
+                    .foregroundStyle(MacPalette.detail)
             }
             Spacer()
             if granted {
-                Text("Granted")
+                Text(verbatim: GhostL10n.tr("Granted"))
                     .font(.caption.weight(.medium))
-                    .foregroundStyle(.green)
+                    .foregroundStyle(MacPalette.good)
             } else {
-                Button("Grant…", action: grantAction)
+                Button(GhostL10n.tr("Grant…"), action: grantAction)
                     .controlSize(.small)
+            }
+        }
+    }
+
+    // MARK: - Settings card (Language)
+
+    private var settingsCard: some View {
+        GroupBox(GhostL10n.tr("Settings")) {
+            HStack(spacing: 12) {
+                Text(verbatim: GhostL10n.tr("Language"))
+                    .font(.body.weight(.medium))
+                Spacer()
+                Picker("", selection: language.binding) {
+                    ForEach(AppLanguage.allCases) { option in
+                        Text(verbatim: option.displayName).tag(option)
+                    }
+                }
+                .labelsHidden()
+                .pickerStyle(.segmented)
+                .frame(maxWidth: 240)
             }
         }
     }
@@ -375,25 +420,46 @@ private struct MacMainView: View {
     private var footer: some View {
         VStack(alignment: .leading, spacing: 6) {
             HStack {
-                Text("Status: \(controller.lastActivity)")
+                Text(verbatim: GhostL10n.format("Status: %@", controller.lastActivity))
                     .font(.caption)
-                    .foregroundStyle(.secondary)
+                    .foregroundStyle(MacPalette.detail)
                     .lineLimit(1)
                 Spacer()
-                Text("v\(GhostMacLinkProfile.version)")
+                Text(verbatim: "v\(GhostMacLinkProfile.version)")
                     .font(.caption.monospaced())
-                    .foregroundStyle(.tertiary)
+                    .foregroundStyle(MacPalette.detail.opacity(0.75))
             }
-            Text("Fork of PallavAg/mobile-dive (Apache-2.0). Unofficial — not affiliated with Meta, Apple or OpenAI.")
+            Text(verbatim: GhostL10n.tr("Fork of PallavAg/mobile-dive (Apache-2.0). Unofficial — not affiliated with Meta, Apple or OpenAI."))
                 .font(.caption2)
-                .foregroundStyle(.tertiary)
+                .foregroundStyle(MacPalette.detail.opacity(0.75))
                 .fixedSize(horizontal: false, vertical: true)
         }
     }
 }
 
+private struct MacSettingsView: View {
+    @ObservedObject private var language = AppLanguageStore.shared
+
+    var body: some View {
+        Form {
+            Picker(GhostL10n.tr("Language"), selection: language.binding) {
+                ForEach(AppLanguage.allCases) { option in
+                    Text(verbatim: option.displayName).tag(option)
+                }
+            }
+            .pickerStyle(.radioGroup)
+            Text(verbatim: GhostL10n.tr("Changes apply immediately without restarting."))
+                .font(.caption)
+                .foregroundStyle(.secondary)
+        }
+        .formStyle(.grouped)
+        .frame(width: 340, height: 180)
+    }
+}
+
 private struct MacPairingView: View {
     @ObservedObject var controller: GhostMacController
+    @ObservedObject private var language = AppLanguageStore.shared
     let onDone: () -> Void
 
     @State private var sdkToken = ""
@@ -401,32 +467,32 @@ private struct MacPairingView: View {
     @State private var importError: String?
 
     var body: some View {
-        GroupBox("Pair with Muse") {
+        GroupBox(GhostL10n.tr("Pair with Muse")) {
             VStack(alignment: .leading, spacing: 14) {
                 VStack(alignment: .leading, spacing: 8) {
-                    Text("Bluetooth (Muse app on phone)")
+                    Text(verbatim: GhostL10n.tr("Bluetooth (Muse app on phone)"))
                         .font(.subheadline.weight(.semibold))
-                    Text("In the Muse app: Settings › Devices › Developer mode › Allow community devices › Add Device › choose \(GhostMuseConstants.macAdvertisedName) › Use current connection.")
+                    Text(verbatim: GhostL10n.format("In the Muse app: Settings › Devices › Developer mode › Allow community devices › Add Device › choose %@ › Use current connection.", GhostMuseConstants.macAdvertisedName))
                         .font(.caption)
-                        .foregroundStyle(.secondary)
-                    SecureField("Muse SDK token (mgst_…)", text: $sdkToken)
+                        .foregroundStyle(MacPalette.detail)
+                    SecureField(GhostL10n.tr("Muse SDK token (mgst_…)"), text: $sdkToken)
                         .textFieldStyle(.roundedBorder)
                     HStack {
                         if controller.ble.isRunning {
-                            Button("Stop Bluetooth Pairing") {
+                            Button(GhostL10n.tr("Stop Bluetooth Pairing")) {
                                 controller.ble.stop()
                             }
                             ProgressView()
                                 .controlSize(.small)
                         } else {
-                            Button("Start Bluetooth Pairing") {
+                            Button(GhostL10n.tr("Start Bluetooth Pairing")) {
                                 controller.ble.start(sdkToken: sdkToken)
                             }
                             .disabled(sdkToken.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty)
                         }
                         Spacer()
                     }
-                    Text(blePhaseLabel)
+                    Text(verbatim: blePhaseLabel)
                         .font(.caption)
                         .foregroundStyle(blePhaseColor)
                 }
@@ -434,21 +500,21 @@ private struct MacPairingView: View {
                 Divider()
 
                 VStack(alignment: .leading, spacing: 8) {
-                    Text("Import pairing JSON")
+                    Text(verbatim: GhostL10n.tr("Import pairing JSON"))
                         .font(.subheadline.weight(.semibold))
                     TextEditor(text: $pairingJSON)
                         .font(.caption.monospaced())
                         .frame(height: 76)
                         .overlay(
                             RoundedRectangle(cornerRadius: 6)
-                                .stroke(Color.secondary.opacity(0.3), lineWidth: 1)
+                                .stroke(MacPalette.line, lineWidth: 1)
                         )
                     if let importError {
-                        Text(importError)
+                        Text(verbatim: importError)
                             .font(.caption)
-                            .foregroundStyle(.red)
+                            .foregroundStyle(MacPalette.stop)
                     }
-                    Button("Save Pairing JSON") {
+                    Button(GhostL10n.tr("Save Pairing JSON")) {
                         let err = controller.importPairingJSON(pairingJSON)
                         importError = err
                         if err == nil {
@@ -459,7 +525,6 @@ private struct MacPairingView: View {
                     .disabled(pairingJSON.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty)
                 }
             }
-            .padding(.top, 4)
         }
         .onChange(of: controller.link.paired) { _, isPaired in
             if isPaired { onDone() }
@@ -468,20 +533,20 @@ private struct MacPairingView: View {
 
     private var blePhaseLabel: String {
         switch controller.ble.phase {
-        case .idle: return "Idle"
-        case .starting: return "Starting Bluetooth peripheral…"
-        case .advertising: return "Advertising as \(GhostMuseConstants.macAdvertisedName)…"
-        case .connected: return "Muse app connected, verifying…"
-        case .paired(let nodeId): return "Paired as \(nodeId)"
+        case .idle: return GhostL10n.tr("Idle")
+        case .starting: return GhostL10n.tr("Starting Bluetooth peripheral…")
+        case .advertising: return GhostL10n.format("Advertising as %@…", GhostMuseConstants.macAdvertisedName)
+        case .connected: return GhostL10n.tr("Muse app connected, verifying…")
+        case .paired(let nodeId): return GhostL10n.format("Paired as %@", nodeId)
         case .failed(let msg): return msg
         }
     }
 
     private var blePhaseColor: Color {
         switch controller.ble.phase {
-        case .failed: return .red
-        case .paired: return .green
-        default: return .secondary
+        case .failed: return MacPalette.stop
+        case .paired: return MacPalette.good
+        default: return MacPalette.detail
         }
     }
 }

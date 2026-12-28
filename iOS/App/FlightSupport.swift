@@ -26,12 +26,12 @@ enum SupportStep: Equatable {
     var words: String {
         switch self {
         case .idle, .offer: return ""
-        case .checking: return "Looking at what’s installed"
-        case .downloading(let part): return "Downloading, \(min(100, max(0, part)))%"
-        case .connecting: return "Connecting to this iPhone"
-        case .signing: return "Asking Apple to approve"
-        case .installing: return "Installing"
-        case .verifying: return "Checking that it works"
+        case .checking: return GhostL10n.tr("Looking at what’s installed")
+        case .downloading(let part): return GhostL10n.format("Downloading, %d%%", min(100, max(0, part)))
+        case .connecting: return GhostL10n.tr("Connecting to this iPhone")
+        case .signing: return GhostL10n.tr("Asking Apple to approve")
+        case .installing: return GhostL10n.tr("Installing")
+        case .verifying: return GhostL10n.tr("Checking that it works")
         }
     }
 }

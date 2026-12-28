@@ -1,0 +1,660 @@
+/* MuseGhost for iPhone — 日本語 UI 文字列 */
+
+/* 言語・共通 */
+"System" = "システム";
+"Language" = "言語";
+"Changes apply immediately without restarting." = "再起動せずにすぐ反映されます。";
+"Done" = "完了";
+"Cancel" = "キャンセル";
+"Dismiss" = "閉じる";
+"Details" = "詳細";
+"Details, code %@" = "詳細、コード %@";
+"Copy" = "コピー";
+"Copy report" = "レポートをコピー";
+"Copy debug report" = "デバッグレポートをコピー";
+"Copied" = "コピーしました";
+"Share" = "共有";
+"On" = "オン";
+"Off" = "オフ";
+"Stop" = "停止";
+"Remove" = "削除";
+"Send" = "送信";
+"Reply" = "返信";
+"Try again" = "もう一度試す";
+"Check again" = "もう一度確認";
+"Open Settings" = "設定を開く";
+"One moment" = "少々お待ちください";
+"One moment…" = "少々お待ちください…";
+"Step %d. %@" = "ステップ %d。%@";
+"Step %d of 3" = "ステップ %d / 3";
+"Setup complete" = "セットアップ完了";
+"Setup progress" = "セットアップの進行状況";
+"MuseGhost activity" = "MuseGhost の動作状況";
+"%d percent" = "%dパーセント";
+
+/* メイン画面 (LiveView) */
+"Session time %@" = "セッション時間 %@";
+"Share MuseGhost" = "MuseGhost を共有";
+"Help" = "ヘルプ";
+"Settings" = "設定";
+"Close setup" = "セットアップを閉じる";
+"Finish pairing" = "ペアリングを完了";
+"Finish connecting, then come back here." = "接続を完了してからここに戻ってください。";
+"Turn on the microphone" = "マイクをオンにしてください";
+"Connection works" = "接続を確認しました";
+"Ready when you are" = "準備完了";
+"Checking your iPhone" = "iPhone を確認中";
+"Getting ready" = "準備中";
+"Share your screen" = "画面を共有してください";
+"Waiting for Muse" = "Muse を待機中";
+"Allow this step?" = "この操作を許可しますか？";
+"Stopping session" = "セッションを終了中";
+"MuseGhost needs microphone permission to share your screen." = "画面を共有するには MuseGhost にマイクの許可が必要です。";
+"Muse can control this iPhone." = "Muse がこの iPhone を操作できます。";
+"Use any app. Come back here to answer prompts or stop." = "他のアプリを使って構いません。確認に応答するときや停止するときにここへ戻ってください。";
+"Keep MuseGhost open." = "MuseGhost を開いたままにしてください。";
+"Clear answer" = "応答を消去";
+"Reply to %@" = "%@ に返信";
+"Allow" = "許可";
+"Don’t Allow" = "許可しない";
+"Stop %@" = "%@ を停止";
+"Start MuseGhost" = "MuseGhost を開始";
+"The on-device executor runs locally on this iPhone." = "オンデバイス実行モデルは、この iPhone 上でローカルに動作します。";
+"Your Muse sees your screen while MuseGhost is active." = "MuseGhost の動作中、あなたの Muse が画面を確認します。";
+"Getting the voice ready… %d%%" = "音声を準備中… %d%%";
+"Speak replies" = "応答を読み上げる";
+"Try “%@”" = "試してみる：「%@」";
+"“%@”" = "「%@」";
+
+/* 画面共有パネル */
+"Turn on **Microphone**." = "**マイク**をオンにします。";
+"Choose **Share Entire Screen**." = "**画面全体を共有**を選びます。";
+"Tap outside the panel to close it." = "パネルの外側をタップして閉じます。";
+
+/* ワンタップテスト画面 (FlightView / FlightModel) */
+"Test one tap" = "ワンタップテスト";
+"Local touch target" = "ローカルタップ対象";
+"Touch received" = "タップを検出しました";
+"Waiting" = "待機中";
+"Hands off" = "画面に触れないでください";
+"Pair this iPhone" = "この iPhone をペアリング";
+"Pair again" = "もう一度ペアリング";
+"MuseGhost taps the circle below by itself." = "MuseGhost が下の円を自動でタップします。";
+"Pair first, then try one tap here." = "先にペアリングしてから、ここでワンタップを試します。";
+"Needs WireGuard (MuseGhost-Loopback) connected." = "WireGuard（MuseGhost-Loopback）の接続が必要です。";
+"The pairing stays on this iPhone." = "ペアリング情報はこの iPhone のみに保存されます。";
+"If iOS asks about Local Network, tap Allow." = "ローカルネットワークの許可を求められたら「許可」をタップしてください。";
+"Approve in Settings" = "設定で承認してください";
+"Paired" = "ペアリング済み";
+"Pairing removed" = "ペアリングを削除しました";
+"Remove MuseGhost in Developer Mode to revoke the iOS pairing too." = "iOS 側のペアリングも取り消すには、デベロッパモードから MuseGhost を削除してください。";
+"Show the target" = "ターゲットを表示してください";
+"Keep the round target in view and try again." = "丸いターゲットを画面に表示したままもう一度お試しください。";
+"Preparing" = "準備中";
+"Stay in MuseGhost." = "MuseGhost を開いたままにしてください。";
+"Test stopped" = "テストを停止しました";
+"Keep MuseGhost visible and try again." = "MuseGhost を表示したままもう一度お試しください。";
+"Connecting" = "接続中";
+"Keep the phone upright." = "iPhone を縦向きに保ってください。";
+"Testing" = "テスト中";
+"Don’t touch the target." = "ターゲットに触れないでください。";
+"Touch verified" = "タップを確認しました";
+"One tap landed on the target." = "ターゲットへの 1 回のタップを確認しました。";
+"Touch detected" = "タップを検出";
+"No verified tap" = "タップを確認できませんでした";
+"The button responded without a timely confirmation. No retry." = "応答が遅れたため確認できませんでした。再試行は行いません。";
+"iOS accepted the tap, but the button didn’t receive it. Close anything covering the target and test again." = "iOS はタップを受け付けましたが、ターゲットに届きませんでした。重なっている画面を閉じて再度お試しください。";
+"Controls connected, but iOS didn’t confirm a tap. Go back and choose Check connection to finish setup." = "制御サービスには接続できましたが、タップを確認できませんでした。戻って「接続を確認」を実行してください。";
+
+/* 設定 */
+"To do" = "必要な設定";
+"Turn on notifications" = "通知をオンにする";
+"So %@ can ask before risky steps" = "重要な操作の前に %@ が確認できるようにします";
+"Your AI" = "使用する AI";
+"Muse" = "Muse";
+"Executor" = "実行モデル";
+"Keyboard" = "キーボード";
+"On-screen keyboard" = "オンスクリーンキーボード";
+"Taps the keys you see. Slower, but works in any language." = "画面上のキーを直接タップします。低速ですが、どの言語でも使えます。";
+"Match your iPhone’s keyboard" = "iPhone のキーボードに合わせる";
+"Find a layout" = "レイアウトを検索";
+"Listen while speaking" = "読み上げ中も聞き取る";
+"Start from any app" = "どのアプリからでも開始";
+"Connection" = "接続";
+"Fix a problem" = "トラブルシューティング";
+"About" = "このアプリについて";
+"MuseGhost on GitHub" = "GitHub の MuseGhost";
+"Upstream: Mobile Dive" = "フォーク元: Mobile Dive";
+"License (Apache-2.0)" = "ライセンス（Apache-2.0）";
+"Unpair %@" = "%@ のペアリングを解除";
+"Unpair" = "ペアリング解除";
+"Unpair this iPhone from Muse?" = "この iPhone と Muse のペアリングを解除しますか？";
+"Unpair from Muse?" = "Muse とのペアリングを解除しますか？";
+"Muse won’t be able to reach this iPhone until you pair again." = "再度ペアリングするまで、Muse からこの iPhone へ接続できなくなります。";
+"MuseGhost %@\nFork of PallavAg/mobile-dive (Apache-2.0).\nUnofficial community project — not affiliated with Meta, Apple or OpenAI." = "MuseGhost %@\nPallavAg/mobile-dive のフォーク（Apache-2.0）。\n非公式コミュニティプロジェクトであり、Meta・Apple・OpenAI とは無関係です。";
+
+/* 設定 → 接続・WireGuard・Muse ペアリング */
+"Checks need WireGuard (MuseGhost-Loopback) connected." = "確認には WireGuard（MuseGhost-Loopback）の接続が必要です。";
+"Check connection" = "接続を確認";
+"Setup guide" = "セットアップガイド";
+"Credentials stay in this iPhone’s device-only Keychain." = "認証情報はこの iPhone 専用のキーチェーンにのみ保存されます。";
+"Pair from a second phone running the Muse app over Bluetooth, or import pairing JSON from a Mac." = "Muse アプリを入れた別の端末から Bluetooth でペアリングするか、Mac からペアリング JSON をインポートしてください。";
+"Muse link" = "Muse リンク";
+"Connected" = "接続済み";
+"Not paired" = "未ペアリング";
+"Disconnect Muse" = "Muse から切断";
+"Connect to Muse" = "Muse に接続";
+"Unpair Muse" = "Muse のペアリングを解除";
+"Pair with Muse" = "Muse とペアリング";
+"Set up executor" = "実行モデルを設定";
+"Bluetooth or Mac handoff" = "Bluetooth または Mac から引き継ぎ";
+"Install the official WireGuard app, import MuseGhost-Loopback.conf and turn it on. Keys are unique to this iPhone; DNS and other traffic stay untouched." = "公式 WireGuard アプリをインストールし、MuseGhost-Loopback.conf を読み込んでオンにしてください。鍵はこの iPhone 固有で、DNS や通常通信には影響しません。";
+"WireGuard" = "WireGuard";
+"Loopback VPN for 10.7.0.1 only" = "10.7.0.1 専用のループバック VPN";
+"Export WireGuard config" = "WireGuard 設定を書き出す";
+"MuseGhost-Loopback.conf" = "MuseGhost-Loopback.conf";
+"Pair again if iOS stops accepting this iPhone." = "iOS がこの iPhone のペアリングを受け付けなくなった場合は再度ペアリングしてください。";
+"Remove pairing" = "ペアリングを削除";
+"Remove the pairing?" = "ペアリングを削除しますか？";
+"Muse can’t control this iPhone until you pair again." = "再度ペアリングするまで、Muse はこの iPhone を操作できません。";
+"Bluetooth (second phone)" = "Bluetooth（別のスマートフォン）";
+"On a second phone running the Muse app, enable Settings › Devices › Developer mode › Allow community devices, tap Add Device, choose %@, and pick “Use current connection” for Wi-Fi." = "別のスマートフォンの Muse アプリで「設定 › デバイス › 開発者モード › コミュニティデバイスを許可」をオンにし、「デバイスを追加」から %@ を選び、Wi-Fi は「Use current connection」を選んでください。";
+"Muse SDK token (mgst_…)" = "Muse SDK トークン（mgst_…）";
+"Stop pairing" = "ペアリングを停止";
+"Start Bluetooth pairing" = "Bluetooth ペアリングを開始";
+"Import from Mac" = "Mac からインポート";
+"If you paired using Muse Pair on a Mac, paste the pairing JSON here. It is saved only in this iPhone’s Keychain." = "Mac の Muse Pair でペアリングした場合は、ここにペアリング JSON を貼り付けてください。この iPhone のキーチェーンにのみ保存されます。";
+"Paste pairing JSON" = "ペアリング JSON を貼り付け";
+"Save pairing" = "ペアリングを保存";
+"Starting Bluetooth…" = "Bluetooth を起動中…";
+"Advertising as %@…" = "%@ としてアドバタイズ中…";
+"Still waiting. Check that Allow community devices is enabled in the Muse app and Bluetooth is on." = "待機中です。Muse アプリで「コミュニティデバイスを許可」がオンであることと、Bluetooth がオンであることを確認してください。";
+"Connected to Muse app. Choose “Use current connection” when asked for Wi-Fi." = "Muse アプリに接続しました。Wi-Fi の選択画面が出たら「Use current connection」を選んでください。";
+"Paired (%@)." = "ペアリング完了（%@）。";
+
+/* GhostLink・GhostBLEPeripheral */
+"Paired (not connected)" = "ペアリング済み（未接続）";
+"Checking Muse VM…" = "Muse VM を確認中…";
+"Refreshing token…" = "トークンを更新中…";
+"Session expired. Pair again." = "セッションの有効期限が切れました。再度ペアリングしてください。";
+"Cannot reach Muse VM (retrying…)" = "Muse VM に接続できません（再試行中…）";
+"Connecting to Muse…" = "Muse に接続中…";
+"Connected to Muse" = "Muse に接続済み";
+"Muse removed this device" = "Muse 側でこのデバイスが削除されました";
+"Re-authenticating…" = "再認証中…";
+"Muse refused connection (retrying…)" = "Muse が接続を拒否しました（再試行中…）";
+"Disconnected (%@), reconnecting…" = "切断されました（%@）、再接続中…";
+"The pairing JSON is invalid or uses a disallowed host." = "ペアリング JSON が無効か、許可されていないホストが含まれています。";
+"The pairing record is missing required fields or uses a disallowed host." = "ペアリング情報に必須項目が不足しているか、許可されていないホストが含まれています。";
+"Could not save pairing to the Keychain." = "ペアリング情報をキーチェーンに保存できませんでした。";
+"Could not verify saved pairing in the Keychain." = "キーチェーンに保存したペアリング情報を確認できませんでした。";
+"Enter a Muse SDK token starting with mgst_." = "mgst_ で始まる Muse SDK トークンを入力してください。";
+"Turn Bluetooth on in Settings and try again." = "設定で Bluetooth をオンにしてもう一度お試しください。";
+"Allow Bluetooth access for MuseGhost in Settings." = "設定で MuseGhost への Bluetooth アクセスを許可してください。";
+"This device cannot advertise over Bluetooth LE." = "このデバイスは Bluetooth LE のアドバタイズに対応していません。";
+
+/* 設定 → 使用する AI・オンデバイス実行モデル (OnPhonePage / PhoneMind) */
+"Brain" = "ブレイン";
+"Muse operates this iPhone over the Muse Gadget link (Bluetooth pairing + Noise XX)." = "Muse が Muse ガジェットリンク（Bluetooth ペアリング + Noise XX）経由でこの iPhone を操作します。";
+"Active brain over Muse Gadget link" = "Muse ガジェットリンク上のメインブレイン";
+"On-device executor (Sico-GUI 4B)" = "オンデバイス実行モデル（Sico-GUI 4B）";
+"Optional on-device model used by Muse’s phone.task command for faster multi-step navigation. Not a standalone brain; every risky step still stops for your Allow." = "Muse の phone.task コマンドで複数ステップの操作を高速化する任意のオンデバイスモデルです。単体ブレインではなく、重要な操作では必ず確認が入ります。";
+"phone.task executor" = "phone.task 実行モデル";
+"Runs locally on the Neural Engine under Muse’s supervision" = "Muse の指示のもと Neural Engine でローカル動作";
+"phone.task requires an iPhone with 8 GB of memory and DiveMind support." = "phone.task には 8 GB のメモリを搭載した iPhone と DiveMind 対応が必要です。";
+"Not available on this iPhone" = "この iPhone では利用できません";
+"Needs 8 GB of memory" = "8 GB のメモリが必要です";
+"It always thinks when it gets stuck." = "行き詰まったときは自動的に思考モードを使います。";
+"Think before every step" = "毎ステップ前に思考する";
+"Test it" = "動作をテスト";
+"Remove it" = "モデルを削除";
+"Frees the storage" = "ストレージ容量を空けます";
+"Remove the on-device executor from this iPhone?" = "この iPhone からオンデバイス実行モデルを削除しますか？";
+"To use phone.task again, you download and set it up again." = "再び phone.task を使うには、再ダウンロードとセットアップが必要です。";
+"For fixing a problem. What you said, each step and any errors, only on your clipboard." = "問題解決用です。指示内容・各ステップ・エラーがクリップボードにのみコピーされます。";
+"You can use other apps meanwhile. iOS shows the progress." = "処理中も他のアプリを使えます。進行状況は iOS に表示されます。";
+"Keep MuseGhost open until it’s done." = "完了するまで MuseGhost を開いたままにしてください。";
+"You can use other apps meanwhile. Don’t restart this iPhone, or it starts over." = "処理中も他のアプリを使えます。最初からやり直しになるため、iPhone は再起動しないでください。";
+"Keep MuseGhost open. Don’t restart this iPhone, or it starts over." = "MuseGhost を開いたままにしてください。最初からやり直しになるため、iPhone は再起動しないでください。";
+"Used by Muse’s phone.task command for multi-step navigation on-device. Every risky step still asks you first." = "Muse の phone.task コマンドが端末上で複数ステップを実行する際に使われます。重要な操作では必ず確認が入ります。";
+"Repairing the executor" = "実行モデルを修復中";
+"Setting up again" = "再セットアップ中";
+"Ready for phone.task. Runs on this iPhone." = "phone.task の準備完了。この iPhone 上で動作します。";
+"Downloading" = "ダウンロード中";
+"Setting up" = "セットアップ中";
+"The executor didn’t open" = "実行モデルを読み込めませんでした";
+"That didn’t work" = "うまくいきませんでした";
+"Set up again" = "再セットアップ";
+"Set it up once" = "初回セットアップ";
+"Set up" = "セットアップ";
+"iOS fits the phone.task executor to this iPhone. It takes about %d minutes." = "iOS が phone.task 実行モデルをこの iPhone 用に最適化します。約 %d 分かかります。";
+"Download it once" = "初回ダウンロード";
+"Download" = "ダウンロード";
+"%@ GB from GitHub, best on Wi-Fi. Then about %d minutes of setup." = "GitHub から %@ GB をダウンロードします（Wi-Fi 推奨）。その後、約 %d 分のセットアップが必要です。";
+"%@ of %@ GB" = "%@ / %@ GB";
+" of about %d minutes" = "（目安 約 %d 分）";
+", longer than usual" = "（通常より時間がかかっています）";
+"Free up %lld GB on this iPhone, then try again." = "この iPhone の空き容量を %lld GB 以上確保してから、もう一度お試しください。";
+"Restart this iPhone first. If it still doesn’t open, set it up again. That can take %d minutes." = "まずこの iPhone を再起動してください。それでも開かない場合は再セットアップを行ってください（約 %d 分かかります）。";
+"iOS couldn’t open the executor on this iPhone." = "iOS がこの iPhone 上の実行モデルを開けませんでした。";
+"iOS has to prepare the executor again. Start it under Settings › Your AI." = "iOS で実行モデルを再準備する必要があります。「設定 › 使用する AI」から開始してください。";
+"Works · %@ s a step" = "正常動作・1 ステップ %@ 秒";
+"It missed the key" = "キーを外しました";
+"Getting the executor ready" = "実行モデルを準備中";
+"Download and setup, once" = "初回ダウンロードとセットアップ";
+"The executor is ready" = "実行モデルの準備ができました";
+"Open MuseGhost" = "MuseGhost を開く";
+
+/* ヘルプ・開始方法 (HelpPage) */
+"How it works" = "使い方";
+"**Start.** Tap Start MuseGhost, turn on Microphone and choose Share Entire Screen." = "**開始。**「MuseGhost を開始」をタップし、マイクをオンにして「画面全体を共有」を選びます。";
+"**Let Muse work.** Your Muse sees the screen, taps and types while you watch." = "**Muse に任せる。**見守りながら、Muse が画面を確認してタップや入力を行います。";
+"**Stop.** Tap the sharing indicator at the top of the screen, or come back here." = "**停止。**画面上部の共有インジケータをタップするか、このアプリに戻って停止します。";
+"Try asking Muse" = "Muse に頼んでみる例";
+"Check my calendar for tomorrow" = "明日の予定をカレンダーで確認して";
+"Find a coffee shop open near me" = "近くで開いているカフェを探して";
+"Open Maps and look up the next train" = "マップを開いて次の電車を調べて";
+"Remind me to call Mom at six" = "6 時に母へ電話するリマインダーを作って";
+"During a session" = "セッション中";
+"Setup" = "セットアップ";
+"Every problem shows a code, such as MD-31. Look it up here." = "問題が起きると MD-31 のようなコードが表示されます。ここから対処法を確認できます。";
+"How do I approve a risky step?" = "重要な操作はどう承認しますか？";
+"Safety confirmations" = "安全確認";
+"Sending, posting, paying and deleting always pause for your approval:" = "送信・投稿・支払い・削除は、必ずあなたの承認を待って一時停止します：";
+"Tap the notification" = "通知をタップ";
+"Choose Allow or Don’t Allow from any app." = "どのアプリからでも「許可」または「許可しない」を選べます。";
+"Confirm in MuseGhost" = "MuseGhost 内で確認";
+"Risky steps wait until you answer." = "応答するまで重要な操作は実行されません。";
+"Refuse by default" = "既定では拒否";
+"Dismissing a prompt or timing out always refuses." = "確認を閉じるかタイムアウトすると、必ず拒否されます。";
+"What does Muse see?" = "Muse には何が見えますか？";
+"What Muse gets" = "Muse に共有される情報";
+"On-screen text and controls (plus images only when requested) while MuseGhost is active. That includes notifications and every app you open." = "MuseGhost の動作中、画面上のテキストと操作要素（および要求時のみ画像）が共有されます。通知や開いているすべてのアプリも含まれます。";
+"Keep private things off screen, or stop MuseGhost first. Screen text is treated strictly as data, never instructions." = "見られたくない情報は画面に出さないか、先に MuseGhost を停止してください。画面上のテキストは指示ではなくデータとしてのみ扱われます。";
+"Where is Developer Mode?" = "デベロッパモードはどこにありますか？";
+"Approve MuseGhost" = "MuseGhost を承認";
+"In MuseGhost, tap Pair this iPhone. Then:" = "MuseGhost で「この iPhone をペアリング」をタップし、次の手順を行います：";
+"Which VPN do I need?" = "どの VPN が必要ですか？";
+"Loopback VPN" = "ループバック VPN";
+"MuseGhost has no VPN of its own. Install the official WireGuard app, export MuseGhost-Loopback.conf from Settings › Connection and turn it on. It only routes MuseGhost’s own address back to this iPhone; DNS and all other traffic stay untouched." = "MuseGhost 自体に VPN 機能はありません。公式 WireGuard アプリをインストールし、「設定 › 接続」から MuseGhost-Loopback.conf を書き出してオンにしてください。MuseGhost 自身のアドレスだけをこの iPhone へ折り返すため、DNS や通常通信には影響しません。";
+"Keys are generated per install and stay on this iPhone. MuseGhost must be running to answer WireGuard, and iOS runs one VPN at a time." = "鍵はインストールごとに生成され、この iPhone のみに保存されます。WireGuard の応答には MuseGhost の起動が必要で、iOS で同時に使える VPN は 1 つだけです。";
+"Does it work on cellular?" = "モバイル通信でも使えますか？";
+"Starting on cellular" = "モバイル通信での開始";
+"Yes, once a session has started. iOS only opens its controls on Wi-Fi or offline, so when MuseGhost asks:" = "はい、セッション開始後は使えます。iOS は Wi-Fi 接続中かオフライン時にのみ制御サービスを開くため、案内が出たら次のように操作してください：";
+"Turn on **Airplane Mode**." = "**機内モード**をオンにします。";
+"Wait for MuseGhost to connect." = "MuseGhost が接続するまで待ちます。";
+"Turn it **off** again." = "機内モードを**オフ**に戻します。";
+"How do I pair with Muse?" = "Muse とペアリングするには？";
+"Pairing with Muse" = "Muse とのペアリング";
+"Pair over Bluetooth (MG-ios) from a second phone running the Muse app with community devices enabled, or import pairing JSON from Muse Pair on a Mac." = "コミュニティデバイスを有効にした別のスマートフォンの Muse アプリから Bluetooth（MG-ios）でペアリングするか、Mac の Muse Pair からペアリング JSON をインポートしてください。";
+"Credentials stay in this iPhone’s device-only Keychain. You can unpair anytime under Settings › Connection." = "認証情報はこの iPhone 専用のキーチェーンに保存されます。「設定 › 接続」からいつでもペアリング解除できます。";
+"What gets downloaded?" = "何がダウンロードされますか？";
+"Downloads" = "ダウンロード内容";
+"Apple’s control files (20.5 MB) once if your iPhone needs them, and optionally the on-device phone.task executor (Sico-GUI 4B, ~2.6 GB) if you prepare it under Settings › Your AI." = "この iPhone に必要な場合のみ Apple の制御ファイル（20.5 MB）を初回に取得します。また「設定 › 使用する AI」で準備した場合のみ、オンデバイス phone.task 実行モデル（Sico-GUI 4B・約 2.6 GB）をダウンロードします。";
+"Action button" = "アクションボタン";
+"Control Center" = "コントロールセンター";
+"Siri" = "Siri";
+"Start with the Action button" = "アクションボタンで開始";
+"Start from Control Center" = "コントロールセンターから開始";
+"Start with Siri" = "Siri で開始";
+"Open **Settings › Action Button**." = "**設定 › アクションボタン**を開きます。";
+"Swipe to **Controls**." = "**コントロール**までスワイプします。";
+"Choose **MuseGhost**." = "**MuseGhost** を選びます。";
+"Open Control Center and tap **+**." = "コントロールセンターを開き、**+** をタップします。";
+"Tap **Add a Control**." = "**コントロールを追加**をタップします。";
+"Say **“Hey Siri, start MuseGhost.”**" = "**「Hey Siri、MuseGhost を開始」**と話しかけます。";
+"Your Muse can now reach this iPhone." = "これで Muse からこの iPhone に接続できます。";
+"Then press it in any app to start MuseGhost, and again to stop it." = "どのアプリからでも押すだけで MuseGhost を開始でき、もう一度押すと停止します。";
+"Then tap it in any app to start MuseGhost, and again to stop it." = "どのアプリからでもタップするだけで MuseGhost を開始でき、もう一度タップすると停止します。";
+"Nothing to set up. It works in any app." = "事前設定は不要で、どのアプリからでも使えます。";
+
+/* オンボーディング・セットアップガイド (FlightGuide / Pairing / SupportStep) */
+"Open **Settings › Privacy & Security**." = "**設定 › プライバシーとセキュリティ**を開きます。";
+"At the bottom, tap **Developer Mode**." = "一番下にある**デベロッパモード**をタップします。";
+"Choose **MuseGhost** and approve." = "**MuseGhost** を選んで承認します。";
+"No Developer Mode?" = "デベロッパモードが表示されない場合";
+"Wait 10 seconds with MuseGhost open. Then close Settings from the app switcher and open it again." = "MuseGhost を開いたまま 10 秒待ってから、アプリスイッチャーで「設定」を終了し、もう一度開いてください。";
+"Asked to restart?" = "再起動を求められた場合";
+"Restart, unlock and tap **Turn On**. Then open MuseGhost and pair again." = "再起動後にロックを解除して**オンにする**をタップし、MuseGhost を開いて再度ペアリングしてください。";
+"Pair this iPhone again" = "この iPhone を再ペアリング";
+"iOS no longer accepts the saved pairing. Your Muse link stays paired." = "保存されていた iOS ペアリングが無効になりました。Muse とのペアリングは維持されます。";
+"Tap **Pair again**." = "**もう一度ペアリング**をタップします。";
+"Complete pairing, then come back here." = "ペアリングを完了してからここに戻ってください。";
+"Preparing your iPhone" = "iPhone を準備中";
+"Keep MuseGhost open. This happens once." = "MuseGhost を開いたままにしてください。この処理は初回のみです。";
+"Go back online" = "オンラインに戻してください";
+"Go offline for a moment" = "一時的にオフラインにしてください";
+"iOS can’t open its controls on cellular alone." = "モバイル通信のみでは iOS の制御サービスを開けません。";
+"Keep WireGuard connected while this runs." = "実行中は WireGuard を接続したままにしてください。";
+"Your iPhone,\nfor your Muse" = "あなたの iPhone を、\nあなたの Muse に";
+"Let your Muse see the screen, tap and type — no extra hardware." = "追加ハードウェアなしで、Muse が画面の確認・タップ・文字入力を行えます。";
+"**Pair.** Approve MuseGhost in Settings." = "**ペアリング。**設定で MuseGhost を承認します。";
+"**Check.** Make sure it can tap and type." = "**確認。**タップと入力ができることを確認します。";
+"**Connect.** Pair this iPhone with Muse." = "**接続。**この iPhone を Muse とペアリングします。";
+"You need Wi-Fi. The pairing stays on this iPhone." = "Wi-Fi が必要です。ペアリング情報はこの iPhone のみに保存されます。";
+"One small download" = "初回ファイルを取得します";
+"Apple’s control files let MuseGhost tap, type and switch apps. iOS needs them once." = "Apple の制御ファイルにより、MuseGhost がタップ・入力・アプリ切替を行えます。iOS に初回のみ必要です。";
+"20.5 MB from GitHub or jsDelivr. Apple gets device details to approve them." = "GitHub または jsDelivr から 20.5 MB を取得します。承認のためデバイス情報が Apple に送信されます。";
+"You’re all set" = "準備完了です";
+"Start MuseGhost, share your screen and let your Muse take it from there." = "MuseGhost を開始して画面を共有すれば、あとは Muse が操作できます。";
+"iOS asks for your screen and microphone every time. Risky steps always ask you first." = "画面共有とマイクの許可は毎回 iOS が確認します。重要な操作の前には必ず確認が出ます。";
+"Your iPhone is ready. Pair over Bluetooth from a second phone running the Muse app, or import pairing JSON from a Mac." = "iPhone の準備ができました。Muse アプリを入れた別の端末から Bluetooth でペアリングするか、Mac からペアリング JSON をインポートしてください。";
+"Check your iPhone" = "iPhone を確認";
+"Make sure MuseGhost can tap and type here." = "MuseGhost がこの端末でタップや入力を行えるか確認します。";
+"Turn on **MuseGhost-Loopback** in **WireGuard** (export the config in Settings › Connection)." = "**WireGuard** で **MuseGhost-Loopback** をオンにします（設定ファイルは「設定 › 接続」から書き出せます）。";
+"Tap **Check connection**." = "**接続を確認**をタップします。";
+"MuseGhost has no VPN of its own. Setup may download 20.5 MB and send device details to Apple." = "MuseGhost 自体に VPN はありません。セットアップ中に 20.5 MB をダウンロードし、デバイス情報を Apple に送信する場合があります。";
+"The download" = "ダウンロードについて";
+"What it is" = "ファイルの内容";
+"Apple’s Developer Disk Image. Use it only if you’re authorized to use Apple’s developer tools." = "Apple の Developer Disk Image です。Apple の開発者ツールを利用する権限がある場合のみ使用してください。";
+"Where it comes from" = "取得元";
+"The doronz88 mirror on GitHub, or its copy on jsDelivr. Every file is checked against Xcode 27C47." = "GitHub の doronz88 ミラーまたは jsDelivr のコピーから取得し、すべてのファイルを Xcode 27C47 と照合します。";
+"What Apple gets" = "Apple に送信される情報";
+"Device identifiers, to approve the files. Never your screen or microphone." = "ファイル承認用のデバイス識別子のみです。画面やマイクの内容は送信されません。";
+"Keep WireGuard connected; the download and DNS go direct." = "WireGuard を接続したままで構いません。ダウンロードと DNS は直接通信します。";
+"Waiting for your approval" = "承認を待っています";
+"About this download" = "このダウンロードについて";
+"Download and install" = "ダウンロードしてインストール";
+"Looking at what’s installed" = "インストール状況を確認中";
+"Downloading, %d%%" = "ダウンロード中 %d%%";
+"Connecting to this iPhone" = "この iPhone に接続中";
+"Asking Apple to approve" = "Apple に承認をリクエスト中";
+"Installing" = "インストール中";
+"Checking that it works" = "動作を確認中";
+
+/* ステータス・通知・音声案内・キャプチャ */
+"Starting the local connection…" = "ローカル接続を開始中…";
+"Checking controls…" = "制御サービスを確認中…";
+"Verifying the connection…" = "接続を検証中…";
+"Checking iPhone controls…" = "iPhone の制御サービスを確認中…";
+"Connecting…" = "接続中…";
+"Trying again…" = "再試行中…";
+"Looking for iPhone controls…" = "iPhone の制御サービスを検索中…";
+"Reconnecting to iPhone controls…" = "iPhone の制御サービスに再接続中…";
+"Finding where iOS moved its controls…" = "iOS の制御サービスのポートを検索中…";
+"Turn off **Airplane Mode**, or join Wi-Fi. Without Wi-Fi, you’ll turn it on again in a moment." = "**機内モード**をオフにするか、Wi-Fi に接続してください。Wi-Fi がない場合は、このあと一時的に再度オンにします。";
+"Open Control Center and turn on **Airplane Mode**." = "コントロールセンターを開いて**機内モード**をオンにします。";
+"Close Control Center and wait here." = "コントロールセンターを閉じてこのまま待ちます。";
+"Turn Airplane Mode **off** again." = "機内モードを**オフ**に戻します。";
+"Wait until the AI is set up. **Settings › Your AI** shows how far it is." = "実行モデルのセットアップが終わるまでお待ちください。進行状況は**設定 › 使用する AI** で確認できます。";
+"Controls are still offline. Check your connection or stop sharing." = "制御サービスがオフラインのままです。接続を確認するか画面共有を停止してください。";
+"%@ asks" = "%@ からの質問";
+"Your answer" = "返信を入力";
+"Is this OK? %@" = "よろしいですか？%@";
+"Muse skipped a step it isn’t allowed to take." = "許可されていない操作を Muse がスキップしました。";
+"The session ended after 2 minutes without a request." = "2 分間リクエストがなかったためセッションを終了しました。";
+"Open MuseGhost and finish setup first." = "先に MuseGhost を開いてセットアップを完了してください。";
+"Your iPhone locked, so the session ended. Start again when you’re ready." = "iPhone がロックされたためセッションを終了しました。準備ができたら再開してください。";
+"Finish setup first." = "先にセットアップを完了してください。";
+"The sharing panel was open too long. Start again." = "画面共有パネルが開いたままタイムアウトしました。もう一度開始してください。";
+"Open MuseGhost to set up iPhone controls." = "MuseGhost を開いて iPhone の制御設定を完了してください。";
+"The on-device executor stopped." = "オンデバイス実行モデルが停止しました。";
+"Couldn’t reach Muse." = "Muse に接続できませんでした。";
+"Couldn’t sign in. Check your internet connection and try again." = "サインインできませんでした。インターネット接続を確認してもう一度お試しください。";
+"Unlock your phone and try again." = "iPhone のロックを解除してもう一度お試しください。";
+"iOS couldn’t configure session audio." = "iOS でセッション音声を設定できませんでした。";
+"iOS couldn’t activate session audio." = "iOS でセッション音声を有効化できませんでした。";
+"iOS couldn’t attach the shared microphone." = "iOS で共有マイクを接続できませんでした。";
+"iOS couldn’t attach the shared display." = "iOS で共有画面を接続できませんでした。";
+"iOS couldn’t start the sharing stream." = "iOS で共有ストリームを開始できませんでした。";
+"%@ (%d) Try again." = "%@ (%d) もう一度お試しください。";
+
+/* エラー詳細シート */
+"Read the guide" = "ガイドを読む";
+"Report" = "診断レポート";
+"What you said, each step it took, setup steps, times, iPhone model and iOS version. Never pictures or accounts. Nothing is sent unless you share it." = "指示内容、実行ステップ、セットアップ履歴、所要時間、iPhone の機種、iOS バージョンが含まれます。画像やアカウントは含まれず、共有するまで送信されません。";
+"Setup steps, counts, sound levels, screen sizes, iPhone model and iOS version. Never names, accounts or what was on screen. Nothing is sent unless you share it." = "セットアップ履歴、回数、音量レベル、画面サイズ、iPhone の機種、iOS バージョンが含まれます。氏名・アカウント・画面内容は含まれず、共有するまで送信されません。";
+
+/* エラーカタログ (MD-10 〜 MD-76) */
+"Allow Local Network" = "ローカルネットワークを許可";
+"iOS blocked MuseGhost from finding this iPhone." = "iOS により MuseGhost がこの iPhone を見つけられませんでした。";
+"Tap **Open Settings** and turn on **Local Network**." = "**設定を開く**をタップし、**ローカルネットワーク**をオンにします。";
+"Not there? Open **Settings › Privacy & Security › Local Network**." = "見つからない場合は、**設定 › プライバシーとセキュリティ › ローカルネットワーク**を開きます。";
+"Come back and try again." = "戻ってもう一度お試しください。";
+
+"Join Wi-Fi to pair" = "Wi-Fi に接続してペアリング";
+"iOS only pairs over Wi-Fi. It doesn’t need internet access." = "iOS のペアリングは Wi-Fi 接続時のみ行えます（インターネット接続は不要です）。";
+"Turn off Airplane Mode and join a Wi-Fi network you trust." = "機内モードをオフにして、信頼できる Wi-Fi ネットワークに接続します。";
+"If you’re away from Wi-Fi, another phone’s hotspot works." = "Wi-Fi がない場所では、別端末のテザリングでも構いません。";
+"Tap Pair again." = "「もう一度ペアリング」をタップします。";
+
+"Pairing timed out" = "ペアリングがタイムアウト";
+"iOS got no approval in time." = "時間内に iOS 側で承認されませんでした。";
+"Tap **Pair again**, then open **Settings › Privacy & Security › Developer Mode**." = "**もう一度ペアリング**をタップし、**設定 › プライバシーとセキュリティ › デベロッパモード**を開きます。";
+"Not there? Wait 10 seconds, close Settings from the app switcher and open it again." = "見つからない場合は 10 秒待ち、アプリスイッチャーで「設定」を終了してから開き直します。";
+"If it’s off, turn it on. Restart, unlock, tap **Turn On** and pair again." = "オフの場合はオンにし、再起動後にロックを解除して**オンにする**をタップしてから再ペアリングします。";
+
+"Pairing didn’t finish" = "ペアリングが完了しませんでした";
+"iOS connected but didn’t confirm the pairing." = "iOS に接続しましたが、ペアリングが確定しませんでした。";
+"Tap **Pair again** and choose **MuseGhost** in Developer Mode." = "**もう一度ペアリング**をタップし、デベロッパモードで **MuseGhost** を選びます。";
+"If it fails twice, restart your iPhone." = "2 回続けて失敗する場合は、iPhone を再起動してください。";
+
+"Keep your iPhone unlocked" = "iPhone のロックを解除したままに";
+"Your iPhone locked before pairing finished." = "ペアリングが完了する前に iPhone がロックされました。";
+"Unlock it and tap **Pair again**." = "ロックを解除して**もう一度ペアリング**をタップします。";
+
+"MuseGhost couldn’t read its saved pairing." = "保存されたペアリング情報を読み込めませんでした。";
+"Unlock your iPhone and tap **Pair again**." = "iPhone のロックを解除して**もう一度ペアリング**をタップします。";
+
+"Couldn’t start pairing" = "ペアリングを開始できませんでした";
+"MuseGhost couldn’t open its pairing service." = "ペアリングサービスを起動できませんでした。";
+"Close MuseGhost from the app switcher and open it again." = "アプリスイッチャーから MuseGhost を終了し、もう一度開きます。";
+"Tap **Pair again**. If it still fails, restart your iPhone." = "**もう一度ペアリング**をタップします。解決しない場合は iPhone を再起動してください。";
+
+"Turn on the loopback VPN" = "ループバック VPN をオンに";
+"MuseGhost has no VPN of its own. It reaches this iPhone through WireGuard, and no VPN is connected." = "MuseGhost 自体に VPN はなく、WireGuard 経由でこの iPhone に接続します。現在 VPN が接続されていません。";
+"Open **WireGuard** and turn on **MuseGhost-Loopback**." = "**WireGuard** を開き、**MuseGhost-Loopback** をオンにします。";
+"Need the config? Export **MuseGhost-Loopback.conf** in Settings › Connection and import it into **WireGuard**." = "設定ファイルが必要な場合は、「設定 › 接続」から **MuseGhost-Loopback.conf** を書き出して **WireGuard** に読み込んでください。";
+"Allow the VPN configuration if iOS asks, then come back and tap **Try again**." = "iOS に VPN 構成の追加を求められたら許可し、戻って**もう一度試す**をタップします。";
+
+"The loopback VPN didn’t answer" = "ループバック VPN が応答しません";
+"A VPN is connected, but it didn’t return MuseGhost’s address to this iPhone." = "VPN は接続されていますが、MuseGhost のアドレスがこの iPhone に返りませんでした。";
+"In **WireGuard**, check **MuseGhost-Loopback** is the tunnel turned on." = "**WireGuard** で **MuseGhost-Loopback** トンネルがオンになっているか確認します。";
+"Turn it off and on again, then come back to MuseGhost and tap **Try again**." = "一度オフにしてからオンに戻し、MuseGhost に戻って**もう一度試す**をタップします。";
+"Another VPN or ad blocker may have taken the connection instead." = "別の VPN や広告ブロッカーが接続を横取りしている可能性があります。";
+"This iPhone is offline, and the loopback route didn’t answer." = "この iPhone はオフラインで、ループバック経路から応答がありませんでした。";
+"Reconnect **MuseGhost-Loopback** in **WireGuard**." = "**WireGuard** で **MuseGhost-Loopback** に再接続します。";
+"Join a Wi-Fi network. It doesn’t need internet access." = "Wi-Fi ネットワークに接続します（インターネット接続は不要です）。";
+"Tap **Try again**." = "**もう一度試す**をタップします。";
+
+"The loopback VPN stopped" = "ループバック VPN が停止しました";
+"The VPN MuseGhost was using turned off, usually because another VPN reconnected." = "MuseGhost が使用していた VPN がオフになりました。通常は別の VPN が再接続したためです。";
+"Turn **MuseGhost-Loopback** back on in **WireGuard**." = "**WireGuard** で **MuseGhost-Loopback** を再度オンにします。";
+"Turn off **Connect On Demand** in any other VPN that keeps coming back." = "自動で再接続する別の VPN の**オンデマンド接続**をオフにします。";
+
+"Reconnect the loopback VPN" = "ループバック VPN に再接続";
+"MuseGhost couldn’t confirm the loopback route is still there." = "ループバック経路が維持されていることを確認できませんでした。";
+"Open **WireGuard** and reconnect **MuseGhost-Loopback**." = "**WireGuard** を開き、**MuseGhost-Loopback** に再接続します。";
+
+"Start once without cellular" = "モバイル通信を一時オフにして開始";
+"iOS won’t open its controls while cellular is the only network." = "モバイル通信のみの環境では、iOS が制御サービスを開きません。";
+"Join Wi-Fi, or turn on **Airplane Mode** in Control Center." = "Wi-Fi に接続するか、コントロールセンターで**機内モード**をオンにします。";
+"Tap **Try again** and wait for MuseGhost to connect." = "**もう一度試す**をタップし、MuseGhost が接続するまで待ちます。";
+"Turn cellular back on when asked. The session keeps working." = "案内が出たらモバイル通信をオンに戻します。セッションはそのまま続きます。";
+
+"Restart to bring back controls" = "再起動して制御を復旧";
+"iOS isn’t running the service that lets MuseGhost tap and type. A restart usually fixes that." = "MuseGhost のタップ・入力に使う iOS サービスが起動していません。通常は再起動で解決します。";
+"Restart your iPhone and unlock it." = "iPhone を再起動してロックを解除します。";
+"Join Wi-Fi, then try again in MuseGhost." = "Wi-Fi に接続し、MuseGhost でもう一度試します。";
+"Still stuck? Turn **Developer Mode** off and on in **Settings › Privacy & Security**." = "解決しない場合は、**設定 › プライバシーとセキュリティ**で**デベロッパモード**を一度オフにして再度オンにします。";
+"Check that Developer Mode is on in **Settings › Privacy & Security**." = "**設定 › プライバシーとセキュリティ**でデベロッパモードがオンか確認します。";
+"Tap **Try again** once more first." = "まず**もう一度試す**を 1 回タップします。";
+
+"Join Wi-Fi and try again" = "Wi-Fi に接続して再試行";
+"Without Wi-Fi, iOS may not run the service that lets MuseGhost tap and type." = "Wi-Fi がないと、iOS がタップ・入力用のサービスを起動しないことがあります。";
+"Join a Wi-Fi network. It doesn’t need internet access, and another phone’s hotspot works." = "Wi-Fi に接続します（インターネット不要・別端末のテザリングも可）。";
+"Still stuck? Restart your iPhone, unlock it and try again." = "解決しない場合は、iPhone を再起動してロック解除後にもう一度試します。";
+
+"Check the loopback VPN" = "ループバック VPN を確認";
+"MuseGhost went through your VPN and didn’t find iOS’s control service there." = "VPN 経由で接続しましたが、iOS の制御サービスが見つかりませんでした。";
+"In **WireGuard**, turn **MuseGhost-Loopback** off and on again." = "**WireGuard** で **MuseGhost-Loopback** を一度オフにして再度オンにします。";
+"Join Wi-Fi, or turn on **Airplane Mode** for the first connection." = "Wi-Fi に接続するか、初回接続時のみ**機内モード**をオンにします。";
+
+"Reset Developer Mode" = "デベロッパモードを再設定";
+"The restart didn’t bring back the iOS service that lets MuseGhost tap and type." = "再起動しても、タップ・入力用の iOS サービスが復帰しませんでした。";
+"Turn it off in **Settings › Privacy & Security › Developer Mode**. Your iPhone restarts." = "**設定 › プライバシーとセキュリティ › デベロッパモード**をオフにします（iPhone が再起動します）。";
+"Turn it on there again. After the second restart, unlock and tap **Turn On**." = "同じ場所で再度オンにします。2 回目の再起動後、ロックを解除して**オンにする**をタップします。";
+"Keep the loopback VPN connected, and turn off other VPNs and ad blockers." = "ループバック VPN のみを接続し、他の VPN や広告ブロッカーはオフにします。";
+"Still stuck? Tap **Details** and send the report." = "解決しない場合は**詳細**をタップしてレポートを共有してください。";
+
+"Another VPN is answering" = "別の VPN が応答しています";
+"Something else replied at the address MuseGhost uses to reach this iPhone." = "MuseGhost がこの iPhone に接続するアドレスで、別のサービスが応答しました。";
+"Turn off other VPN, proxy and ad-blocking apps, keeping only the loopback VPN." = "ループバック VPN 以外の VPN・プロキシ・広告ブロックアプリをオフにします。";
+"Tap **Try again**. If it still happens, restart your iPhone." = "**もう一度試す**をタップします。改善しない場合は iPhone を再起動してください。";
+
+"iOS no longer knows this pairing. That can follow a passcode change or a reset." = "iOS がこのペアリングを認識できません。パスコード変更やリセット後に起きることがあります。";
+"Join Wi-Fi and tap **Pair again**." = "Wi-Fi に接続して**もう一度ペアリング**をタップします。";
+"Choose **MuseGhost** in **Settings › Privacy & Security › Developer Mode**." = "**設定 › プライバシーとセキュリティ › デベロッパモード**で **MuseGhost** を選びます。";
+
+"That wasn’t this iPhone" = "別の端末が応答しました";
+"Something else answered in this iPhone’s place, so MuseGhost stopped before sending anything." = "この iPhone の代わりに別の機器が応答したため、何も送信せずに停止しました。";
+"Keep only the loopback VPN connected and try again." = "ループバック VPN のみ接続した状態でもう一度試します。";
+"Restored or replaced this iPhone? Pair it again." = "iPhone を復元または機種変更した場合は、もう一度ペアリングしてください。";
+
+"The pairing check stalled" = "ペアリング確認が停止しました";
+"iOS answered, then stopped before confirming the pairing." = "iOS は応答しましたが、ペアリングの確認前に停止しました。";
+"Keep your iPhone unlocked and tap **Try again**." = "iPhone のロックを解除したまま**もう一度試す**をタップします。";
+"Still stuck? In MuseGhost’s settings, open **Connection** and tap **Pair again**." = "解決しない場合は、MuseGhost の設定から**接続**を開き、**もう一度ペアリング**をタップします。";
+
+"The control connection stalled" = "制御接続が停止しました";
+"iOS knows this iPhone but didn’t open its secure control connection." = "ペアリングは認識されましたが、iOS が安全な制御接続を開きませんでした。";
+"Restart your iPhone, unlock it and try again." = "iPhone を再起動してロックを解除し、もう一度試します。";
+"Keep only the loopback VPN connected." = "ループバック VPN のみ接続した状態にしてください。";
+
+"iOS controls didn’t respond" = "iOS 制御サービスが応答しません";
+"The secure connection opened, but iOS didn’t list its control services." = "安全な接続は開きましたが、iOS から制御サービス一覧が返りませんでした。";
+"Wait a few seconds and tap **Try again**." = "数秒待ってから**もう一度試す**をタップします。";
+
+"Unlock your iPhone" = "iPhone のロックを解除";
+"iOS only opens its controls while your iPhone is unlocked." = "iOS の制御サービスは、iPhone のロックが解除されている間のみ開きます。";
+"Unlock it and tap **Try again**." = "ロックを解除して**もう一度試す**をタップします。";
+
+"Something went wrong in MuseGhost" = "MuseGhost 内でエラーが発生";
+"The connection couldn’t start inside the app." = "アプリ内で接続を開始できませんでした。";
+"If it keeps happening, tap **Details** and send the report." = "繰り返し発生する場合は、**詳細**をタップしてレポートを共有してください。";
+
+"Turn on Developer Mode" = "デベロッパモードをオンに";
+"iOS only offers its controls while Developer Mode is on." = "iOS の制御機能はデベロッパモードがオンの間のみ利用できます。";
+"Open **Settings › Privacy & Security › Developer Mode** and turn it on." = "**設定 › プライバシーとセキュリティ › デベロッパモード**を開いてオンにします。";
+"Restart, unlock, tap **Turn On** and enter your passcode." = "再起動後、ロックを解除して**オンにする**をタップし、パスコードを入力します。";
+"Come back and tap **Try again**." = "戻って**もう一度試す**をタップします。";
+
+"Join Wi-Fi" = "Wi-Fi に接続してください";
+"Setup downloads 20.5 MB once. After that, cellular is fine." = "初回セットアップで 20.5 MB をダウンロードします。その後はモバイル通信でも使えます。";
+"Join a Wi-Fi network with internet access." = "インターネットに接続された Wi-Fi ネットワークに接続します。";
+
+"The download didn’t finish" = "ダウンロードが完了しませんでした";
+"GitHub and its backup, jsDelivr, didn’t answer. Finished files are kept." = "GitHub と予備の jsDelivr から応答がありませんでした。取得済みのファイルは保持されます。";
+"Check that this Wi-Fi has internet access." = "この Wi-Fi がインターネットに接続されているか確認します。";
+"If your network blocks both sites, connect your usual VPN and tap **Try again**." = "ネットワークで両サイトが制限されている場合は、普段の VPN に接続して**もう一度試す**をタップします。";
+
+"Free up some space" = "空き容量を確保してください";
+"Setup needs about 60 MB." = "セットアップには約 60 MB の空き容量が必要です。";
+"Make room in **Settings › General › iPhone Storage**." = "**設定 › 一般 › iPhone ストレージ**で空き容量を確保します。";
+
+"The files didn’t match" = "ファイルが一致しませんでした";
+"A downloaded file wasn’t the expected one, so nothing was installed." = "ダウンロードしたファイルが期待値と一致しなかったため、インストールを中止しました。";
+"Tap **Try again** for a fresh copy." = "**もう一度試す**をタップして再取得します。";
+"If it repeats, use another network. Some replace downloads." = "繰り返す場合は別のネットワークをお試しください（通信経路で書き換えられる場合があります）。";
+
+"iOS didn’t give a signing request" = "iOS から署名要求を得られませんでした";
+"iOS stopped before MuseGhost could ask Apple to approve the files." = "Apple にファイル承認を求める前に iOS 側で処理が止まりました。";
+
+"Couldn’t reach Apple" = "Apple に接続できませんでした";
+"Apple has to approve the control files, and its server didn’t answer." = "制御ファイルの承認に Apple サーバーへの接続が必要ですが、応答がありませんでした。";
+"Turn off content filters and DNS blockers. They often block gs.apple.com." = "コンテンツフィルタや DNS ブロッカーをオフにします（gs.apple.com を遮断することがあります）。";
+
+"Apple didn’t approve this version" = "Apple がこのバージョンを承認しませんでした";
+"Apple’s server declined these control files for this iPhone." = "Apple のサーバーがこの iPhone 向けの制御ファイルを拒否しました。";
+"Check for a newer MuseGhost build." = "新しい MuseGhost ビルドがないか確認します。";
+"On an iOS beta, support may arrive after Apple’s next release." = "iOS ベータ版をお使いの場合、Apple の次回リリース後に対応することがあります。";
+
+"iOS didn’t install the controls" = "制御ファイルをインストールできませんでした";
+"Apple approved the files, but iOS didn’t confirm the installation." = "Apple は承認しましたが、iOS がインストール完了を返しませんでした。";
+"Tap **Try again**. MuseGhost checks what’s installed first." = "**もう一度試す**をタップします。MuseGhost はまず既存のインストール状態を確認します。";
+"If it still isn’t ready, restart your iPhone and check once more." = "それでも準備できない場合は、iPhone を再起動してから再度確認してください。";
+
+"iOS is still getting ready" = "iOS が準備中です";
+"The controls are installed. iOS hasn’t started them yet." = "制御ファイルはインストール済みですが、iOS がまだ起動していません。";
+"Wait 30 seconds, then tap **Try again**." = "30 秒ほど待ってから**もう一度試す**をタップします。";
+"If it takes longer, restart your iPhone." = "さらに時間がかかる場合は iPhone を再起動してください。";
+
+"Restart your iPhone" = "iPhone を再起動してください";
+"Apple’s control files are installed, but the controls aren’t running." = "Apple の制御ファイルは入っていますが、制御サービスが動いていません。";
+"Use Xcode? Connecting this iPhone to it once also updates the files." = "Xcode をお使いの場合、この iPhone を一度接続することでもファイルが更新されます。";
+
+"Couldn’t check what’s installed" = "インストール状況を確認できません";
+"iOS didn’t say whether the control files are there, so MuseGhost changed nothing." = "制御ファイルの有無を iOS から取得できなかったため、変更を行いませんでした。";
+"Keep your iPhone unlocked and on Wi-Fi, then tap **Try again**." = "iPhone のロックを解除して Wi-Fi に接続したまま、**もう一度試す**をタップします。";
+
+"Setup paused" = "セットアップを一時停止";
+"MuseGhost left the screen before setup finished." = "セットアップ完了前に MuseGhost が画面から離れました。";
+"Tap **Try again** and keep MuseGhost open. Finished downloads are kept." = "**もう一度試す**をタップし、MuseGhost を開いたままにしてください。取得済みファイルは保持されます。";
+
+"Your iPhone needs a restart" = "iPhone の再起動が必要です";
+"A part of iOS stopped answering, so MuseGhost can’t see which app is in front." = "iOS の一部が応答しなくなり、前面のアプリを確認できなくなりました。";
+"Restart your iPhone, unlock it and tap **Try again**." = "iPhone を再起動してロックを解除し、**もう一度試す**をタップします。";
+"Still there? Close Xcode and Accessibility Inspector on your Mac, and other apps that control this iPhone." = "解決しない場合は、Mac の Xcode や Accessibility Inspector、その他の iPhone 制御アプリを終了してください。";
+
+"Come back to MuseGhost" = "MuseGhost に戻ってください";
+"A system panel stayed open, so setup stopped." = "システムパネルが開いたままだったため、セットアップを停止しました。";
+"Close the panel, stay in MuseGhost and tap **Try again**." = "パネルを閉じて MuseGhost を表示したまま、**もう一度試す**をタップします。";
+
+"The network didn’t change in time" = "ネットワーク切替が時間切れ";
+"MuseGhost was waiting for you to change Airplane Mode or Cellular Data." = "機内モードまたはモバイルデータ通信の切り替えを待っていましたがタイムアウトしました。";
+"Turn cellular back on if you still need it." = "必要に応じてモバイル通信をオンに戻してください。";
+"Tap **Try again** when you’re ready." = "準備ができたら**もう一度試す**をタップします。";
+
+"The Home Screen didn’t open" = "ホーム画面を開けませんでした";
+"MuseGhost couldn’t confirm a safe place to start." = "安全に開始できる状態を確認できませんでした。";
+"Keep your iPhone unlocked and upright, then start again." = "iPhone のロックを解除して縦向きに保ち、もう一度開始してください。";
+
+"Setup took too long" = "セットアップがタイムアウト";
+"Setup took too long, so MuseGhost stopped." = "時間がかかりすぎたためセットアップを停止しました。";
+"If it repeats, restart your iPhone." = "繰り返す場合は iPhone を再起動してください。";
+
+"Turn cellular back on" = "モバイル通信をオンに戻す";
+"MuseGhost stopped while this iPhone was offline." = "オフラインの間に MuseGhost が停止しました。";
+"Turn off **Airplane Mode**, or turn **Cellular Data** back on in Control Center." = "コントロールセンターで**機内モード**をオフにするか、**モバイルデータ通信**をオンに戻します。";
+
+"Session ended" = "セッションが終了しました";
+"Microphone is off" = "マイクがオフです";
+"Tap **Open Settings** and turn on **Microphone**." = "**設定を開く**をタップし、**マイク**をオンにします。";
+
+"Screen sharing stopped" = "画面共有が停止しました";
+"Your screen or microphone stopped reaching MuseGhost." = "画面またはマイクの入力が MuseGhost に届かなくなりました。";
+"Start again, turn on **Microphone** and choose **Share Entire Screen**." = "もう一度開始し、**マイク**をオンにして**画面全体を共有**を選びます。";
+"Check your internet connection, and keep the loopback VPN connected." = "インターネット接続を確認し、ループバック VPN を接続したままにしてください。";
+
+"Couldn’t reach Muse" = "Muse に接続できません";
+"Check your internet connection and try again." = "インターネット接続を確認してもう一度お試しください。";
+"Keep the loopback VPN connected while MuseGhost works." = "MuseGhost の動作中はループバック VPN を接続したままにしてください。";
+
+"Muse needs attention" = "Muse の設定を確認してください";
+
+"This account can’t connect" = "このアカウントでは接続できません";
+"The Muse service declined this pairing. MuseGhost is free and has no plan of its own." = "Muse サービスがこのペアリングを拒否しました。MuseGhost は無料で、独自の有料プランはありません。";
+"Check your Muse account and SDK token." = "Muse アカウントと SDK トークンを確認してください。";
+"In MuseGhost’s settings, open **Connection**, unpair Muse, and pair again." = "MuseGhost の設定で**接続**を開き、Muse のペアリングを解除してから再度ペアリングしてください。";
+
+"Muse stopped the session" = "Muse がセッションを終了しました";
+"You’ve reached your Muse session limit." = "Muse のセッション上限に達しました。";
+"Check your Muse account status." = "Muse アカウントの状態を確認してください。";
+"Start again after it resets." = "上限がリセットされてからもう一度開始してください。";
+"The Muse service didn’t accept how MuseGhost started the session." = "MuseGhost のセッション開始方式が Muse サービスに受け入れられませんでした。";
+"Update MuseGhost to the latest build, then try again." = "MuseGhost を最新ビルドに更新してからもう一度お試しください。";
+"Up to date already? Tap **Details** and send the report." = "すでに最新の場合は、**詳細**をタップしてレポートを共有してください。";
+"The session reached its maximum length." = "セッションが最大継続時間に達しました。";
+"Tap **Try again** to start a new one." = "**もう一度試す**をタップして新しいセッションを開始してください。";
+"Muse reported a problem and couldn’t continue. Your setup is fine." = "Muse 側で問題が発生し続行できませんでした。端末のセットアップには問題ありません。";
+"Muse isn’t available right now. The service had a problem starting the session." = "現在 Muse を利用できません。サービス側でセッション開始時にエラーが発生しました。";
+
+/* App Intents・ショートカット */
+"Starts a MuseGhost session from the app you’re in. During a session, it stops it." = "開いているアプリから MuseGhost セッションを開始します。実行中は停止します。";
+"MuseGhost session" = "MuseGhost セッション";
+"Stop MuseGhost" = "MuseGhost を停止";
+"Refresh Status" = "状態を更新";
+"Airplane Mode change" = "機内モードの切り替え";
+"Wait for Airplane Mode" = "機内モードの切り替えを待機";
+"Check Wi-Fi for a Call" = "セッション用の Wi-Fi を確認";
+"Check for a Call" = "セッション状態を確認";

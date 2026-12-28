@@ -24,6 +24,7 @@ struct FlightSteps: View {
     let steps: [String]
     /// The one being done, when that is known. Those before it are done.
     var now: Int?
+    @ObservedObject private var language = AppLanguageStore.shared
 
     static func plain(_ step: String) -> String { step.replacingOccurrences(of: "**", with: "").replacingOccurrences(of: " ›", with: ",") }
     static func styled(_ step: String) -> AttributedString {
@@ -56,7 +57,7 @@ struct FlightSteps: View {
                 }
                 .fixedSize(horizontal: false, vertical: true)
                 .accessibilityElement(children: .ignore)
-                .accessibilityLabel("Step \(index + 1). \(Self.plain(step))")
+                .accessibilityLabel(GhostL10n.format("Step %d. %@", index + 1, Self.plain(step)))
             }
         }
         .multilineTextAlignment(.leading)
@@ -70,11 +71,11 @@ private struct StepMark: View {
     var body: some View {
         VStack(spacing: 0) {
             ZStack {
-                Circle().fill(current ? FlightPalette.accent : FlightPalette.soft)
+                Circle().fill(current ? FlightPalette.ink : FlightPalette.soft)
                 if done { Image(systemName: "checkmark").font(.system(size: size * 0.42, weight: .bold)).foregroundStyle(FlightPalette.good) }
                 else {
                     Text("\(number)").font(.system(size: size * 0.5, weight: .semibold)).monospacedDigit()
-                        .foregroundStyle(current ? .white : FlightPalette.ink)
+                        .foregroundStyle(current ? FlightPalette.ground : FlightPalette.ink)
                 }
             }
             .frame(width: size, height: size)
@@ -91,19 +92,20 @@ struct FlightPage<Content: View, Bottom: View>: View {
     let close: () -> Void
     @ViewBuilder let content: Content
     @ViewBuilder let bottom: Bottom
+    @ObservedObject private var language = AppLanguageStore.shared
 
     var body: some View {
         NavigationStack {
             PageScroll { content }
                 .modifier(PageBottom(bar: bottom))
-                .navigationTitle(title).navigationBarTitleDisplayMode(large ? .large : .inline)
+                .navigationTitle(Text(title, bundle: language.bundle)).navigationBarTitleDisplayMode(large ? .large : .inline)
                 .toolbar {
                     ToolbarItem(placement: .topBarTrailing) {
-                        Button("Done", systemImage: "xmark", action: close).accessibilityIdentifier(id)
+                        Button(GhostL10n.tr("Done"), systemImage: "xmark", action: close).accessibilityIdentifier(id)
                     }
                 }
         }
-        .foregroundStyle(FlightPalette.ink).tint(FlightPalette.accent)
+        .foregroundStyle(FlightPalette.ink).tint(FlightPalette.ink)
         .multilineTextAlignment(.leading)
         .presentationDragIndicator(.visible)
     }
@@ -138,8 +140,9 @@ struct ChoicePage<Content: View, Bottom: View>: View {
     let title: LocalizedStringKey
     @ViewBuilder let content: Content
     @ViewBuilder let bottom: Bottom
+    @ObservedObject private var language = AppLanguageStore.shared
     var body: some View {
-        PageScroll { content }.modifier(PageBottom(bar: bottom)).navigationTitle(title).navigationBarTitleDisplayMode(.inline)
+        PageScroll { content }.modifier(PageBottom(bar: bottom)).navigationTitle(Text(title, bundle: language.bundle)).navigationBarTitleDisplayMode(.inline)
     }
 }
 extension ChoicePage where Bottom == EmptyView {
@@ -168,11 +171,12 @@ struct FlightSection<Content: View>: View {
     /// Where the lines between rows begin: past the icon, or at the text.
     var inset: CGFloat = 54
     @ViewBuilder let content: Content
+    @ObservedObject private var language = AppLanguageStore.shared
 
     var body: some View {
         VStack(alignment: .leading, spacing: 10) {
             if let title {
-                Text(title).font(.subheadline.weight(.medium)).foregroundStyle(FlightPalette.detail)
+                Text(title, bundle: language.bundle).font(.subheadline.weight(.medium)).foregroundStyle(FlightPalette.detail)
                     .padding(.horizontal, 18).accessibilityAddTraits(.isHeader)
             }
             VStack(spacing: 0) {
@@ -187,7 +191,7 @@ struct FlightSection<Content: View>: View {
             }
             .flightCard()
             if let footer {
-                Text(footer).font(.footnote).foregroundStyle(FlightPalette.detail).lineSpacing(2)
+                Text(footer, bundle: language.bundle).font(.footnote).foregroundStyle(FlightPalette.detail).lineSpacing(2)
                     .padding(.horizontal, 18).fixedSize(horizontal: false, vertical: true)
             }
         }
@@ -200,6 +204,7 @@ struct FlightRow<Trailing: View>: View {
     var icon: String?
     @ViewBuilder let trailing: Trailing
     @Environment(\.dynamicTypeSize) private var type
+    @ObservedObject private var language = AppLanguageStore.shared
 
     var body: some View {
         // Large text needs the width, so the status moves under the title.
@@ -207,14 +212,12 @@ struct FlightRow<Trailing: View>: View {
             ? AnyLayout(VStackLayout(alignment: .leading, spacing: 6)) : AnyLayout(HStackLayout(spacing: 12))
         HStack(spacing: 12) {
             if let icon {
-                Image(systemName: icon).font(.system(size: 17, weight: .regular))
-                    .foregroundStyle(FlightPalette.accent)
-                    .frame(width: 24).accessibilityHidden(true)
+                Image(systemName: icon).font(.system(size: 17, weight: .regular)).frame(width: 24).accessibilityHidden(true)
             }
             layout {
                 VStack(alignment: .leading, spacing: 2) {
-                    Text(title).font(.body)
-                    if let note { Text(note).font(.footnote).foregroundStyle(FlightPalette.detail) }
+                    Text(title, bundle: language.bundle).font(.body)
+                    if let note { Text(note, bundle: language.bundle).font(.footnote).foregroundStyle(FlightPalette.detail) }
                 }
                 .fixedSize(horizontal: false, vertical: true).frame(minWidth: 110, maxWidth: .infinity, alignment: .leading)
                 trailing.layoutPriority(1)
@@ -235,9 +238,10 @@ struct RowArrow: View {
     /// Out to Settings or the web instead of on inside the app.
     var leaves = false
     @Environment(\.dynamicTypeSize) private var type
+    @ObservedObject private var language = AppLanguageStore.shared
     var body: some View {
         HStack(spacing: 8) {
-            if let value { Text(value).foregroundStyle(FlightPalette.detail).lineLimit(1) }
+            if let value { Text(value, bundle: language.bundle).foregroundStyle(FlightPalette.detail).lineLimit(1) }
             // With large text it would sit on a line of its own.
             if !type.isAccessibilitySize {
                 Image(systemName: leaves ? "arrow.up.right" : "chevron.right").font(.footnote.weight(.semibold))

@@ -1,0 +1,3 @@
+/* MuseGhost for Mac — InfoPlist strings (日本語) */
+"NSBluetoothAlwaysUsageDescription" = "この Mac を Bluetooth 経由で Muse ガジェットとしてペアリングします。";
+"NSScreenCaptureUsageDescription" = "操作を依頼したときに Muse が Mac の画面を確認できるようにします。";

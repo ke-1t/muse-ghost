@@ -8,6 +8,7 @@ rsync -a --delete macOS/App/ "$src/App/"
 rm -f "$src/Shared/"*.swift
 cp \
     iOS/App/OwnerAsk.swift \
+    iOS/App/GhostLocale.swift \
     iOS/App/GhostCore.swift \
     iOS/App/GhostNoise.swift \
     iOS/App/GhostPairing.swift \

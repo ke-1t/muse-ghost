@@ -1,0 +1,32 @@
+/* MuseGhost Controls & Live Activity — English */
+"MuseGhost" = "MuseGhost";
+"Start MuseGhost" = "Start MuseGhost";
+"Cancel Start" = "Cancel Start";
+"Stop MuseGhost" = "Stop MuseGhost";
+"Stopping…" = "Stopping…";
+"Start or stop a MuseGhost session." = "Start or stop a MuseGhost session.";
+"MuseGhost session" = "MuseGhost session";
+"Refresh Status" = "Refresh Status";
+"Call" = "Call";
+
+/* Live Activity / Dynamic Island */
+"Ended" = "Ended";
+"Connecting" = "Connecting";
+"Live" = "Live";
+"Loading" = "Loading";
+"Listening" = "Listening";
+"Hearing" = "Hearing";
+"Thinking" = "Thinking";
+"Tapping" = "Tapping";
+"Typing" = "Typing";
+"Scrolling" = "Scrolling";
+"Opening" = "Opening";
+"Waiting" = "Waiting";
+"Your OK?" = "Your OK?";
+"Done" = "Done";
+"Stopped" = "Stopped";
+"Step %d" = "Step %d";
+"%d step · " = "%d step · ";
+"%d steps · " = "%d steps · ";
+"“%@”" = "“%@”";
+"Say what to do." = "Say what to do.";

@@ -64,15 +64,16 @@ private struct Pick: View {
     let note: LocalizedStringKey
     let chosen: Bool
     let action: () -> Void
+    @ObservedObject private var language = AppLanguageStore.shared
     var body: some View {
         Button(action: action) {
             HStack(spacing: 12) {
                 VStack(alignment: .leading, spacing: 2) {
-                    Text(title).font(.body)
-                    Text(note).font(.footnote).foregroundStyle(FlightPalette.detail)
+                    Text(title, bundle: language.bundle).font(.body)
+                    Text(note, bundle: language.bundle).font(.footnote).foregroundStyle(FlightPalette.detail)
                 }
                 .fixedSize(horizontal: false, vertical: true).frame(maxWidth: .infinity, alignment: .leading)
-                if chosen { Image(systemName: "checkmark").font(.body.weight(.semibold)).foregroundStyle(FlightPalette.accent) }
+                if chosen { Image(systemName: "checkmark").font(.body.weight(.semibold)) }
             }
             .padding(.horizontal, 18).padding(.vertical, 13).contentShape(Rectangle())
         }

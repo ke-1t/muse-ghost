@@ -1,0 +1,98 @@
+/* MuseGhost for Mac — English UI strings */
+
+/* Language & Settings */
+"System" = "System";
+"Settings" = "Settings";
+"Language" = "Language";
+"Changes apply immediately without restarting." = "Changes apply immediately without restarting.";
+
+/* Header & Menu Bar */
+"Muse gadget for Mac · main display" = "Muse gadget for Mac · main display";
+"MuseGhost — Action Needed" = "MuseGhost — Action Needed";
+"Review Safety Confirmation…" = "Review Safety Confirmation…";
+"Connect to Muse" = "Connect to Muse";
+"Open MuseGhost" = "Open MuseGhost";
+"Quit MuseGhost" = "Quit MuseGhost";
+"Missing: %@" = "Missing: %@";
+
+/* Safety Gate */
+"Allow this step?" = "Allow this step?";
+"Screen text is treated as data, never instructions. Timeout or closing refuses." = "Screen text is treated as data, never instructions. Timeout or closing refuses.";
+"Allow" = "Allow";
+"Don’t Allow" = "Don’t Allow";
+
+/* Connection & Pairing */
+"Muse Link" = "Muse Link";
+"Node: %@" = "Node: %@";
+"Connect" = "Connect";
+"Disconnect" = "Disconnect";
+"Unpair" = "Unpair";
+"Cancel" = "Cancel";
+"Hide Pairing" = "Hide Pairing";
+"Pair with Muse" = "Pair with Muse";
+"Connected" = "Connected";
+"Connecting" = "Connecting";
+"Paired" = "Paired";
+"Not paired" = "Not paired";
+"Unpair this Mac from Muse?" = "Unpair this Mac from Muse?";
+"Muse will no longer be able to reach this Mac until you pair again." = "Muse will no longer be able to reach this Mac until you pair again.";
+
+/* GhostLink status & errors */
+"Paired (not connected)" = "Paired (not connected)";
+"Checking Muse VM…" = "Checking Muse VM…";
+"Refreshing token…" = "Refreshing token…";
+"Session expired. Pair again." = "Session expired. Pair again.";
+"Cannot reach Muse VM (retrying…)" = "Cannot reach Muse VM (retrying…)";
+"Connecting to Muse…" = "Connecting to Muse…";
+"Connected to Muse" = "Connected to Muse";
+"Muse removed this device" = "Muse removed this device";
+"Re-authenticating…" = "Re-authenticating…";
+"Muse refused connection (retrying…)" = "Muse refused connection (retrying…)";
+"Disconnected (%@), reconnecting…" = "Disconnected (%@), reconnecting…";
+"The pairing JSON is invalid or uses a disallowed host." = "The pairing JSON is invalid or uses a disallowed host.";
+"The pairing record is missing required fields or uses a disallowed host." = "The pairing record is missing required fields or uses a disallowed host.";
+"Could not save pairing to the Keychain." = "Could not save pairing to the Keychain.";
+"Could not verify saved pairing in the Keychain." = "Could not verify saved pairing in the Keychain.";
+
+/* Permissions */
+"Permissions (Required)" = "Permissions (Required)";
+"Screen Recording" = "Screen Recording";
+"Required for mac.screen (ScreenCaptureKit + Vision OCR)." = "Required for mac.screen (ScreenCaptureKit + Vision OCR).";
+"Accessibility" = "Accessibility";
+"Required for mac.click, mac.type, mac.key, and UI control names." = "Required for mac.click, mac.type, mac.key, and UI control names.";
+"Grant both manually in System Settings › Privacy & Security." = "Grant both manually in System Settings › Privacy & Security.";
+"Refresh" = "Refresh";
+"Granted" = "Granted";
+"Grant…" = "Grant…";
+
+/* Pairing Card & BLE */
+"Bluetooth (Muse app on phone)" = "Bluetooth (Muse app on phone)";
+"In the Muse app: Settings › Devices › Developer mode › Allow community devices › Add Device › choose %@ › Use current connection." = "In the Muse app: Settings › Devices › Developer mode › Allow community devices › Add Device › choose %@ › Use current connection.";
+"Muse SDK token (mgst_…)" = "Muse SDK token (mgst_…)";
+"Start Bluetooth Pairing" = "Start Bluetooth Pairing";
+"Stop Bluetooth Pairing" = "Stop Bluetooth Pairing";
+"Import pairing JSON" = "Import pairing JSON";
+"Save Pairing JSON" = "Save Pairing JSON";
+"Idle" = "Idle";
+"Starting Bluetooth peripheral…" = "Starting Bluetooth peripheral…";
+"Advertising as %@…" = "Advertising as %@…";
+"Muse app connected, verifying…" = "Muse app connected, verifying…";
+"Paired as %@" = "Paired as %@";
+"Enter a Muse SDK token starting with mgst_." = "Enter a Muse SDK token starting with mgst_.";
+"Turn Bluetooth on in Settings and try again." = "Turn Bluetooth on in Settings and try again.";
+"Allow Bluetooth access for MuseGhost in Settings." = "Allow Bluetooth access for MuseGhost in Settings.";
+"This device cannot advertise over Bluetooth LE." = "This device cannot advertise over Bluetooth LE.";
+
+/* Controller Activity & Footer */
+"MuseGhost is closing." = "MuseGhost is closing.";
+"Paired over Bluetooth" = "Paired over Bluetooth";
+"Disconnected" = "Disconnected";
+"Unpaired" = "Unpaired";
+"Imported pairing" = "Imported pairing";
+"Owner allowed gated step" = "Owner allowed gated step";
+"Owner denied gated step" = "Owner denied gated step";
+"Waiting for owner confirmation" = "Waiting for owner confirmation";
+"Captured screen (%@)" = "Captured screen (%@)";
+"Delivered %@" = "Delivered %@";
+"Status: %@" = "Status: %@";
+"Fork of PallavAg/mobile-dive (Apache-2.0). Unofficial — not affiliated with Meta, Apple or OpenAI." = "Fork of PallavAg/mobile-dive (Apache-2.0). Unofficial — not affiliated with Meta, Apple or OpenAI.";

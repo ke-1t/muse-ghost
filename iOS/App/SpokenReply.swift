@@ -150,14 +150,14 @@ import NaturalLanguage
 
     /// Such as "en". A few words aren't enough to tell, so those are the owner's.
     private static func language(of text: String) -> String {
-        let home = Locale.preferredLanguages.first ?? "en-US"
+        let home = AppLanguage.current.preferredVoiceLocale ?? Locale.preferredLanguages.first ?? "en-US"
         let guess = text.count < 12 ? nil : NLLanguageRecognizer.dominantLanguage(for: text)?.rawValue
         return String((guess ?? home).prefix { $0 != "-" })
     }
     /// The best voice of the phone's own for a language.
     private func voice(for language: String) -> AVSpeechSynthesisVoice? {
         if let known = voices[language] { return known }
-        let home = Locale.preferredLanguages.first ?? "en-US"
+        let home = AppLanguage.current.preferredVoiceLocale ?? Locale.preferredLanguages.first ?? "en-US"
         let found = AVSpeechSynthesisVoice.speechVoices().filter {
             $0.language.prefix { $0 != "-" } == language && !$0.voiceTraits.contains(.isNoveltyVoice) && !$0.voiceTraits.contains(.isPersonalVoice)
         }

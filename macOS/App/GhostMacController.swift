@@ -12,7 +12,39 @@ import Foundation
     @Published private(set) var screenRecordingGranted = false
     @Published private(set) var accessibilityGranted = false
     @Published private(set) var pendingAsk: OwnerAsk?
-    @Published private(set) var lastActivity = "Idle"
+
+    enum ActivityKind: Equatable, Sendable {
+        case idle
+        case pairedOverBluetooth
+        case connectingToMuse
+        case disconnected
+        case unpaired
+        case importedPairing
+        case ownerAllowed
+        case ownerDenied
+        case waitingForConfirmation
+        case capturedScreen(String)
+        case delivered(String)
+
+        var localized: String {
+            switch self {
+            case .idle: return GhostL10n.tr("Idle")
+            case .pairedOverBluetooth: return GhostL10n.tr("Paired over Bluetooth")
+            case .connectingToMuse: return GhostL10n.tr("Connecting to Muse…")
+            case .disconnected: return GhostL10n.tr("Disconnected")
+            case .unpaired: return GhostL10n.tr("Unpaired")
+            case .importedPairing: return GhostL10n.tr("Imported pairing")
+            case .ownerAllowed: return GhostL10n.tr("Owner allowed gated step")
+            case .ownerDenied: return GhostL10n.tr("Owner denied gated step")
+            case .waitingForConfirmation: return GhostL10n.tr("Waiting for owner confirmation")
+            case .capturedScreen(let mode): return GhostL10n.format("Captured screen (%@)", mode)
+            case .delivered(let cmd): return GhostL10n.format("Delivered %@", cmd)
+            }
+        }
+    }
+
+    @Published private(set) var activityKind: ActivityKind = .idle
+    var lastActivity: String { activityKind.localized }
 
     /// Hooked by SwiftUI to open/focus the main window when a Safety Gate prompt arrives.
     var onNeedWindow: (() -> Void)?
@@ -35,10 +67,10 @@ import Foundation
         self.link.attach(handler: GhostMacDispatcher(mac: liveBackend))
 
         self.ble.onPaired = { [weak self] record in
-            guard let self else { return "MuseGhost is closing." }
+            guard let self else { return GhostL10n.tr("MuseGhost is closing.") }
             let err = self.link.importPairingRecord(record)
             if err == nil {
-                self.lastActivity = "Paired over Bluetooth"
+                self.activityKind = .pairedOverBluetooth
                 self.link.connect()
             }
             return err
@@ -49,6 +81,10 @@ import Foundation
             .sink { [weak self] _ in self?.objectWillChange.send() }
             .store(in: &cancellables)
         ble.objectWillChange
+            .sink { [weak self] _ in self?.objectWillChange.send() }
+            .store(in: &cancellables)
+        NotificationCenter.default.publisher(for: AppLanguageStore.didChangeNotification)
+            .receive(on: DispatchQueue.main)
             .sink { [weak self] _ in self?.objectWillChange.send() }
             .store(in: &cancellables)
 
@@ -100,13 +136,13 @@ import Foundation
         ownerPrompt.resetCancellation()
         refreshPermissions()
         link.connect()
-        lastActivity = "Connecting to Muse…"
+        activityKind = .connectingToMuse
     }
 
     func disconnect() {
         cancelPendingAsk()
         link.disconnect()
-        lastActivity = "Disconnected"
+        activityKind = .disconnected
     }
 
     func unpair() {
@@ -114,14 +150,14 @@ import Foundation
         ble.stop()
         link.unpair()
         lastOCRText = ""
-        lastActivity = "Unpaired"
+        activityKind = .unpaired
     }
 
     func importPairingJSON(_ jsonText: String) -> String? {
         let err = link.importPairingJSON(jsonText)
         if err == nil {
             ownerPrompt.resetCancellation()
-            lastActivity = "Imported pairing"
+            activityKind = .importedPairing
             link.connect()
         }
         return err
@@ -132,7 +168,7 @@ import Foundation
     func answerPendingAsk(_ allow: Bool) {
         guard let ask = pendingAsk else { return }
         ownerPrompt.answer(ask.id, allow)
-        lastActivity = allow ? "Owner allowed gated step" : "Owner denied gated step"
+        activityKind = allow ? .ownerAllowed : .ownerDenied
     }
 
     func cancelPendingAsk() {
@@ -154,8 +190,8 @@ import Foundation
         lastOCRText = text
     }
 
-    fileprivate func noteActivity(_ summary: String) {
-        lastActivity = summary
+    fileprivate func noteActivity(_ kind: ActivityKind) {
+        activityKind = kind
     }
 
     fileprivate func presentOwnerAsk(_ ask: OwnerAsk) async -> Bool {
@@ -176,7 +212,7 @@ import Foundation
             present: { [weak self] request in
                 guard let self else { return false }
                 self.pendingAsk = request
-                self.lastActivity = "Waiting for owner confirmation"
+                self.activityKind = .waitingForConfirmation
                 NSSound.beep()
                 self.onNeedWindow?()
                 NSApp.activate()
@@ -243,7 +279,7 @@ import Foundation
         if let text = captured.text {
             controller.updateCachedScreenText(text)
         }
-        controller.noteActivity("Captured screen (\(mode.rawValue))")
+        controller.noteActivity(.capturedScreen(mode.rawValue))
         return captured
     }
 
@@ -257,10 +293,10 @@ import Foundation
         }
         try await GhostMacInput.perform(action)
         switch action {
-        case .click: controller.noteActivity("Delivered mac.click")
-        case .type: controller.noteActivity("Delivered mac.type")
-        case .key: controller.noteActivity("Delivered mac.key")
-        case .open: controller.noteActivity("Delivered mac.open")
+        case .click: controller.noteActivity(.delivered("mac.click"))
+        case .type: controller.noteActivity(.delivered("mac.type"))
+        case .key: controller.noteActivity(.delivered("mac.key"))
+        case .open: controller.noteActivity(.delivered("mac.open"))
         }
     }
 

@@ -26,7 +26,41 @@ import Foundation
     /// True while a connection or reconnection loop is running.
     @Published private(set) var connecting = false
     @Published private(set) var nodeId = ""
-    @Published private(set) var status = "Not paired"
+
+    enum StatusKind: Equatable, Sendable {
+        case notPaired
+        case pairedNotConnected
+        case checkingVM
+        case refreshingToken
+        case sessionExpired
+        case cannotReachVM
+        case connecting
+        case connected
+        case removedByMuse
+        case reauthenticating
+        case refused
+        case disconnected(String)
+
+        var localized: String {
+            switch self {
+            case .notPaired: return GhostL10n.tr("Not paired")
+            case .pairedNotConnected: return GhostL10n.tr("Paired (not connected)")
+            case .checkingVM: return GhostL10n.tr("Checking Muse VM…")
+            case .refreshingToken: return GhostL10n.tr("Refreshing token…")
+            case .sessionExpired: return GhostL10n.tr("Session expired. Pair again.")
+            case .cannotReachVM: return GhostL10n.tr("Cannot reach Muse VM (retrying…)")
+            case .connecting: return GhostL10n.tr("Connecting to Muse…")
+            case .connected: return GhostL10n.tr("Connected to Muse")
+            case .removedByMuse: return GhostL10n.tr("Muse removed this device")
+            case .reauthenticating: return GhostL10n.tr("Re-authenticating…")
+            case .refused: return GhostL10n.tr("Muse refused connection (retrying…)")
+            case .disconnected(let reason): return GhostL10n.format("Disconnected (%@), reconnecting…", reason)
+            }
+        }
+    }
+
+    @Published private(set) var statusKind: StatusKind = .notPaired
+    var status: String { statusKind.localized }
 
     private var profile: GhostLinkProfile
     private var record: GhostPairingRecord?
@@ -34,6 +68,7 @@ import Foundation
     private var runTask: Task<Void, Never>?
     private var activeSession: GhostNoiseSession?
     private var sessionRegistered = false
+    private var cancellables = Set<AnyCancellable>()
 
     private lazy var http: URLSession = {
         let cfg = URLSessionConfiguration.ephemeral
@@ -48,6 +83,12 @@ import Foundation
     init(profile: GhostLinkProfile = .unconfigured) {
         self.profile = profile
         reloadFromKeychain()
+        NotificationCenter.default.publisher(for: AppLanguageStore.didChangeNotification)
+            .receive(on: DispatchQueue.main)
+            .sink { [weak self] _ in
+                self?.objectWillChange.send()
+            }
+            .store(in: &cancellables)
     }
 
     var active: Bool { runTask != nil }
@@ -75,7 +116,7 @@ import Foundation
             paired = true
             nodeId = stored.node_id
             if !connected && !connecting {
-                status = "Paired (not connected)"
+                statusKind = .pairedNotConnected
             }
         } else {
             if runTask != nil || activeSession != nil {
@@ -84,30 +125,30 @@ import Foundation
             record = nil
             paired = false
             nodeId = ""
-            status = "Not paired"
+            statusKind = .notPaired
         }
     }
 
     func importPairingJSON(_ jsonText: String) -> String? {
         guard let parsed = GhostPairingRecord.decodeValidatedJSON(jsonText) else {
-            return "The pairing JSON is invalid or uses a disallowed host."
+            return GhostL10n.tr("The pairing JSON is invalid or uses a disallowed host.")
         }
         return importPairingRecord(parsed)
     }
 
     func importPairingRecord(_ parsed: GhostPairingRecord) -> String? {
         guard parsed.isValid else {
-            return "The pairing record is missing required fields or uses a disallowed host."
+            return GhostL10n.tr("The pairing record is missing required fields or uses a disallowed host.")
         }
         do {
             try GhostPairingStore.save(parsed, service: profile.keychainService)
         } catch {
-            return "Could not save pairing to the Keychain."
+            return GhostL10n.tr("Could not save pairing to the Keychain.")
         }
         disconnect()
         reloadFromKeychain()
         guard paired else {
-            return "Could not verify saved pairing in the Keychain."
+            return GhostL10n.tr("Could not verify saved pairing in the Keychain.")
         }
         return nil
     }
@@ -137,7 +178,7 @@ import Foundation
         connected = false
         connecting = false
         if paired {
-            status = "Paired (not connected)"
+            statusKind = .pairedNotConnected
         }
     }
 
@@ -152,17 +193,17 @@ import Foundation
 
         while !Task.isCancelled {
             guard var current = record, paired else {
-                status = "Not paired"
+                statusKind = .notPaired
                 return
             }
 
             connecting = true
-            status = "Checking Muse VM…"
+            statusKind = .checkingVM
             let (vms, httpStatus) = await fetchVMs(for: current)
             if Task.isCancelled { break }
 
             if httpStatus == 401 {
-                status = "Refreshing token…"
+                statusKind = .refreshingToken
                 if let refreshed = await refreshToken(for: current) {
                     current.access_token = refreshed.accessToken
                     current.refresh_token = refreshed.refreshToken
@@ -170,20 +211,20 @@ import Foundation
                     record = GhostPairingStore.load(service: profile.keychainService) ?? current
                     continue
                 } else {
-                    status = "Session expired. Pair again."
+                    statusKind = .sessionExpired
                     return
                 }
             }
 
             guard let selected = GhostVMSelector.select(from: vms, preferred: current.preferred_vm_id) else {
                 connected = false
-                status = "Cannot reach Muse VM (retrying…)"
+                statusKind = .cannotReachVM
                 try? await Task.sleep(for: .seconds(backoff))
                 backoff = min(backoff * 2, 30)
                 continue
             }
 
-            status = "Connecting to Muse…"
+            statusKind = .connecting
             sessionRegistered = false
             let session = GhostNoiseSession(
                 noiseHost: GhostServerHosts.noiseHost(current.noise_host),
@@ -196,7 +237,7 @@ import Foundation
                     self.sessionRegistered = true
                     self.connected = true
                     self.connecting = false
-                    self.status = "Connected to Muse"
+                    self.statusKind = .connected
                 },
                 onInvoke: { [weak self] message in
                     guard let self else { return nil }
@@ -225,21 +266,21 @@ import Foundation
                 record = nil
                 paired = false
                 nodeId = ""
-                status = "Muse removed this device"
+                statusKind = .removedByMuse
                 return
             case .authRejected:
                 connecting = true
-                status = "Re-authenticating…"
+                statusKind = .reauthenticating
                 try? await Task.sleep(for: .seconds(backoff))
                 backoff = min(backoff * 2, 30)
             case .forbidden:
                 connecting = true
-                status = "Muse refused connection (retrying…)"
+                statusKind = .refused
                 try? await Task.sleep(for: .seconds(backoff))
                 backoff = min(backoff * 2, 30)
             case .closed(let reason):
                 connecting = true
-                status = "Disconnected (\(reason)), reconnecting…"
+                statusKind = .disconnected(reason)
                 try? await Task.sleep(for: .seconds(backoff))
                 backoff = min(backoff * 2, 30)
             }
