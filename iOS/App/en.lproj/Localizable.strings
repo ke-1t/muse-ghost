@@ -397,7 +397,7 @@
 "iOS couldn’t attach the shared microphone." = "iOS couldn’t attach the shared microphone.";
 "iOS couldn’t attach the shared display." = "iOS couldn’t attach the shared display.";
 "iOS couldn’t start the sharing stream." = "iOS couldn’t start the sharing stream.";
-"%@ (%d) Try again." = "%@ (%d) Try again.";
+"%@ (%ld) Try again." = "%@ (%ld) Try again.";
 
 /* Fault Sheet */
 "Read the guide" = "Read the guide";
