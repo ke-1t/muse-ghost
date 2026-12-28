@@ -1249,7 +1249,7 @@ extension FlightLive {
         let data=try PairStore.read()
         path.mark("route-start")
         try await route.start(service:FlightPort.remembered() ?? FlightPort.usual,
-                              launch:.control(allowSwitch:ControlVPN.maySwitch()))
+                              launch:.control)
         try checkControl(id)
         path.mark("route-up")
         (session as? PhoneSession)?.gatherCandidates()

@@ -13,15 +13,6 @@ import Foundation
 @main struct CallControlChecks {
     @MainActor static func main() async throws {
         let requests = CallRequest.shared
-        let suite = "control-test-" + UUID().uuidString
-        let defaults = UserDefaults(suiteName: suite)!
-        defer { defaults.removePersistentDomain(forName: suite) }
-        precondition(ControlVPN.maySwitch(in: defaults))
-        precondition(defaults.object(forKey: ControlVPN.key) == nil)
-        defaults.set(false,forKey: ControlVPN.key)
-        precondition(!ControlVPN.maySwitch(in: UserDefaults(suiteName: suite)!))
-        defaults.set(true,forKey: ControlVPN.key)
-        precondition(ControlVPN.maySwitch(in: defaults))
         precondition(requests.take() == nil)
         precondition(DiveControlIntent.supportedModes == .background)
         precondition(DiveControlIntent.allowedExecutionTargets == .main)

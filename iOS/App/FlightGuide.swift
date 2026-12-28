@@ -2,7 +2,7 @@ import SwiftUI
 import UIKit
 
 /// Each screen follows a real setup milestone. Only the owner can approve
-/// pairing, the local VPN, installation or account access.
+/// pairing, the loopback VPN, installation or account access.
 struct FlightGuide: View {
     @ObservedObject var model: FlightLive
     @ObservedObject var device: FlightModel
@@ -54,7 +54,7 @@ struct FlightGuide: View {
                 let online = model.todoNow == model.todo.count - 1
                 return Page(title: online ? "Go back online" : "Go offline for a moment", words: online ? "" : "iOS can’t open its controls on cellular alone.", steps: model.todo, now: model.todoNow)
             }
-            return Page(title: "Checking your iPhone", words: "If iOS asks to add a VPN, tap Allow and enter your passcode.", note: model.status)
+            return Page(title: "Checking your iPhone", words: "Keep the loopback VPN connected while this runs.", note: model.status)
         }
         if fresh {
             return Page(title: device.title.isEmpty ? "Your iPhone,\nby voice" : device.title,
@@ -75,8 +75,8 @@ struct FlightGuide: View {
                     note: "Independent app. Sign-in may say Codex.")
         }
         return Page(title: "Check your iPhone", words: "Make sure Skydive can tap and type here.",
-            steps: ["Tap **Check connection**.", "If iOS asks to add a VPN, tap **Allow** and enter your passcode.", "Keep Mobile Dive open until it’s done."],
-            note: "The local VPN may disconnect yours. Setup may download 20.5 MB and send device details to Apple.")
+            steps: ["Connect **BooDive Loopback** in **Clash Mi**.", "Tap **Check connection**.", "Keep BooDive open until it’s done."],
+            note: "BooDive has no VPN of its own. Setup may download 20.5 MB and send device details to Apple.")
     }
 
     /// Everything about getting the AI on this iPhone, on the page itself.
@@ -133,7 +133,7 @@ struct FlightGuide: View {
                     FlightRow(title: "What it is", note: "Apple’s Developer Disk Image. Use it only if you’re authorized to use Apple’s developer tools.", icon: "iphone")
                     FlightRow(title: "Where it comes from", note: "The doronz88 mirror on GitHub, or its copy on jsDelivr. Every file is checked against Xcode 27C47.", icon: "arrow.down")
                     FlightRow(title: "What Apple gets", note: "Device identifiers, to approve the files. Never your screen or microphone.", icon: "lock")
-                    FlightRow(title: "Your own VPN", note: "It stays on until the download is done.", icon: "network")
+                    FlightRow(title: "Loopback VPN", note: "Keep Clash Mi connected; the download itself goes direct.", icon: "network")
                 }
                 Button("Check again") {
                     recheck = true

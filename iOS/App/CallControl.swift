@@ -14,18 +14,6 @@ enum CallDestination: String, AppEnum {
     }
 }
 
-#if !DIVE_CONTROL_EXTENSION
-/// The intent can run before Settings opens. Both use the same default.
-enum ControlVPN {
-    static let key = "flight.controlSwitchVPN"
-    static let defaultValue = true
-
-    static func maySwitch(in store: UserDefaults = .standard) -> Bool {
-        store.object(forKey: key) as? Bool ?? defaultValue
-    }
-}
-#endif
-
 /// The widget supplies the button. Only the main app hosts the call, even
 /// when iOS wakes it without bringing a window to the front.
 struct DiveControlIntent: AppIntent {

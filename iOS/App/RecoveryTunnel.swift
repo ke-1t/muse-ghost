@@ -1,219 +1,81 @@
 import Foundation
-@preconcurrency import NetworkExtension
 
-/// The route from this phone back to itself. Never enumerate or modify another
-/// provider's settings. No connect-on-demand.
+/// The route from this phone back to itself, provided by a separate loopback
+/// VPN app (the prepared path is Clash Mi with `Docs/BooDive-Loopback.yaml`).
 ///
-/// iOS runs one VPN at a time, so starting ours replaces the owner's. When a
-/// VPN they already run returns 10.7.0.1 to this phone, use it as it is.
+/// BooDive ships no packet-tunnel extension of its own: that entitlement
+/// needs a paid Apple Developer Program membership, and this fork is built
+/// to sign with a free Personal Team. Instead the owner's VPN must return
+/// 10.7.0.1 to this phone. That is proved, never assumed: a random value
+/// sent to our own listener through the address has to come back
+/// (`LoopbackProbe`). BooDive never starts, stops or reconfigures the
+/// owner's VPN; it only checks that the route answers.
 @MainActor final class RecoveryTunnel {
-    static let providerID=(Bundle.main.bundleIdentifier ?? "jp.studiolouis.boodive")+".route"
-    private var session:NETunnelProviderSession?
-    private(set) var shared=false
-    /// Another VPN was up when ours started, so iOS has disconnected it.
-    private(set) var displaced=false
-    private static func existing() async throws -> NETunnelProviderManager? {
-        try await NETunnelProviderManager.loadAllFromPreferences().first {
-            ($0.protocolConfiguration as? NETunnelProviderProtocol)?.providerBundleIdentifier == providerID
-        }
-    }
-    private static func idle(_ connection:NEVPNConnection)->Bool {
-        connection.status == .disconnected || connection.status == .invalid
-    }
-    private static func settle(_ connection:NEVPNConnection,rounds:Int=45) async -> Bool {
-        for _ in 0..<rounds {
-            if idle(connection) {return true}
-            try? await Task.sleep(for:.milliseconds(110))
-        }
-        return idle(connection)
-    }
-    enum Launch {case app, control(allowSwitch:Bool)}
+    /// True once the external route has been proved for this session.
+    private(set) var shared = false
+    /// Kept for the report shape. BooDive displaces no VPN: iOS runs one at
+    /// a time and the loopback VPN is the one that has to be running.
+    private(set) var displaced = false
+    enum Launch { case app, control }
 
-    /// After the picker is approved, test whether an existing VPN can carry
-    /// our connection while ScreenCaptureKit obtains its first samples. Never
-    /// switch profiles until both samples are available.
-    private var loopback: Task<Bool,Never>?
+    /// Probe early, while the screen picker is being approved, so `start`
+    /// rarely has to wait for the answer.
+    private var loopback: Task<Bool, Never>?
     func checkExistingRoute() {
-        guard loopback == nil, LoopbackProbe.hasVPN() else {return}
-        loopback=Task {await LoopbackProbe.returns()}
+        guard loopback == nil, LoopbackProbe.hasVPN() else { return }
+        loopback = Task { await LoopbackProbe.returns() }
     }
 
-    func start(service:UInt16=FlightPort.usual,launch:Launch = .app) async throws {
-        // A previous stop may have completed while iOS had us suspended.
-        // Never replace a live session or disturb a different provider.
-        if let prior=session {
-            guard await Self.settle(prior) else {throw FlightFault.vpnStop}
-            session=nil
+    /// `service` and `launch` no longer select anything: an external
+    /// loopback route reflects every port, so there is no port to follow
+    /// and no profile of ours to switch to. They stay in the signature so
+    /// call sites keep reading the same.
+    func start(service: UInt16 = FlightPort.usual, launch: Launch = .app) async throws {
+        _ = service
+        _ = launch
+        shared = false
+        displaced = false
+        guard LoopbackProbe.hasVPN() else {
+            loopback = nil
+            throw FlightFault.vpnPermission
         }
-        shared=false
-        let manager:NETunnelProviderManager
-        do {
-            let current=try await Self.existing()
-            // Our own route left on by an interrupted run. It carries nothing
-            // else, so close it here instead of sending the owner to Settings.
-            if let old=current?.connection,!Self.idle(old) {
-                old.stopVPNTunnel()
-                guard await Self.settle(old) else {throw FlightFault.vpnStop}
-            }
-            try Task.checkCancellation()
-            displaced=LoopbackProbe.hasVPN()
-            if displaced {
-                let returns:Bool
-                if let loopback {returns=await loopback.value}
-                else {returns=await LoopbackProbe.returns()}
-                self.loopback=nil
-                if returns {
-                    shared=true;displaced=false
-                    return
-                }
-            }
-            try Task.checkCancellation()
-            // A control may re-enable our previously approved profile when
-            // the owner allows switching. Only the visible app can create it.
-            if case .control(let allowSwitch)=launch {
-                guard !displaced || allowSwitch else {throw FlightFault.occupied}
-                guard let current,!current.isOnDemandEnabled,current.isEnabled || allowSwitch
-                else {throw FlightFault.vpnPermission}
-            }
-            if let current {manager=current}
-            else {
-                manager=NETunnelProviderManager()
-                let config=NETunnelProviderProtocol()
-                config.providerBundleIdentifier=Self.providerID
-                config.serverAddress="This iPhone"
-                config.disconnectOnSleep=true
-                manager.protocolConfiguration=config
-                manager.localizedDescription="Mobile Dive Local"
-            }
-            if !manager.isEnabled || manager.isOnDemandEnabled {
-                manager.isOnDemandEnabled=false
-                manager.isEnabled=true
-                try await manager.saveToPreferences()
-                try await manager.loadFromPreferences()
-            }
-        } catch let fault as FlightFault {throw fault}
-        catch is CancellationError {throw CancellationError()}
-        catch {throw FlightFault.vpnPermission.traced(Self.describe(error))}
-        try Task.checkCancellation()
-        guard let connection=manager.connection as? NETunnelProviderSession else {throw FlightFault.vpnStart}
-        session=connection
-        // Register before startTunnel so a fast connection cannot race the
-        // observer. A missed notification only delays us until the next tick.
-        let (updates,signal)=AsyncStream<Void>.makeStream(bufferingPolicy:.bufferingNewest(1))
-        let observer=NotificationCenter.default.addObserver(forName:.NEVPNStatusDidChange,
-            object:connection,queue:nil) { _ in signal.yield(()) }
-        let timer=Task {
-            for _ in 0..<48 {
-                do {try await Task.sleep(for:.milliseconds(250))} catch {return}
-                signal.yield(())
-            }
-            signal.finish()
-        }
-        defer {
-            timer.cancel()
-            NotificationCenter.default.removeObserver(observer)
-            signal.finish()
-        }
-        let began=ContinuousClock.now
-        do {try connection.startTunnel(options:["session":UUID().uuidString as NSString,"service":NSNumber(value:service)])}
-        catch {throw FlightFault.vpnStart.traced(Self.describe(error))}
-        signal.yield(())
-        for await _ in updates {
-            try Task.checkCancellation()
-            if connection.status == .connected {
-                #if DIVE_FLIGHT
-                // The provider answers only after its route and packet reader
-                // are installed. A status transition alone isn't sufficient.
-                let ready=await progress() >= 0
-                try Task.checkCancellation()
-                guard connection.status == .connected else {throw FlightFault.vpnLost}
-                if !ready {continue}
-                #endif
-                return
-            }
-            if ContinuousClock.now-began >= .milliseconds(1350), Self.idle(connection) {break}
+        let returns: Bool
+        if let loopback {
+            returns = await loopback.value
+            self.loopback = nil
+        } else {
+            returns = await LoopbackProbe.returns()
         }
         try Task.checkCancellation()
-        throw FlightFault.vpnStart.traced(await Self.reason(connection))
+        guard returns else { throw FlightFault.vpnStart }
+        shared = true
     }
-    /// Apple's error domain and number, never its text.
-    nonisolated private static func describe(_ error:Error)->String {
-        let e=error as NSError
-        return "\(e.domain) \(e.code)"
-    }
-    private static func reason(_ connection:NEVPNConnection) async -> String {
-        await withCheckedContinuation { reply in
-            connection.fetchLastDisconnectError { error in
-                reply.resume(returning:error.map(describe) ?? "status \(connection.status.rawValue)")
-            }
-        }
-    }
-    func requestStop() { session?.stopVPNTunnel() }
-    func close() async ->Bool {
+
+    /// The owner's VPN is theirs to stop. Ending a session only forgets
+    /// that the route was proved.
+    func requestStop() {}
+    func close() async -> Bool {
         loopback?.cancel()
-        loopback=nil
-        guard let connection=session else {return true}
-        connection.stopVPNTunnel()
-        guard await Self.settle(connection) else {return false}
-        if session === connection {session=nil}
+        loopback = nil
+        shared = false
         return true
     }
-    func remove() async throws {
-        guard let current=try await Self.existing() else {return}
-        if !Self.idle(current.connection) {
-            current.connection.stopVPNTunnel()
-            guard await Self.settle(current.connection) else {throw FlightFault.vpnStop}
-        }
-        try await current.removeFromPreferences()
-    }
+    /// Nothing of BooDive's is installed in iOS VPN settings to remove.
+    func remove() async throws {}
 }
 
 #if DIVE_FLIGHT
 extension RecoveryTunnel {
-    var connected:Bool { shared || session?.status == .connected }
-    /// An observation failure must never hold up cancelling or stopping the VPN.
-    /// Every answer also renews the route, which ends by itself without its app.
-    func progress() async -> Int {
-        guard !shared else { return -4 }
-        guard connected else { return -1 }
-        guard let packet=await send([0x44,1]), packet.count==2, packet.first==1, let mask=packet.last else { return -2 }
-        return Int(mask)
-    }
-    /// Point our own route at the port the pairing service is using.
-    func follow(_ port:UInt16) async {
-        guard !shared else { return }
-        _=await send([0x44,2,UInt8(port>>8),UInt8(truncatingIfNeeded:port)])
-    }
-    /// Let the port search greet this phone's other high ports. The extension
-    /// also ends this by itself after 45 seconds.
-    func search(_ on:Bool) async {
-        guard !shared else { return }
-        _=await send([0x44,3,on ? 1:0])
-    }
-    private func send(_ bytes:[UInt8]) async -> Data? {
-        guard let current=session, current.status == .connected else { return nil }
-        return await withCheckedContinuation { completion in
-            let reply=FlightRouteReply(completion)
-            do {
-                try current.sendProviderMessage(Data(bytes)) { packet in
-                    Task { @MainActor in reply.finish(packet) }
-                }
-            } catch { reply.finish(nil); return }
-            Task { @MainActor in
-                try? await Task.sleep(for:.milliseconds(400))
-                reply.finish(nil)
-            }
-        }
-    }
-}
-
-@MainActor private final class FlightRouteReply {
-    var completion:CheckedContinuation<Data?,Never>?
-    init(_ completion:CheckedContinuation<Data?,Never>){self.completion=completion}
-    func finish(_ packet:Data?) {
-        guard let resume=completion else {return}
-        completion=nil
-        resume.resume(returning:packet)
-    }
+    /// The route is up while it was proved and a VPN interface still
+    /// exists. If the owner turns the loopback VPN off mid-session, the
+    /// interface goes away and this turns false.
+    var connected: Bool { shared && LoopbackProbe.hasVPN() }
+    /// -4 is the long-standing report value for "the owner's VPN carried
+    /// it"; -1 means the route is down.
+    func progress() async -> Int { connected ? -4 : -1 }
+    /// No-ops: an external loopback route needs no port following and no
+    /// time-boxed port search. Every high port already reflects.
+    func follow(_ port: UInt16) async { _ = port }
+    func search(_ on: Bool) async { _ = on }
 }
 #endif

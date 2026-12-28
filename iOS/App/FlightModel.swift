@@ -248,7 +248,7 @@ final class TestRun:@unchecked Sendable {
             path.mark(off ? "closed":"vpn-check")
             if !off {problem = .vpnStop}
             if let problem {fail(problem,path:path)}
-            else {title=result;info=detail+(routeStarted && !connector.route.shared ? " Local VPN off.":"")}
+            else {title=result;info=detail}
             path.close()
             busy=false;task=nil
         }

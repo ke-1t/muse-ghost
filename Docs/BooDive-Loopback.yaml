@@ -1,0 +1,64 @@
+# BooDive Loopback — a Clash Mi profile that routes only 10.7.0.0/16 back
+# to this iPhone, so BooDive can reach iOS's developer services on the
+# phone itself. Everything else goes direct, as if no VPN were on.
+#
+# Shape follows the loopback profile other on-device tools ship for
+# Clash Mi (route-address and inet4-route-address both set, because
+# Clash Mi otherwise takes the default route). Not yet verified on
+# Keito's iPhone; see Docs/BooDive.md.
+#
+# DNS note: while Clash Mi's VPN is on, iOS uses it as the DNS server.
+# This profile answers DNS itself and forwards queries to 1.1.1.1,
+# 8.8.8.8 and 9.9.9.9 over TLS, instead of your router or carrier.
+# Import with overwrite=false so Clash Mi keeps this DNS list instead
+# of substituting its own.
+mixed-port: 7890
+allow-lan: false
+mode: rule
+log-level: info
+ipv6: false
+
+dns:
+  enable: true
+  listen: 127.0.0.1:1053
+  ipv6: false
+  enhanced-mode: fake-ip
+  fake-ip-range: 10.7.1.1/16
+  fake-ip-filter:
+    - "*.lan"
+    - "*.local"
+  default-nameserver:
+    - 1.1.1.1
+    - 8.8.8.8
+  nameserver:
+    - tls://1.1.1.1
+    - tls://8.8.8.8
+    - tls://9.9.9.9
+
+tun:
+  enable: true
+  stack: system
+  auto-route: true
+  auto-detect-interface: true
+  dns-hijack:
+    - any:53
+  route-address:
+    - 10.7.0.0/16
+  inet4-route-address:
+    - 10.7.0.0/16
+  loopback-address:
+    - 10.7.0.1
+
+proxies:
+  - name: DIRECT-OUT
+    type: direct
+    udp: true
+
+proxy-groups:
+  - name: BooDive
+    type: select
+    proxies:
+      - DIRECT-OUT
+
+rules:
+  - MATCH,DIRECT

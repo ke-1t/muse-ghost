@@ -112,7 +112,7 @@ import Foundation
         }
         let ways=[way{_ in},way{$0.restarted=true},way{$0.restarted=true;$0.throughVPN=true},way{$0.restarted=true;$0.throughVPN=true;$0.withoutWiFi=true},
                   way{$0.developerMode=nil},way{$0.searched=false}]
-        check(ways.map(\.title)==["Restart to bring back controls","Reset Developer Mode","Turn off your other VPN","Join Wi-Fi and try again","Restart to bring back controls","Restart to bring back controls"],"\(ways.map(\.title))")
+        check(ways.map(\.title)==["Restart to bring back controls","Reset Developer Mode","Check the loopback VPN","Join Wi-Fi and try again","Restart to bring back controls","Restart to bring back controls"],"\(ways.map(\.title))")
         check(ways[4].steps[0].contains("Developer Mode is on") && ways[5].steps[0].contains("Try again"),"the cheap check comes first")
         check(ways.allSatisfy{$0.code==31 && $0.message.count<=190 && $0.steps.allSatisfy{$0.hasSuffix(".") && $0.count<=190}},"every way is short")
         check(fault(.verify,.rejected)==33 && fault(.pairing,.rejected)==33,"pair again")

@@ -5,7 +5,7 @@ Every problem in Mobile Dive has a code such as **MD-31**. The app shows what ha
 ## Try these first
 
 1. Join Wi-Fi, keep the iPhone unlocked and stay in Mobile Dive.
-2. Disconnect other VPNs, or [let Mobile Dive share yours](#keep-your-own-vpn).
+2. Connect the [loopback VPN](#loopback-vpn-required) and disconnect other VPNs.
 3. Restart the iPhone and unlock it. This restarts the iOS service Mobile Dive connects to.
 4. In Settings → Connection, tap **Check connection**, then **Test one tap**. Both work without a ChatGPT account.
 
@@ -19,26 +19,26 @@ Developer Mode is in Settings → Privacy & Security, near the bottom. If it isn
 
 One other project [reports](https://github.com/barismd/BariStore/blob/main/docs/pairing.md) that waiting to pair makes the switch appear. We haven’t confirmed it on a phone that has never used Xcode. If it doesn’t appear, connecting the iPhone to a Mac with Xcode once is the known way. Tell us which one worked for you.
 
-## Keep your own VPN
+## Loopback VPN (required)
 
-iOS runs one VPN at a time. Mobile Dive Local normally replaces yours until the session ends, and OpenAI is then reached without it.
+BooDive has no VPN of its own. It reaches this iPhone through a separate loopback VPN that returns `10.7.0.1` to the phone itself, and it proves that route with a random value before using it. The prepared path is Clash Mi with the **BooDive Loopback** profile (`Docs/BooDive-Loopback.yaml`, imported with `overwrite=false`); see `Docs/BooDive.md`. The report then says `Route: loopback VPN`.
 
-If your VPN app can return `10.7.0.1` to this iPhone, Mobile Dive notices, uses it and leaves your VPN connected. You don’t have to change anything in Mobile Dive. The report then says `Route: your VPN`.
+iOS runs one VPN at a time, so another VPN connecting pauses the loopback one and BooDive stops instead of guessing.
 
 | App | Setting |
 |---|---|
-| sing-box 1.12 or later | Add `"loopback_address": ["10.7.0.1"]` to the `tun` inbound ([documentation](https://sing-box.sagernet.org/configuration/inbound/tun/)) |
+| sing-box | Not usable from the App Store: current builds reject `tun.loopback_address` (1.14.9 changelog). A self-built sing-box needs a paid developer membership, which defeats the free route |
 | Clash Mi and other mihomo apps | Add `loopback-address: [10.7.0.1]` under `tun:` ([example](https://github.com/StikDebug/StikDebug/blob/main/loopback.yaml)) |
 | Surge 5.23 or later | In Enhanced Mode, add `10.7.0.1/32` to `tun-included-routes` and `10.7.0.1 = reflect` under `[IP Rewrite]` ([documentation](https://manual.nssurge.com/features/ip-rewrite.html)) |
 | Shadowrocket 2.2.91 to 2.2.93 | Settings → Misc (or Other) → Include Route 10.7.0.1/32, then reconnect. [Missing in 2.2.94](#shadowrocket-2294) |
 
-These settings come from each app’s documentation or from other on-device tools. We haven’t tested every app. Other VPNs, including Tailscale and most commercial ones, don’t offer this and will be replaced during a session.
+These settings come from each app’s documentation or from other on-device tools. We haven’t tested every app. Other VPNs, including Tailscale and most commercial ones, don’t offer this; while one of them is connected, BooDive cannot work.
 
 ### Shadowrocket 2.2.94
 
 People report that the Include Route switch is gone in 2.2.94. TUN Included Routes in a configuration doesn’t replace it. [Others found](https://github.com/nikiz24/shadowrocket-sidestore-rules) that the switch is needed either way, and that a list with only `10.7.0.1/32` leaves out the route to the internet. Remove it if you added it.
 
-We don’t know another way in this version. Leave Shadowrocket as it was and Mobile Dive uses its own VPN during a call. Reconnect Shadowrocket afterward. If you can only reach OpenAI through a VPN, use one of the other apps above.
+We don’t know another way in this version. Use one of the other apps above for the loopback route.
 
 ## Read a report
 
@@ -46,7 +46,7 @@ A report has fixed words and numbers only. It never contains names, addresses, a
 
 | Line | Meaning |
 |---|---|
-| `Route` | Whether Mobile Dive Local or your own VPN carried the connection |
+| `Route` | Whether the loopback VPN carried the connection, or was not proved |
 | `Pairing service: advertised` | iOS named the port it is using |
 | `silent · greeting no-answer port 49152` | Something accepted the connection and wasn’t the pairing service |
 | `search-found 8953 ports` | The service had moved, and Mobile Dive found it |
@@ -130,47 +130,46 @@ Mobile Dive couldn’t open its pairing service.
 1. Close Mobile Dive from the app switcher and open it again.
 2. Tap Pair again. If it still fails, restart your iPhone.
 
-## Local VPN
+## Loopback VPN
 
 ### MD-20
 
-**Allow the local VPN**
+**Turn on the loopback VPN**
 
-iOS needs your approval to add Mobile Dive Local. It only connects this iPhone to itself.
+BooDive has no VPN of its own, and none is connected.
 
-1. Tap Try again, then Allow, and enter your passcode.
-2. On a work or school iPhone, an administrator may block VPNs.
+1. Open Clash Mi, choose the BooDive Loopback profile and tap Connect.
+2. Allow the VPN configuration if iOS asks, then come back and tap Try again.
 
-The profile routes one private address, `10.7.0.1`, back to this iPhone. It has no server and carries no internet traffic.
+The profile routes one private subnet, `10.7.0.0/16`, back to this iPhone. It has no server; ordinary traffic goes direct. While it is connected, DNS answers come from the profile’s resolvers instead of your router or carrier.
 
 ### MD-21
 
-**The local VPN didn’t start**
+**The loopback VPN didn’t answer**
 
-Another VPN or a VPN rule may be holding the connection. If the iPhone is offline, join a Wi-Fi network first. It doesn’t need internet access.
+A VPN is connected, but it didn’t return BooDive’s address to this iPhone. If the iPhone is offline, join a Wi-Fi network first. It doesn’t need internet access.
 
-1. In Settings → General → VPN & Device Management, disconnect other VPNs.
-2. Turn off Connect On Demand for any VPN that keeps coming back.
-3. Tap Try again.
+1. In Clash Mi, check the BooDive Loopback profile is the one connected.
+2. Disconnect it, connect it again, then tap Try again.
+3. Another VPN or ad blocker may have taken the connection instead.
 
 ### MD-22
 
-**The local VPN stopped**
+**The loopback VPN stopped**
 
-Something turned off Mobile Dive Local while it was in use. That’s usually another VPN reconnecting.
+The VPN BooDive was using turned off, usually because another VPN reconnected.
 
-1. Turn off Connect On Demand for your other VPN, or disconnect it for now.
-2. Tap Try again.
-
-To keep your VPN connected instead, see [Keep your own VPN](#keep-your-own-vpn).
+1. Reconnect BooDive Loopback in Clash Mi.
+2. Turn off Connect On Demand in any other VPN that keeps coming back.
+3. Tap Try again.
 
 ### MD-23
 
-**Turn off the local VPN**
+**Reconnect the loopback VPN**
 
-Mobile Dive couldn’t confirm that Mobile Dive Local is off.
+BooDive couldn’t confirm the loopback route is still there.
 
-1. In Settings → General → VPN & Device Management → VPN, turn off Mobile Dive Local.
+1. Open Clash Mi and reconnect BooDive Loopback.
 2. Come back and try again.
 
 ## Opening controls
@@ -195,11 +194,11 @@ iOS isn’t running the service that lets Mobile Dive tap and type. Up to build 
 
 1. Restart your iPhone and unlock it.
 2. Join Wi-Fi, then try again in Mobile Dive. The network doesn’t need internet access, and another phone’s hotspot works.
-3. Still stuck? Turn off other VPNs and ad blockers, and **Connect On Demand** in them.
+3. Still stuck? Keep only the loopback VPN connected; turn off other VPNs and ad blockers, and **Connect On Demand** in them.
 4. Turn Developer Mode off in Settings → Privacy & Security → Developer Mode. Your iPhone restarts. Turn it on there again, and after the second restart unlock and tap Turn On. If iOS then asks for a new pairing, choose Pair again in Mobile Dive.
 5. Update iOS. If nothing helps, tap Details and send the report.
 
-The app leads with the step that fits your iPhone. Without Wi-Fi it says **Join Wi-Fi and try again**, with your own VPN carrying the connection **Turn off your other VPN**, and if a restart didn’t help **Reset Developer Mode**.
+The app leads with the step that fits your iPhone. Without Wi-Fi it says **Join Wi-Fi and try again**, through the loopback VPN **Check the loopback VPN**, and if a restart didn’t help **Reset Developer Mode**.
 
 Mobile Dive asked iOS for the service’s port, tried the usual one and then greeted every other high port on this iPhone. None answered as the pairing service.
 
@@ -209,7 +208,7 @@ Mobile Dive asked iOS for the service’s port, tried the usual one and then gre
 
 Something else replied at the address Mobile Dive uses to reach this iPhone.
 
-1. Disconnect other VPN, proxy and ad-blocking apps.
+1. Turn off other VPN, proxy and ad-blocking apps, keeping only the loopback VPN.
 2. Tap Try again. If it still happens, restart your iPhone.
 
 More than 48 ports accepted a connection without answering, which means a proxy or VPN is replying for the whole address.
@@ -231,7 +230,7 @@ The old entry stays listed in Developer Mode. You can remove it there.
 
 The device that answered couldn’t prove it’s the iPhone you paired. Mobile Dive stopped before sending anything.
 
-1. Disconnect other VPNs and try again.
+1. Keep only the loopback VPN connected and try again.
 2. If you restored or replaced this iPhone, pair it again.
 
 ### MD-35
@@ -251,7 +250,7 @@ iOS answered, then stopped before confirming the pairing.
 iOS recognized this iPhone but didn’t finish opening its secure control connection. Mobile Dive already tried again.
 
 1. Restart your iPhone, unlock it and try again.
-2. Disconnect other VPNs.
+2. Keep only the loopback VPN connected.
 3. Still stuck? In Mobile Dive’s settings, open Connection and tap Pair again.
 
 Other on-device tools report the same stall on iOS 27.2 and 27.2.1. Mobile Dive opens a new route and tries twice more before showing this.
@@ -312,7 +311,7 @@ Setup downloads 20.5 MB and needs Wi-Fi once. You can use cellular afterward.
 Mobile Dive couldn’t get Apple’s control files from GitHub or its backup, jsDelivr. Finished files are kept.
 
 1. Check that this Wi-Fi has internet access.
-2. If your network blocks both sites, connect your usual VPN and tap Try again. The download runs before the local VPN starts.
+2. If your network blocks both sites, try another network. The loopback profile sends the download direct, so it cannot unblock a site.
 
 Mobile Dive tries GitHub, then two jsDelivr addresses, twice each. It continues a partial download instead of starting over and checks each file against a digest built into the app.
 
@@ -451,7 +450,7 @@ Mobile Dive couldn’t confirm a safe place to start.
 
 **Setup took too long**
 
-Mobile Dive stopped so the local VPN wouldn’t stay on.
+Setup took too long, so BooDive stopped.
 
 1. Tap Try again.
 2. If it repeats, restart your iPhone.
@@ -497,9 +496,7 @@ Skydive can’t hear you without the microphone.
 The screen or microphone stopped reaching OpenAI.
 
 1. Start again, turn on Microphone and choose Share Entire Screen.
-2. Check your internet connection. If you normally use a VPN, open the guide from Details to keep it connected.
-
-To use a VPN during a call, see [Keep your own VPN](#keep-your-own-vpn).
+2. Check your internet connection, and keep the loopback VPN connected.
 
 ### MD-73
 
@@ -508,7 +505,7 @@ To use a VPN during a call, see [Keep your own VPN](#keep-your-own-vpn).
 Mobile Dive couldn’t start or keep a session with OpenAI. The app shows the reason.
 
 1. Check your internet connection and try again.
-2. If you normally use a VPN, Mobile Dive Local replaced it for this call. Open the guide from Details to share one VPN instead.
+2. Keep the loopback VPN connected while BooDive works.
 
 The integration is unofficial, so OpenAI can change it at any time. A declined account is [MD-76](#md-76) from build 21.
 

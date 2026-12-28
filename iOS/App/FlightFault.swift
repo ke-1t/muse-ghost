@@ -64,29 +64,30 @@ extension FlightFault {
         steps: ["Close Mobile Dive from the app switcher and open it again.",
                 "Tap **Pair again**. If it still fails, restart your iPhone."], fix: .pair)
 
-    // MARK: 20–29 Local VPN
-    static let vpnPermission = Self(code: 20, title: "Allow the local VPN",
-        message: "Mobile Dive Local only connects this iPhone to itself. iOS needs your OK to add it.",
-        steps: ["Tap **Try again**, then **Allow**, and enter your passcode.",
-                "On a work or school iPhone, an administrator may block VPNs."])
-    static let vpnStart = Self(code: 21, title: "The local VPN didn’t start",
-        message: "Another VPN or a VPN rule may be holding the connection.",
-        steps: ["Open **Settings › General › VPN & Device Management** and disconnect other VPNs.",
-                "Turn off **Connect On Demand** for any VPN that keeps coming back.",
+    // MARK: 20–29 Loopback VPN (external; BooDive has none of its own)
+    static let vpnPermission = Self(code: 20, title: "Turn on the loopback VPN",
+        message: "BooDive has no VPN of its own. It reaches this iPhone through your loopback VPN, and none is connected.",
+        steps: ["Open **Clash Mi**, choose the **BooDive Loopback** profile and tap **Connect**.",
+                "Allow the VPN configuration if iOS asks, then come back and tap **Try again**."])
+    static let vpnStart = Self(code: 21, title: "The loopback VPN didn’t answer",
+        message: "A VPN is connected, but it didn’t return BooDive’s address to this iPhone.",
+        steps: ["In **Clash Mi**, check the **BooDive Loopback** profile is the one connected.",
+                "Disconnect it, connect it again, then tap **Try again**.",
+                "Another VPN or ad blocker may have taken the connection instead."])
+    /// The same without any network.
+    static let vpnOffline = Self(code: 21, title: "The loopback VPN didn’t answer",
+        message: "This iPhone is offline, and the loopback route didn’t answer.",
+        steps: ["Reconnect the loopback VPN in **Clash Mi**.",
+                "Join a Wi-Fi network. It doesn’t need internet access.",
                 "Tap **Try again**."])
-    /// The same without any network, where another VPN is hardly the reason.
-    static let vpnOffline = Self(code: 21, title: "The local VPN didn’t start",
-        message: "This iPhone is offline, and iOS didn’t open the local connection.",
-        steps: ["Join a Wi-Fi network. It doesn’t need internet access.",
+    static let vpnLost = Self(code: 22, title: "The loopback VPN stopped",
+        message: "The VPN BooDive was using turned off, usually because another VPN reconnected.",
+        steps: ["Reconnect **BooDive Loopback** in **Clash Mi**.",
+                "Turn off **Connect On Demand** in any other VPN that keeps coming back.",
                 "Tap **Try again**."])
-    static let vpnLost = Self(code: 22, title: "The local VPN stopped",
-        message: "Something turned it off, usually another VPN reconnecting.",
-        steps: ["Disconnect your other VPN, or turn off its **Connect On Demand**.",
-                "Tap **Try again**."])
-    static let vpnStop = Self(code: 23, title: "Turn off the local VPN",
-        message: "Mobile Dive couldn’t confirm that its local VPN is off.",
-        steps: ["Open **Settings › General › VPN & Device Management › VPN**.",
-                "Turn off **Mobile Dive Local**.",
+    static let vpnStop = Self(code: 23, title: "Reconnect the loopback VPN",
+        message: "BooDive couldn’t confirm the loopback route is still there.",
+        steps: ["Open **Clash Mi** and reconnect **BooDive Loopback**.",
                 "Come back and try again."])
 
     // MARK: 30–39 Opening controls
@@ -106,20 +107,20 @@ extension FlightFault {
         steps: ["Join a Wi-Fi network. It doesn’t need internet access, and another phone’s hotspot works.",
                 "Tap **Try again**.",
                 "Still stuck? Restart your iPhone, unlock it and try again."])
-    static let notFoundThroughVPN = Self(code: 31, title: "Turn off your other VPN",
-        message: "Mobile Dive went through your VPN and didn’t find iOS’s control service there.",
-        steps: ["Turn it off in its own app, and **Connect On Demand** too.",
-                "Tap **Try again**. Mobile Dive then uses its own local VPN.",
+    static let notFoundThroughVPN = Self(code: 31, title: "Check the loopback VPN",
+        message: "BooDive went through your VPN and didn’t find iOS’s control service there.",
+        steps: ["In **Clash Mi**, disconnect and reconnect **BooDive Loopback**.",
+                "Join Wi-Fi, or turn on **Airplane Mode** for the first connection.",
                 "Still stuck? Restart your iPhone, unlock it and try again."])
     static let notFoundAfterRestart = Self(code: 31, title: "Reset Developer Mode",
         message: "The restart didn’t bring back the iOS service that lets Mobile Dive tap and type.",
         steps: ["Turn it off in **Settings › Privacy & Security › Developer Mode**. Your iPhone restarts.",
                 "Turn it on there again. After the second restart, unlock and tap **Turn On**.",
-                "Turn off other VPNs and ad blockers, then try again.",
+                "Keep the loopback VPN connected, and turn off other VPNs and ad blockers.",
                 "Still stuck? Tap **Details** and send the report."])
     static let occupied = Self(code: 32, title: "Another VPN is answering",
         message: "Something else replied at the address Mobile Dive uses to reach this iPhone.",
-        steps: ["Turn off other VPN, proxy and ad-blocking apps.",
+        steps: ["Turn off other VPN, proxy and ad-blocking apps, keeping only the loopback VPN.",
                 "Tap **Try again**. If it still happens, restart your iPhone."])
     static let pairingRejected = Self(code: 33, title: "Pair this iPhone again",
         message: "iOS no longer knows this pairing. That can follow a passcode change or a reset.",
@@ -127,7 +128,7 @@ extension FlightFault {
                 "Choose **Mobile Dive** in **Settings › Privacy & Security › Developer Mode**."], fix: .pair)
     static let identity = Self(code: 34, title: "That wasn’t this iPhone",
         message: "Something else answered in this iPhone’s place, so Mobile Dive stopped before sending anything.",
-        steps: ["Disconnect other VPNs and try again.",
+        steps: ["Keep only the loopback VPN connected and try again.",
                 "Restored or replaced this iPhone? Pair it again."], fix: .pair)
     static let verification = Self(code: 35, title: "The pairing check stalled",
         message: "iOS answered, then stopped before confirming the pairing.",
@@ -137,7 +138,7 @@ extension FlightFault {
     static let tunnel = Self(code: 36, title: "The control connection stalled",
         message: "iOS knows this iPhone but didn’t open its secure control connection.",
         steps: ["Restart your iPhone, unlock it and try again.",
-                "Disconnect other VPNs.",
+                "Keep only the loopback VPN connected.",
                 "Still stuck? In Mobile Dive’s settings, open **Connection** and tap **Pair again**."])
     static let services = Self(code: 37, title: "iOS controls didn’t respond",
         message: "The secure connection opened, but iOS didn’t list its control services.",
@@ -224,7 +225,7 @@ extension FlightFault {
         message: "Mobile Dive couldn’t confirm a safe place to start.",
         steps: ["Keep your iPhone unlocked and upright, then start again."])
     static let setupTimeout = Self(code: 64, title: "Setup took too long",
-        message: "Mobile Dive stopped, so its local VPN wouldn’t stay on.",
+        message: "Setup took too long, so BooDive stopped.",
         steps: ["Tap **Try again**.",
                 "If it repeats, restart your iPhone."])
 
@@ -243,11 +244,11 @@ extension FlightFault {
     static let noMedia = Self(code: 72, title: "Skydive isn’t getting your screen",
         message: "Your screen or microphone stopped reaching OpenAI.",
         steps: ["Start again, turn on **Microphone** and choose **Share Entire Screen**.",
-                "Check your internet connection. Need your VPN? Open the guide under **Details**."])
+                "Check your internet connection, and keep the loopback VPN connected."])
     static func service(_ message: String, by name: String = "Skydive") -> Self {
         Self(code: 73, title: "Couldn’t reach \(name)", message: message,
              steps: ["Check your internet connection and try again.",
-                     "Need your VPN? A call replaces it. The guide under **Details** shows how to share one."])
+                     "Keep the loopback VPN connected while BooDive works."])
     }
     static func account(_ message: String, at name: String = "ChatGPT") -> Self {
         Self(code: 74, title: "\(name) needs attention", message: message, fix: .signIn)

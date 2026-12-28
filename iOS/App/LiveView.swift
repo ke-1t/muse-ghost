@@ -316,7 +316,7 @@ struct LiveView: View {
         if interrupted { return model.fault?.message ?? "" }
         if !model.status.isEmpty && model.phase != .idle { return model.status }
         switch model.phase {
-        case .idle: return micDenied ? "\(model.brain.name) needs to hear you." : model.checked ? "\(model.brain.name) can control this iPhone. The local VPN is off again." : ""
+        case .idle: return micDenied ? "\(model.brain.name) needs to hear you." : model.checked ? "\(model.brain.name) can control this iPhone." : ""
         case .live: return "Use any app. Come back here to reply or stop."
         case .waking, .connecting, .testing: return "Keep Mobile Dive open."
         case .sharing, .stopping: return ""

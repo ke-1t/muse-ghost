@@ -8,7 +8,6 @@ vendor="$repo/iOS/Vendor"
 bash Tools/prepare-media.sh
 mkdir -p "$src" "$d/engine"
 rsync -a --delete iOS/App/ "$src/App/"
-rsync -a --delete iOS/Route/ "$src/Route/"
 rsync -a --delete iOS/Controls/ "$src/Controls/"
 rsync -a --delete --exclude .build --exclude .swiftpm iOS/Voice/ "$src/Voice/"
 rsync -a --delete --exclude .build --exclude .swiftpm iOS/Mind/ "$src/Mind/"
@@ -21,7 +20,7 @@ if [[ ! -d "$apple" ]]; then
     mv "$apple.part" "$apple"
 fi
 rsync -a --delete --exclude .git --exclude .build --exclude .swiftpm --exclude /python --exclude /models --exclude /skills "$apple/" "$src/CoreAIModels/"
-cp iOS/{project.yml,Flight.entitlements} "$src/"
+cp iOS/project.yml "$src/"
 ln -sfn "$repo/build/SDK/WebRTC.xcframework" "$src/WebRTC.xcframework"
 rsync -a --delete "$vendor/" "$d/engine/"
 cd "$d/engine/RoamRun/RoamRunDevice"

@@ -33,7 +33,7 @@ enum FlightPort {
         Mobile Dive 1.0 (18)\(fault.map{" · \($0.label) \($0.title)"} ?? "")
         iPhone18,1 · iOS 27.2.1 (24B156)
         Network: wifi
-        Route: Mobile Dive Local
+        Route: loopback VPN
         Developer Mode: on
         Pairing service: not advertised
         Cause: greeting no-answer port 49152 4003 ms · searched

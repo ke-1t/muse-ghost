@@ -47,7 +47,6 @@ targets:
     entitlements:
       path: MobileDive.entitlements
       properties:
-        com.apple.developer.networking.networkextension: [packet-tunnel-provider]
         # The model on the phone: the Neural Engine while another app is in front, and room for 4 GB.
         com.apple.developer.background-tasks.continued-processing.inference: true
         com.apple.developer.kernel.increased-memory-limit: true
@@ -76,43 +75,17 @@ targets:
         NSBonjourServices: ["_remotepairing-pairable-host._tcp", "_remotepairing._tcp"]
         BGTaskSchedulerPermittedIdentifiers: ["$(PRODUCT_BUNDLE_IDENTIFIER).pairing.*", "$(PRODUCT_BUNDLE_IDENTIFIER).mind.*"]
     dependencies:
-      - target: MobileDiveRoute
-        embed: true
       - target: DiveControls
         embed: true
       - package: DiveVoice
       - package: DiveMind
       - sdk: SystemConfiguration.framework
       - sdk: Security.framework
-      - sdk: NetworkExtension.framework
       - framework: WebRTC.xcframework
         embed: true
         codeSign: true
       - framework: libroamrun_device.a
         embed: false
-  MobileDiveRoute:
-    type: app-extension
-    platform: iOS
-    sources: [Route]
-    info:
-      path: RouteInfo.plist
-      properties:
-        CFBundleDisplayName: BooDive Local
-        CFBundleVersion: $(CURRENT_PROJECT_VERSION)
-        CFBundleShortVersionString: $(MARKETING_VERSION)
-        NSExtension:
-          NSExtensionPointIdentifier: com.apple.networkextension.packet-tunnel
-          NSExtensionPrincipalClass: $(PRODUCT_MODULE_NAME).PacketTunnelProvider
-    settings:
-      base:
-        TARGETED_DEVICE_FAMILY: "1"
-        PRODUCT_BUNDLE_IDENTIFIER: jp.studiolouis.boodive.route
-        CODE_SIGN_ENTITLEMENTS: Flight.entitlements
-        SWIFT_ACTIVE_COMPILATION_CONDITIONS: "$(inherited) DIVE_FLIGHT"
-        APPLICATION_EXTENSION_API_ONLY: YES
-        SKIP_INSTALL: YES
-    dependencies:
-      - sdk: NetworkExtension.framework
   DiveControls:
     type: app-extension
     platform: iOS

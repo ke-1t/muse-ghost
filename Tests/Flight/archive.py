@@ -8,9 +8,8 @@ root=apps[0]
 assert not list(root.rglob('*.xctest')) and not list(root.rglob('*.dmg'))
 assert not list(root.rglob('*.app')) and not list(root.rglob('*.mobiledevicepairing'))
 assert not [p for p in root.rglob('*') if 'luxtts' in p.name.lower()], 'GPL word list'
-route=root/'PlugIns/MobileDiveRoute.appex'
 widget=root/'PlugIns/DiveControls.appex'
-assert set(root.rglob('*.appex'))=={route,widget}
+assert set(root.rglob('*.appex'))=={widget}
 group=plistlib.loads((root/'Info.plist').read_bytes()).get('DiveControlGroup')
 def verify(b,identifier):
     def run(*args):
@@ -49,13 +48,13 @@ def verify(b,identifier):
         assert (library in libs)==live, library
     ent=plistlib.loads(run('codesign','-d','--entitlements','-','--xml',b))
     vpn='com.apple.developer.networking.networkextension'
+    # BooDive ships no packet tunnel: the loopback route is an external
+    # VPN app's, so no product may carry the network-extension entitlement.
+    assert vpn not in ent
     if b==widget:
-        assert vpn not in ent
         assert i['NSExtension']['NSExtensionPointIdentifier']=='com.apple.widgetkit-extension'
         assert i['DiveControlGroup']==group==ent['application-identifier']
         assert set(ent.get('keychain-access-groups',[]))<={group}
-    else:
-        assert ent.get(vpn)==['packet-tunnel-provider']
     if b==root:
         assert i['NSSupportsLiveActivities']
         assert group==ent['application-identifier']+'.Controls'
@@ -71,11 +70,11 @@ def verify(b,identifier):
         assert ent['com.apple.developer.team-identifier']==profile['Entitlements']['com.apple.developer.team-identifier']
     else:
         assert ent['application-identifier']==allowed
-    role={root:"voice and control" if live else "visible target",route:"local route",widget:"Control Center"}
+    role={root:"voice and control" if live else "visible target",widget:"Control Center"}
     return dict(product=b.name,build=i['CFBundleVersion'],version=i['CFBundleShortVersionString'],
         developerProfile=bool(profile['Entitlements'].get('get-task-allow')),signature="valid",role=role[b])
 bundle='jp.studiolouis.boodive'
-data=[verify(root,bundle),verify(route,bundle+'.route'),verify(widget,bundle+'.Controls')]
+data=[verify(root,bundle),verify(widget,bundle+'.Controls')]
 assert all(p['build']==data[0]['build'] and p['version']==data[0]['version'] for p in data)
 live=int(data[0]['build'])>=3
 print(json.dumps({'products':data,'testBundleCount':0,'XCTest':False,'mic':live,'screenCapture':live,'mediaUpload':live},indent=2))
