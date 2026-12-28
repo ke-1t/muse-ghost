@@ -1,15 +1,16 @@
 import Foundation
 
-/// The route from this phone back to itself, provided by a separate loopback
-/// VPN app (the prepared path is Clash Mi with `Docs/BooDive-Loopback.yaml`).
+/// The route from this phone back to itself, provided by the official
+/// WireGuard app paired with BooDive's local responder (`BooWireGuard`) on
+/// 127.0.0.1:51820.
 ///
 /// BooDive ships no packet-tunnel extension of its own: that entitlement
 /// needs a paid Apple Developer Program membership, and this fork is built
-/// to sign with a free Personal Team. Instead the owner's VPN must return
-/// 10.7.0.1 to this phone. That is proved, never assumed: a random value
-/// sent to our own listener through the address has to come back
-/// (`LoopbackProbe`). BooDive never starts, stops or reconfigures the
-/// owner's VPN; it only checks that the route answers.
+/// to sign with a free Personal Team. Instead WireGuard routes 10.7.0.1/32
+/// to BooDive's local responder, which reflects packets back to 10.7.0.2.
+/// That route is proved, never assumed (`LoopbackProbe`). BooDive never
+/// starts, stops or reconfigures WireGuard itself; it only runs its own
+/// responder while needed and checks that the route answers.
 @MainActor final class RecoveryTunnel {
     /// True once the external route has been proved for this session.
     private(set) var shared = false
@@ -18,12 +19,19 @@ import Foundation
     private(set) var displaced = false
     enum Launch { case app, control }
 
+    private let responder = BooWireGuard.shared
+    private var listening = false
+
     /// Probe early, while the screen picker is being approved, so `start`
     /// rarely has to wait for the answer.
     private var loopback: Task<Bool, Never>?
     func checkExistingRoute() {
         guard loopback == nil, LoopbackProbe.hasVPN() else { return }
-        loopback = Task { await LoopbackProbe.returns() }
+        listening = true
+        loopback = Task { [responder] in
+            do { try await responder.start() } catch { return false }
+            return await LoopbackProbe.returns()
+        }
     }
 
     /// `service` and `launch` no longer select anything: an external
@@ -36,27 +44,65 @@ import Foundation
         shared = false
         displaced = false
         guard LoopbackProbe.hasVPN() else {
-            loopback = nil
+            await stopResponder()
             throw FlightFault.vpnPermission
         }
+        do {
+            try await responder.start()
+            listening = true
+        } catch {
+            await stopResponder()
+            throw FlightFault.vpnStart
+        }
+        let before = responder.handshakeCount
         let returns: Bool
         if let loopback {
-            returns = await loopback.value
+            let early = await loopback.value
             self.loopback = nil
+            returns = early ? true : await probeAfterHandshake(after: before)
         } else {
-            returns = await LoopbackProbe.returns()
+            returns = await probeAfterHandshake(after: before)
         }
-        try Task.checkCancellation()
-        guard returns else { throw FlightFault.vpnStart }
+        do {
+            try Task.checkCancellation()
+        } catch {
+            await stopResponder()
+            throw error
+        }
+        guard returns else {
+            await stopResponder()
+            throw FlightFault.vpnStart
+        }
         shared = true
     }
 
-    /// The owner's VPN is theirs to stop. Ending a session only forgets
-    /// that the route was proved.
-    func requestStop() {}
-    func close() async -> Bool {
+    private func probeAfterHandshake(after before: Int) async -> Bool {
+        if await LoopbackProbe.returns() { return true }
+        guard !Task.isCancelled else { return false }
+        // WireGuard rate-limits handshakes to every 5s; if it was mid-backoff
+        // when our listener opened, wait for the next handshake then probe once more.
+        guard await responder.waitForHandshake(after: before, timeout: 5.5), !Task.isCancelled else {
+            return false
+        }
+        return await LoopbackProbe.returns()
+    }
+
+    private func stopResponder() async {
         loopback?.cancel()
         loopback = nil
+        if listening {
+            listening = false
+            await responder.stop()
+        }
+    }
+
+    /// The owner's VPN is theirs to stop. Ending a session stops our local
+    /// WireGuard responder and forgets that the route was proved.
+    func requestStop() {
+        Task { await stopResponder() }
+    }
+    func close() async -> Bool {
+        await stopResponder()
         shared = false
         return true
     }
@@ -67,7 +113,7 @@ import Foundation
 #if DIVE_FLIGHT
 extension RecoveryTunnel {
     /// The route is up while it was proved and a VPN interface still
-    /// exists. If the owner turns the loopback VPN off mid-session, the
+    /// exists. If the owner turns WireGuard off mid-session, the
     /// interface goes away and this turns false.
     var connected: Bool { shared && LoopbackProbe.hasVPN() }
     /// -4 is the long-standing report value for "the owner's VPN carried

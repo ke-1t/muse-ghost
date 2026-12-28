@@ -136,16 +136,17 @@ private final class PortSearch: @unchecked Sendable {
 }
 
 /// Whether this phone already reaches itself at 10.7.0.1 through a VPN the
-/// owner is running. Clash, sing-box, Surge and similar apps can do this next
-/// to a normal connection, so Mobile Dive doesn't have to replace them.
+/// owner is running (WireGuard with BooDive's local responder, or another
+/// loopback-capable VPN).
 enum LoopbackProbe {
     static let peer = "10.7.0.1"
 
     /// iOS keeps tunnels of its own. Most have no IPv4 address, and the rest use
     /// 192.0.0.0/24, which is reserved for translating IPv4 on cellular.
+    /// BooDive has no tunnel of its own anymore, so 10.7.0.2 is the owner's WireGuard.
     static func hasVPN() -> Bool { tunnels().contains(where: isVPN) }
     static func isVPN(_ address: [UInt8]) -> Bool {
-        address.count == 4 && Array(address.prefix(3)) != [192, 0, 0] && address != [10, 7, 0, 2]
+        address.count == 4 && Array(address.prefix(3)) != [192, 0, 0]
     }
 
     private static func tunnels() -> [[UInt8]] {

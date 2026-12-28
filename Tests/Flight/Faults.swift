@@ -155,8 +155,8 @@ import Foundation
         check(FlightPort.remembered(store:store,boot:1000)==nil,"a damaged value is ignored")
         store.removePersistentDomain(forName:"flight.port.test")
         check(FlightPort.bootTime()>1_000_000_000,"boot time")
-        check(LoopbackProbe.isVPN([100,64,0,2]) && LoopbackProbe.isVPN([10,8,0,2]) && LoopbackProbe.isVPN([192,168,9,2]),"VPN addresses")
-        check(!LoopbackProbe.isVPN([192,0,0,6]) && !LoopbackProbe.isVPN([10,7,0,2]) && !LoopbackProbe.isVPN([]),"system and own tunnels")
+        check(LoopbackProbe.isVPN([100,64,0,2]) && LoopbackProbe.isVPN([10,8,0,2]) && LoopbackProbe.isVPN([10,7,0,2]) && LoopbackProbe.isVPN([192,168,9,2]),"VPN addresses")
+        check(!LoopbackProbe.isVPN([192,0,0,6]) && !LoopbackProbe.isVPN([]),"system tunnels")
     }
 
     /// The app can close while Apple's code loads the AI. It tries twice, and again after a restart.

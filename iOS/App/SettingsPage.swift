@@ -1,5 +1,6 @@
 import AVFAudio
 import SwiftUI
+import UniformTypeIdentifiers
 import UserNotifications
 
 /// What to do once the page has closed. Setup needs the screen to itself.
@@ -108,6 +109,18 @@ private struct Fix: View {
     }
 }
 
+private struct WireGuardConfigExport: Transferable, Sendable {
+    static var transferRepresentation: some TransferRepresentation {
+        FileRepresentation(exportedContentType: UTType(filenameExtension: "conf") ?? .data) { _ in
+            let text = try BooWireGuard.shared.configText()
+            let url = FileManager.default.temporaryDirectory
+                .appendingPathComponent(BooWireGuard.configFileName)
+            try Data(text.utf8).write(to: url, options: .atomic)
+            return SentTransferredFile(url)
+        }
+    }
+}
+
 /// The link between Mobile Dive and this iPhone, and what to try when it fails.
 struct ConnectionPage: View {
     let paired: Bool
@@ -115,15 +128,25 @@ struct ConnectionPage: View {
     @State private var removing = false
     var body: some View {
         ChoicePage(title: "Connection") {
-            FlightSection(footer: paired ? "Checks need your loopback VPN (Clash Mi) connected." : nil) {
+            FlightSection(footer: paired ? "Checks need WireGuard (BooDive-Loopback) connected." : nil) {
                 if paired {
                     step("Check connection", "checkmark.circle", id: "check", .check)
                     step("Test one tap", "hand.tap", id: "test", .test)
                 }
                 step("Setup guide", "list.number", id: "guide", .guide)
             }
-            FlightSection(footer: "BooDive has no VPN of its own. Keep the loopback VPN connected while it works.") {
-                FlightRow(title: "Loopback VPN", note: "Clash Mi, connected before checks", icon: "network") { EmptyView() }
+            FlightSection(footer: "Install the official WireGuard app, import BooDive-Loopback.conf and turn it on. Keys are unique to this iPhone; DNS and other traffic stay untouched.") {
+                FlightRow(title: "WireGuard", note: "Loopback VPN for 10.7.0.1 only", icon: "network") { EmptyView() }
+                ShareLink(
+                    item: WireGuardConfigExport(),
+                    preview: SharePreview(BooWireGuard.configFileName)
+                ) {
+                    FlightRow(title: "Export WireGuard config", note: "BooDive-Loopback.conf", icon: "square.and.arrow.up") {
+                        RowArrow()
+                    }
+                }
+                .buttonStyle(RowButton())
+                .accessibilityIdentifier("flight.wireguard.export")
             }
             if paired {
                 FlightSection(footer: "Pair again if iOS stops accepting this iPhone.") {

@@ -21,14 +21,21 @@ One other project [reports](https://github.com/barismd/BariStore/blob/main/docs/
 
 ## Loopback VPN (required)
 
-BooDive has no VPN of its own. It reaches this iPhone through a separate loopback VPN that returns `10.7.0.1` to the phone itself, and it proves that route with a random value before using it. The prepared path is Clash Mi with the **BooDive Loopback** profile (`Docs/BooDive-Loopback.yaml`, imported with `overwrite=false`); see `Docs/BooDive.md`. The report then says `Route: loopback VPN`.
+BooDive has no VPN of its own. It reaches this iPhone through the official **WireGuard** app (free, open source) talking to BooDive’s own local WireGuard responder on `127.0.0.1:51820`, which reflects `10.7.0.1/32` back to this phone. BooDive proves that route with a random value before using it, and the report then says `Route: loopback VPN`.
 
-iOS runs one VPN at a time, so another VPN connecting pauses the loopback one and BooDive stops instead of guessing.
+1. Install **WireGuard** from the App Store.
+2. In BooDive, open **Settings → Connection** and tap **Export WireGuard config** to import `BooDive-Loopback.conf` into WireGuard.
+3. Turn on **BooDive-Loopback** in WireGuard.
+4. Keep BooDive running: BooDive’s local responder answers WireGuard on `127.0.0.1:51820`, so the tunnel has nothing to talk to while BooDive is closed.
+
+Only `10.7.0.1/32` enters WireGuard. No DNS server is configured, so your iPhone’s DNS and all other traffic stay untouched. Keys are generated per install and stored in this iPhone’s Keychain (never synced or embedded in source); if you reinstall BooDive, export and re-import `BooDive-Loopback.conf`.
+
+iOS runs one VPN at a time, so another VPN connecting pauses WireGuard and BooDive stops instead of guessing.
 
 | App | Setting |
 |---|---|
+| WireGuard (recommended) | Export `BooDive-Loopback.conf` from BooDive’s **Settings → Connection** and turn it on. Routes only `10.7.0.1/32` to BooDive’s local responder; DNS is untouched |
 | sing-box | Not usable from the App Store: current builds reject `tun.loopback_address` (1.14.9 changelog). A self-built sing-box needs a paid developer membership, which defeats the free route |
-| Clash Mi and other mihomo apps | Add `loopback-address: [10.7.0.1]` under `tun:` ([example](https://github.com/StikDebug/StikDebug/blob/main/loopback.yaml)) |
 | Surge 5.23 or later | In Enhanced Mode, add `10.7.0.1/32` to `tun-included-routes` and `10.7.0.1 = reflect` under `[IP Rewrite]` ([documentation](https://manual.nssurge.com/features/ip-rewrite.html)) |
 | Shadowrocket 2.2.91 to 2.2.93 | Settings → Misc (or Other) → Include Route 10.7.0.1/32, then reconnect. [Missing in 2.2.94](#shadowrocket-2294) |
 
@@ -136,12 +143,13 @@ Mobile Dive couldn’t open its pairing service.
 
 **Turn on the loopback VPN**
 
-BooDive has no VPN of its own, and none is connected.
+BooDive has no VPN of its own. It reaches this iPhone through WireGuard, and no VPN is connected.
 
-1. Open Clash Mi, choose the BooDive Loopback profile and tap Connect.
-2. Allow the VPN configuration if iOS asks, then come back and tap Try again.
+1. Open WireGuard and turn on BooDive-Loopback.
+2. Need the config? Export BooDive-Loopback.conf in Settings → Connection and import it into WireGuard.
+3. Allow the VPN configuration if iOS asks, then come back and tap Try again.
 
-The profile routes one private subnet, `10.7.0.0/16`, back to this iPhone. It has no server; ordinary traffic goes direct. While it is connected, DNS answers come from the profile’s resolvers instead of your router or carrier.
+The tunnel routes only `10.7.0.1/32` to BooDive’s local responder on `127.0.0.1:51820`. DNS and ordinary traffic stay untouched, keys are generated per install on this iPhone, and BooDive must be running to answer.
 
 ### MD-21
 
@@ -149,9 +157,11 @@ The profile routes one private subnet, `10.7.0.0/16`, back to this iPhone. It ha
 
 A VPN is connected, but it didn’t return BooDive’s address to this iPhone. If the iPhone is offline, join a Wi-Fi network first. It doesn’t need internet access.
 
-1. In Clash Mi, check the BooDive Loopback profile is the one connected.
-2. Disconnect it, connect it again, then tap Try again.
+1. In WireGuard, check BooDive-Loopback is the tunnel turned on.
+2. Turn it off and on again, then come back to BooDive and tap Try again.
 3. Another VPN or ad blocker may have taken the connection instead.
+
+If you reinstalled BooDive, keys are per install — export a fresh `BooDive-Loopback.conf` from Settings → Connection and re-import it into WireGuard.
 
 ### MD-22
 
@@ -159,7 +169,7 @@ A VPN is connected, but it didn’t return BooDive’s address to this iPhone. I
 
 The VPN BooDive was using turned off, usually because another VPN reconnected.
 
-1. Reconnect BooDive Loopback in Clash Mi.
+1. Turn BooDive-Loopback back on in WireGuard.
 2. Turn off Connect On Demand in any other VPN that keeps coming back.
 3. Tap Try again.
 
@@ -169,7 +179,7 @@ The VPN BooDive was using turned off, usually because another VPN reconnected.
 
 BooDive couldn’t confirm the loopback route is still there.
 
-1. Open Clash Mi and reconnect BooDive Loopback.
+1. Open WireGuard and reconnect BooDive-Loopback.
 2. Come back and try again.
 
 ## Opening controls

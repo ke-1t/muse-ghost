@@ -64,30 +64,31 @@ extension FlightFault {
         steps: ["Close Mobile Dive from the app switcher and open it again.",
                 "Tap **Pair again**. If it still fails, restart your iPhone."], fix: .pair)
 
-    // MARK: 20–29 Loopback VPN (external; BooDive has none of its own)
+    // MARK: 20–29 Loopback VPN (official WireGuard app + BooDive local responder)
     static let vpnPermission = Self(code: 20, title: "Turn on the loopback VPN",
-        message: "BooDive has no VPN of its own. It reaches this iPhone through your loopback VPN, and none is connected.",
-        steps: ["Open **Clash Mi**, choose the **BooDive Loopback** profile and tap **Connect**.",
+        message: "BooDive has no VPN of its own. It reaches this iPhone through WireGuard, and no VPN is connected.",
+        steps: ["Open **WireGuard** and turn on **BooDive-Loopback**.",
+                "Need the config? Export **BooDive-Loopback.conf** in Settings › Connection and import it into **WireGuard**.",
                 "Allow the VPN configuration if iOS asks, then come back and tap **Try again**."])
     static let vpnStart = Self(code: 21, title: "The loopback VPN didn’t answer",
         message: "A VPN is connected, but it didn’t return BooDive’s address to this iPhone.",
-        steps: ["In **Clash Mi**, check the **BooDive Loopback** profile is the one connected.",
-                "Disconnect it, connect it again, then tap **Try again**.",
+        steps: ["In **WireGuard**, check **BooDive-Loopback** is the tunnel turned on.",
+                "Turn it off and on again, then come back to BooDive and tap **Try again**.",
                 "Another VPN or ad blocker may have taken the connection instead."])
     /// The same without any network.
     static let vpnOffline = Self(code: 21, title: "The loopback VPN didn’t answer",
         message: "This iPhone is offline, and the loopback route didn’t answer.",
-        steps: ["Reconnect the loopback VPN in **Clash Mi**.",
+        steps: ["Reconnect **BooDive-Loopback** in **WireGuard**.",
                 "Join a Wi-Fi network. It doesn’t need internet access.",
                 "Tap **Try again**."])
     static let vpnLost = Self(code: 22, title: "The loopback VPN stopped",
         message: "The VPN BooDive was using turned off, usually because another VPN reconnected.",
-        steps: ["Reconnect **BooDive Loopback** in **Clash Mi**.",
+        steps: ["Turn **BooDive-Loopback** back on in **WireGuard**.",
                 "Turn off **Connect On Demand** in any other VPN that keeps coming back.",
                 "Tap **Try again**."])
     static let vpnStop = Self(code: 23, title: "Reconnect the loopback VPN",
         message: "BooDive couldn’t confirm the loopback route is still there.",
-        steps: ["Open **Clash Mi** and reconnect **BooDive Loopback**.",
+        steps: ["Open **WireGuard** and reconnect **BooDive-Loopback**.",
                 "Come back and try again."])
 
     // MARK: 30–39 Opening controls
@@ -109,7 +110,7 @@ extension FlightFault {
                 "Still stuck? Restart your iPhone, unlock it and try again."])
     static let notFoundThroughVPN = Self(code: 31, title: "Check the loopback VPN",
         message: "BooDive went through your VPN and didn’t find iOS’s control service there.",
-        steps: ["In **Clash Mi**, disconnect and reconnect **BooDive Loopback**.",
+        steps: ["In **WireGuard**, turn **BooDive-Loopback** off and on again.",
                 "Join Wi-Fi, or turn on **Airplane Mode** for the first connection.",
                 "Still stuck? Restart your iPhone, unlock it and try again."])
     static let notFoundAfterRestart = Self(code: 31, title: "Reset Developer Mode",
