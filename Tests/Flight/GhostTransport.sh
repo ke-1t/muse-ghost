@@ -6,7 +6,7 @@ cd "$(dirname "$0")/../.."
 work=$(mktemp -d "${TMPDIR:-/tmp}/flight-ghost-transport.XXXXXXXX")
 trap 'rm -r "$work"' EXIT
 swiftc -swift-version 5 -parse-as-library \
-    iOS/App/{LaunchName,OwnerWords,Direct,PhoneSetting,Channel,OwnerAsk,GhostGadget,GhostNoise,GhostPairing,GhostSession}.swift \
+    iOS/App/{LaunchName,OwnerWords,PhoneMove,Direct,PhoneSetting,Channel,OwnerAsk,GhostGadget,GhostNoise,GhostPairing,GhostSession}.swift \
     Tests/Flight/GhostTransport.swift \
     -o "$work/test-ghost-transport"
 "$work/test-ghost-transport"
