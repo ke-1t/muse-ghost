@@ -42,6 +42,9 @@ jobs:
           FLIGHT_FETCH_LOCKED: "1"
         run: bash Tools/prepare.sh
 
+      - name: Download Metal toolchain
+        run: xcodebuild -downloadComponent MetalToolchain
+
       - name: Build unsigned for generic iOS
         run: |
           xcodebuild \
