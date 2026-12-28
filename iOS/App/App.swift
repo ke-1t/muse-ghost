@@ -23,6 +23,7 @@ import SwiftUI
                 }
                 .onReceive(NotificationCenter.default.publisher(for: UIApplication.protectedDataDidBecomeAvailableNotification)) { _ in
                     live.controls.publish()
+                    GhostLink.shared.reloadFromKeychain()
                 }
                 .onReceive(
                     NotificationCenter.default.publisher(
@@ -30,6 +31,7 @@ import SwiftUI
                 ) { _ in
                     check.stop()
                     live.locked()
+                    GhostLink.shared.disconnect()
                 }
         }
     }

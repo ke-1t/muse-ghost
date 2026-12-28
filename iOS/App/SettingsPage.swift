@@ -125,7 +125,20 @@ private struct WireGuardConfigExport: Transferable, Sendable {
 struct ConnectionPage: View {
     let paired: Bool
     let go: (SettingsStep) -> Void
+    @ObservedObject private var muse = GhostLink.shared
     @State private var removing = false
+    @State private var unpairingMuse = false
+
+    private var museBadge: String {
+        if muse.connected { return "Connected" }
+        if muse.connecting { return "Connecting" }
+        return muse.paired ? "Paired" : "Not paired"
+    }
+
+    private var museNote: String {
+        muse.nodeId.isEmpty ? muse.status : "\(muse.nodeId) · \(muse.status)"
+    }
+
     var body: some View {
         ChoicePage(title: "Connection") {
             FlightSection(footer: paired ? "Checks need WireGuard (MuseGhost-Loopback) connected." : nil) {
@@ -134,6 +147,53 @@ struct ConnectionPage: View {
                     step("Test one tap", "hand.tap", id: "test", .test)
                 }
                 step("Setup guide", "list.number", id: "guide", .guide)
+            }
+            FlightSection(
+                title: "Muse",
+                footer: muse.paired
+                    ? "Credentials stay in this iPhone’s device-only Keychain."
+                    : "Pair from a second phone running the Muse app over Bluetooth, or import pairing JSON from a Mac."
+            ) {
+                FlightRow(
+                    title: "Muse link",
+                    note: "\(museNote)",
+                    icon: muse.connected ? "bolt.horizontal.fill" : "bolt.horizontal"
+                ) {
+                    Text(verbatim: museBadge)
+                        .font(.subheadline)
+                        .foregroundStyle(muse.connected ? FlightPalette.good : FlightPalette.detail)
+                }
+                .accessibilityIdentifier("flight.muse.status")
+                if muse.paired {
+                    Button {
+                        if muse.active { muse.disconnect() } else { muse.connect() }
+                    } label: {
+                        FlightRow(
+                            title: muse.active ? "Disconnect Muse" : "Connect to Muse",
+                            icon: muse.active ? "xmark.circle" : "play.circle"
+                        )
+                    }
+                    .buttonStyle(RowButton())
+                    .accessibilityIdentifier("flight.muse.toggle")
+                    Button { unpairingMuse = true } label: {
+                        FlightRow(title: "Unpair Muse", icon: "trash").foregroundStyle(FlightPalette.stop)
+                    }
+                    .buttonStyle(RowButton())
+                    .accessibilityIdentifier("flight.muse.unpair")
+                    .confirmationDialog("Unpair from Muse?", isPresented: $unpairingMuse, titleVisibility: .visible) {
+                        Button("Unpair", role: .destructive) { muse.unpair() }
+                    } message: {
+                        Text("Muse won’t be able to reach this iPhone until you pair again.")
+                    }
+                } else {
+                    NavigationLink { GhostPairingPage(link: muse) } label: {
+                        FlightRow(title: "Pair with Muse", note: "Bluetooth or Mac handoff", icon: "link.badge.plus") {
+                            RowArrow()
+                        }
+                    }
+                    .buttonStyle(RowButton())
+                    .accessibilityIdentifier("flight.muse.pair")
+                }
             }
             FlightSection(footer: "Install the official WireGuard app, import MuseGhost-Loopback.conf and turn it on. Keys are unique to this iPhone; DNS and other traffic stay untouched.") {
                 FlightRow(title: "WireGuard", note: "Loopback VPN for 10.7.0.1 only", icon: "network") { EmptyView() }
@@ -165,6 +225,142 @@ struct ConnectionPage: View {
     private func step(_ title: LocalizedStringKey, _ icon: String, id: String, _ step: SettingsStep) -> some View {
         Button { go(step) } label: { FlightRow(title: title, icon: icon) { RowArrow() } }
             .buttonStyle(RowButton()).accessibilityIdentifier("flight." + id)
+    }
+}
+
+/// Minimal pairing surface for Muse Community Pairing v5 (BLE peripheral or Mac handoff).
+private struct GhostPairingPage: View {
+    @ObservedObject var link: GhostLink
+    @StateObject private var ble = GhostBLEPeripheral()
+    @Environment(\.dismiss) private var dismiss
+    @State private var sdkToken = ""
+    @State private var pairingJSON = ""
+    @State private var importError: String?
+
+    var body: some View {
+        ChoicePage(title: "Pair with Muse") {
+            FlightSection(
+                title: "Bluetooth (second phone)",
+                footer: "On a second phone running the Muse app, enable Settings › Devices › Developer mode › Allow community devices, tap Add Device, choose \(GhostBLEPeripheral.advertisedName), and pick “Use current connection” for Wi-Fi.",
+                inset: 18
+            ) {
+                VStack(alignment: .leading, spacing: 12) {
+                    SecureField("Muse SDK token (mgst_…)", text: $sdkToken)
+                        .textInputAutocapitalization(.never)
+                        .autocorrectionDisabled()
+                        .padding(.horizontal, 14)
+                        .padding(.vertical, 12)
+                        .background(FlightPalette.soft, in: RoundedRectangle(cornerRadius: 14, style: .continuous))
+                        .disabled(ble.isRunning)
+                        .accessibilityIdentifier("flight.muse.token")
+                    if ble.isRunning {
+                        Button("Stop pairing") { ble.stop() }
+                            .buttonStyle(FlightButton(.quiet))
+                            .accessibilityIdentifier("flight.muse.ble.stop")
+                    } else {
+                        Button("Start Bluetooth pairing") {
+                            importError = nil
+                            ble.start(sdkToken: sdkToken)
+                        }
+                        .buttonStyle(FlightButton())
+                        .disabled(sdkToken.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty)
+                        .accessibilityIdentifier("flight.muse.ble.start")
+                    }
+                    bleStatus
+                }
+                .padding(18)
+            }
+            FlightSection(
+                title: "Import from Mac",
+                footer: "If you paired using Muse Pair on a Mac, paste the pairing JSON here. It is saved only in this iPhone’s Keychain.",
+                inset: 18
+            ) {
+                VStack(alignment: .leading, spacing: 12) {
+                    SecureField("Paste pairing JSON", text: $pairingJSON)
+                        .textInputAutocapitalization(.never)
+                        .autocorrectionDisabled()
+                        .padding(.horizontal, 14)
+                        .padding(.vertical, 12)
+                        .background(FlightPalette.soft, in: RoundedRectangle(cornerRadius: 14, style: .continuous))
+                        .accessibilityIdentifier("flight.muse.json")
+                    Button("Save pairing") {
+                        if let error = link.importPairingJSON(pairingJSON) {
+                            importError = error
+                        } else {
+                            importError = nil
+                            pairingJSON = ""
+                            link.connect()
+                            dismiss()
+                        }
+                    }
+                    .buttonStyle(FlightButton(.quiet))
+                    .disabled(pairingJSON.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty)
+                    .accessibilityIdentifier("flight.muse.import")
+                    if let importError {
+                        Text(importError)
+                            .font(.footnote)
+                            .foregroundStyle(FlightPalette.stop)
+                    }
+                }
+                .padding(18)
+            }
+        }
+        .onAppear {
+            ble.onPaired = { record in
+                let error = link.importPairingRecord(record)
+                if error == nil {
+                    sdkToken = ""
+                    link.connect()
+                }
+                return error
+            }
+        }
+        .onChange(of: ble.phase) { _, phase in
+            guard case .paired = phase else { return }
+            Task {
+                try? await Task.sleep(for: .milliseconds(1400))
+                dismiss()
+            }
+        }
+        .onDisappear {
+            ble.stop()
+        }
+    }
+
+    @ViewBuilder private var bleStatus: some View {
+        switch ble.phase {
+        case .idle:
+            EmptyView()
+        case .starting:
+            HStack(spacing: 8) {
+                ProgressView()
+                Text("Starting Bluetooth…").font(.footnote).foregroundStyle(FlightPalette.detail)
+            }
+        case .advertising:
+            VStack(alignment: .leading, spacing: 6) {
+                HStack(spacing: 8) {
+                    ProgressView()
+                    Text("Advertising as \(GhostBLEPeripheral.advertisedName)…")
+                        .font(.footnote).foregroundStyle(FlightPalette.detail)
+                }
+                if ble.showRecoveryHint {
+                    Text("Still waiting. Check that Allow community devices is enabled in the Muse app and Bluetooth is on.")
+                        .font(.footnote).foregroundStyle(FlightPalette.detail)
+                }
+            }
+        case .connected:
+            HStack(spacing: 8) {
+                ProgressView()
+                Text("Connected to Muse app. Choose “Use current connection” when asked for Wi-Fi.")
+                    .font(.footnote).foregroundStyle(FlightPalette.detail)
+            }
+        case .paired(let nodeId):
+            Text("Paired (\(nodeId)).")
+                .font(.footnote).foregroundStyle(FlightPalette.good)
+        case .failed(let message):
+            Text(message)
+                .font(.footnote).foregroundStyle(FlightPalette.stop)
+        }
     }
 }
 

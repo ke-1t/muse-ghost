@@ -1,10 +1,9 @@
 // MuseGhost: Muse Gadget layer (new code for this fork, Apache-2.0).
 // The phone registers as a Muse gadget; Muse invokes phone.* commands.
-// Transport (BLE pairing + Noise XX session to the Muse VM) follows the
-// public Muse Gadget SDK protocol: link.register, then link.invoke /
-// link.result JSON messages, each prefixed with a little-endian u32 length,
-// over POST /api/gadget/control. That transport is not wired yet; this file
-// is the command surface, the safety gate and the dispatcher it will call.
+// Transport (GhostBLEPeripheral + GhostNoise + GhostSession + GhostLink)
+// speaks the public Muse Gadget SDK protocol: link.register, then
+// link.invoke / link.result JSON messages, each prefixed with a
+// little-endian u32 length, over POST /api/gadget/control.
 import Foundation
 
 /// Commands Muse may invoke. Nothing else is registered.
@@ -18,7 +17,7 @@ enum GhostCommand: String, CaseIterable {
     case health = "device.health"
     case guide = "device.guide"
 
-    /// Specs sent in link.register.
+    /// Specs describing every registered command.
     static var specs: [[String: Any]] {
         func num(_ about: String) -> [String: Any] { ["type": "number", "description": about] }
         func str(_ about: String) -> [String: Any] { ["type": "string", "description": about] }
@@ -44,6 +43,16 @@ enum GhostCommand: String, CaseIterable {
             spec(.health, "Whether MuseGhost is paired, sharing and able to tap right now."),
             spec(.guide, "How to operate this phone: rules, coordinates and the safety gate."),
         ]
+    }
+
+    /// `commands_v2` map sent in `link.register`, declaring strictly this command set.
+    static var commandsV2: [String: Any] {
+        var out: [String: Any] = [:]
+        for var entry in specs {
+            guard let name = entry.removeValue(forKey: "name") as? String else { continue }
+            out[name] = entry
+        }
+        return out
     }
 
     static let guideText = """
@@ -77,18 +86,32 @@ struct GhostInvoke {
     let arguments: [String: Any]
 
     init?(json: [String: Any]) {
-        guard json["type"] as? String == "link.invoke",
-              let id = json["id"] as? String,
+        let isInvoke = (json["method"] as? String == "link.invoke")
+            || (json["type"] as? String == "link.invoke")
+        guard isInvoke,
+              let id = json["id"] as? String, !id.isEmpty,
               let name = json["command"] as? String,
               let command = GhostCommand(rawValue: name) else { return nil }
+        let args: [String: Any]
+        if let rawParams = json["params"] {
+            guard let dict = rawParams as? [String: Any] else { return nil }
+            args = dict
+        } else if let rawArgs = json["arguments"] {
+            guard let dict = rawArgs as? [String: Any] else { return nil }
+            args = dict
+        } else {
+            args = [:]
+        }
         self.id = id
         self.command = command
-        self.arguments = json["arguments"] as? [String: Any] ?? [:]
+        self.arguments = args
     }
 
     func fraction(_ key: String) -> Double? {
-        guard let value = (arguments[key] as? NSNumber)?.doubleValue,
-              value.isFinite, (0...1).contains(value) else { return nil }
+        guard let num = arguments[key] as? NSNumber,
+              CFGetTypeID(num) != CFBooleanGetTypeID() else { return nil }
+        let value = num.doubleValue
+        guard value.isFinite, (0...1).contains(value) else { return nil }
         return value
     }
     var purpose: String { (arguments["purpose"] as? String ?? "").trimmingCharacters(in: .whitespaces) }
@@ -105,23 +128,54 @@ struct GhostInvoke {
     var healthy: Bool { get }
 }
 
+/// Safe default when no live screen-sharing session is attached.
+@MainActor final class UnavailableGhostPhone: GhostPhone {
+    var screenText: String { "" }
+    func screenJPEG() async -> Data? { nil }
+    func perform(_ gesture: Gesture) async throws -> Bool { false }
+    func askOwner(_ ask: OwnerAsk) async -> Bool { false }
+    var healthy: Bool { false }
+}
+
 @MainActor final class GhostDispatcher {
     private let phone: any GhostPhone
     init(phone: any GhostPhone) { self.phone = phone }
 
-    /// Returns the link.result body for one invoke.
+    /// Decodes a raw `link.invoke` message from `/api/gadget/control` and
+    /// returns the `link.result` body. Unknown commands and malformed
+    /// arguments are explicitly refused.
+    func handleMessage(_ message: [String: Any]) async -> [String: Any]? {
+        let isInvoke = (message["method"] as? String == "link.invoke")
+            || (message["type"] as? String == "link.invoke")
+        guard isInvoke, let id = message["id"] as? String, !id.isEmpty else { return nil }
+        func refuse(_ error: String) -> [String: Any] {
+            ["method": "link.result", "id": id, "ok": false, "error": error]
+        }
+        guard let name = message["command"] as? String else {
+            return refuse("command must be a string")
+        }
+        guard GhostCommand(rawValue: name) != nil else {
+            return refuse("unknown command")
+        }
+        guard let invoke = GhostInvoke(json: message) else {
+            return refuse("invalid arguments")
+        }
+        return await handle(invoke)
+    }
+
+    /// Returns the `link.result` body for one decoded invoke.
     func handle(_ invoke: GhostInvoke) async -> [String: Any] {
         func ok(_ payload: [String: Any] = [:]) -> [String: Any] {
-            ["type": "link.result", "id": invoke.id, "ok": true, "result": payload]
+            ["method": "link.result", "id": invoke.id, "ok": true, "payload": payload]
         }
         func fail(_ message: String) -> [String: Any] {
-            ["type": "link.result", "id": invoke.id, "ok": false, "error": message]
+            ["method": "link.result", "id": invoke.id, "ok": false, "error": message]
         }
         switch invoke.command {
         case .health:
             return ok(["healthy": phone.healthy])
         case .guide:
-            return ok(["guide": GhostCommand.guideText])
+            return ok(["format": "markdown", "guide": GhostCommand.guideText])
         case .screen:
             guard let jpeg = await phone.screenJPEG() else { return fail("screen unavailable") }
             return ok(["jpeg_base64": jpeg.base64EncodedString(), "text": phone.screenText])

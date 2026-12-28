@@ -28,10 +28,11 @@ protocol to your own account.
 
 ## Status
 
-Early. The gadget command layer, safety gate and WireGuard loopback responder
-are in place and covered by offline tests in CI. The Muse Gadget transport
-(pairing + Noise session) is not wired up yet, so Muse cannot call the phone
-commands today. On-device verification is pending.
+Early. The gadget command layer, safety gate, WireGuard loopback responder,
+and Muse Gadget transport (BLE pairing v5, Noise XX session,
+`/api/gadget/control` framing and `GhostDispatcher` routing) are in place
+and covered by offline tests in CI. Wiring `GhostPhone` to live screen
+capture and input (`FlightLive`) and on-device verification are pending.
 
 ## Build
 

@@ -2,9 +2,9 @@
 prepare:
 	bash Tools/prepare.sh
 # Each part stands alone, so they run side by side.
-parts := Flight/AudioQueue Flight/policy Flight/Session Flight/Screens Flight/receipts Flight/Startup Flight/WireGuard
+parts := Flight/AudioQueue Flight/policy Flight/Session Flight/Screens Flight/receipts Flight/Startup Flight/WireGuard Flight/GhostTransport
 test:
-	@$(MAKE) --no-print-directory -j7 $(parts)
+	@$(MAKE) --no-print-directory -j8 $(parts)
 $(parts):
 	@bash Tests/$@.sh
 ui:

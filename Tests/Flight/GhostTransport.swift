@@ -1,0 +1,642 @@
+// MuseGhost: offline tests for Noise XX transport, /api/gadget/control framing,
+// link.register payload shape, GhostDispatcher/GhostSafetyGate enforcement, and
+// Community Pairing v5 protocol vectors.
+//
+// Pairing v5 and VM selection test vectors are from the Muse Gadget SDK
+// (link_pairing_v5.json, vm-select-v1.json, commit 6a1630e,
+// Copyright (c) Meta Platforms, Inc. and affiliates, Apache-2.0) via
+// notef-neighbor/musedive-iphone (Tests/MuseProtocolTests.swift, Apache-2.0).
+
+import CryptoKit
+import Foundation
+
+/// Independent Noise_XX_25519_AESGCM_SHA256 responder implemented solely with
+/// CryptoKit primitives so tests verify GhostNoiseXXInitiator end-to-end
+/// without sharing handshake code.
+private final class IndependentNoiseXXResponder {
+    private var ck: Data
+    private var h: Data
+    private var key: SymmetricKey?
+    private var nonce: UInt64 = 0
+    private var ePriv: Curve25519.KeyAgreement.PrivateKey?
+    private var sPriv: Curve25519.KeyAgreement.PrivateKey?
+    private var rePub: Data?
+
+    init() {
+        let name = Data("Noise_XX_25519_AESGCM_SHA256".utf8)
+        var padded = Data(repeating: 0, count: 32)
+        padded.replaceSubrange(0..<name.count, with: name)
+        ck = padded
+        h = padded
+        mixHash(Data())
+    }
+
+    var handshakeHash: Data { h }
+
+    private func mixHash(_ data: Data) {
+        var hasher = SHA256()
+        hasher.update(data: h)
+        hasher.update(data: data)
+        h = Data(hasher.finalize())
+    }
+
+    private static func hkdf2(ck: Data, ikm: Data) -> (Data, Data) {
+        let temp = Data(HMAC<SHA256>.authenticationCode(for: ikm, using: SymmetricKey(data: ck)))
+        let out1 = Data(HMAC<SHA256>.authenticationCode(for: Data([0x01]), using: SymmetricKey(data: temp)))
+        var in2 = out1
+        in2.append(0x02)
+        let out2 = Data(HMAC<SHA256>.authenticationCode(for: in2, using: SymmetricKey(data: temp)))
+        return (out1, out2)
+    }
+
+    private func mixKey(_ ikm: Data) {
+        let (nextCK, tempK) = Self.hkdf2(ck: ck, ikm: ikm)
+        ck = nextCK
+        key = SymmetricKey(data: tempK)
+        nonce = 0
+    }
+
+    private static func iv(_ n: UInt64) throws -> AES.GCM.Nonce {
+        var raw = Data([0, 0, 0, 0])
+        var be = n.bigEndian
+        withUnsafeBytes(of: &be) { raw.append(contentsOf: $0) }
+        return try AES.GCM.Nonce(data: raw)
+    }
+
+    private func encryptAndHash(_ pt: Data) throws -> Data {
+        guard let key else {
+            mixHash(pt)
+            return pt
+        }
+        let sealed = try AES.GCM.seal(pt, using: key, nonce: try Self.iv(nonce), authenticating: h)
+        nonce += 1
+        let ct = sealed.ciphertext + sealed.tag
+        mixHash(ct)
+        return ct
+    }
+
+    private func decryptAndHash(_ ct: Data) throws -> Data {
+        guard let key else {
+            mixHash(ct)
+            return ct
+        }
+        let box = try AES.GCM.SealedBox(nonce: try Self.iv(nonce), ciphertext: ct.dropLast(16), tag: ct.suffix(16))
+        nonce += 1
+        let pt = try AES.GCM.open(box, using: key, authenticating: h)
+        mixHash(ct)
+        return pt
+    }
+
+    private static func dh(_ priv: Curve25519.KeyAgreement.PrivateKey, _ pubBytes: Data) throws -> Data {
+        let pub = try Curve25519.KeyAgreement.PublicKey(rawRepresentation: pubBytes)
+        return try priv.sharedSecretFromKeyAgreement(with: pub).withUnsafeBytes { Data($0) }
+    }
+
+    func respondToMessage1(_ msg1: Data, payload: Data) throws -> Data {
+        precondition(msg1.count >= 32)
+        let re = Data(msg1.prefix(32))
+        rePub = re
+        mixHash(re)
+        _ = try decryptAndHash(Data(msg1.dropFirst(32)))
+
+        let e = Curve25519.KeyAgreement.PrivateKey()
+        ePriv = e
+        mixHash(e.publicKey.rawRepresentation)
+        mixKey(try Self.dh(e, re))
+
+        let s = Curve25519.KeyAgreement.PrivateKey()
+        sPriv = s
+        let encS = try encryptAndHash(s.publicKey.rawRepresentation)
+        mixKey(try Self.dh(s, re))
+
+        let encPayload = try encryptAndHash(payload)
+        return e.publicKey.rawRepresentation + encS + encPayload
+    }
+
+    func consumeMessage3(_ msg3: Data) throws {
+        precondition(msg3.count >= 64)
+        let rs = try decryptAndHash(Data(msg3.prefix(48)))
+        guard let ePriv else { preconditionFailure("missing responder e") }
+        mixKey(try Self.dh(ePriv, rs))
+        _ = try decryptAndHash(Data(msg3.dropFirst(48)))
+    }
+
+    func split() throws -> (send: GhostCipherState, recv: GhostCipherState) {
+        let (k1, k2) = Self.hkdf2(ck: ck, ikm: Data())
+        let c1 = GhostCipherState()
+        let c2 = GhostCipherState()
+        try c1.initializeKey(k1)
+        try c2.initializeKey(k2)
+        return (send: c2, recv: c1)
+    }
+}
+
+@MainActor private final class FakeGhostPhone: GhostPhone {
+    var screenText = ""
+    var jpegData: Data? = Data([0xFF, 0xD8, 0xFF, 0xD9])
+    var healthy = true
+    var allowOwner = false
+    var askedTitles = [String]()
+    var performed = [Gesture]()
+
+    func screenJPEG() async -> Data? { jpegData }
+
+    func perform(_ gesture: Gesture) async throws -> Bool {
+        performed.append(gesture)
+        return true
+    }
+
+    func askOwner(_ ask: OwnerAsk) async -> Bool {
+        askedTitles.append(ask.text)
+        return allowOwner
+    }
+}
+
+@main struct GhostTransportChecks {
+    static var count = 0
+
+    static func check(_ ok: Bool, _ name: String) {
+        precondition(ok, name)
+        count += 1
+    }
+
+    static func hexData(_ hex: String) -> Data {
+        var out = Data()
+        var i = hex.startIndex
+        while i < hex.endIndex {
+            let next = hex.index(i, offsetBy: 2)
+            out.append(UInt8(hex[i..<next], radix: 16)!)
+            i = next
+        }
+        return out
+    }
+
+    static func dataHex(_ data: Data) -> String {
+        data.map { String(format: "%02x", $0) }.joined()
+    }
+
+    @MainActor static func main() async throws {
+        try testNoiseXXAndFraming()
+        try testControlFramingEdgeCases()
+        try testRegisterPayloadShape()
+        await testDispatcherAndSafetyGate()
+        try testPairingV5Vectors()
+        try testBLEFramingAndVMSelection()
+        testHostAllowlistAndRecordValidation()
+        print("Passed \(count) Ghost transport checks.")
+    }
+
+    static func testNoiseXXAndFraming() throws {
+        // Full Noise XX handshake against independent CryptoKit responder.
+        let initiator = GhostNoiseXXInitiator()
+        let responder = IndependentNoiseXXResponder()
+        try initiator.initialize()
+
+        let msg1 = try initiator.writeMessage1()
+        check(msg1.count == 32, "Noise msg1 is 32-byte ephemeral pubkey")
+
+        let serverPayload = Data("muse-vm-ready".utf8)
+        let msg2 = try responder.respondToMessage1(msg1, payload: serverPayload)
+        let receivedPayload = try initiator.readMessage2(msg2)
+        check(receivedPayload == serverPayload, "Noise msg2 payload round-trips")
+
+        let msg3 = try initiator.writeMessage3()
+        try responder.consumeMessage3(msg3)
+        check(initiator.handshakeHash == responder.handshakeHash, "Noise handshake hashes match")
+
+        let (iSend, iRecv) = try initiator.split()
+        let (rSend, rRecv) = try responder.split()
+        let client = GhostNoiseTransport(send: iSend, recv: iRecv)
+
+        // Open POST /api/gadget/control stream on .gadget service.
+        let (sid, reqFrames) = try client.startStreamRequest(
+            method: "POST",
+            path: "/api/gadget/control",
+            service: .gadget
+        )
+        check(sid == 1, "first stream id is 1")
+        check(reqFrames.count == 1, "control stream open fits in 1 Noise frame")
+
+        let plainReq = try rRecv.decrypt(ad: Data(), ciphertext: reqFrames[0])
+        let respDecoder = GhostNoiseFrameDecoder()
+        let assembledReq = try respDecoder.decode(plainReq)
+        check(assembledReq != nil, "responder reassembled control request")
+        let svcReq = try GhostServiceRequest.decode(assembledReq!)
+        check(svcReq.service == .gadget, "service type is .gadget")
+        let sf = try GhostServiceFrame.decode(svcReq.payload)
+        check(sf.streamId == 1, "service frame stream id is 1")
+        if case .request(let appReq) = sf.payload {
+            check(appReq.verb == "POST", "stream verb is POST")
+            check(appReq.path == "/api/gadget/control", "stream path is /api/gadget/control")
+            check(appReq.endBody == false, "control stream stays open")
+        } else {
+            preconditionFailure("expected .request payload")
+        }
+
+        // Send a multi-chunk (>65489 B) length-prefixed JSON control message and verify reassembly.
+        let bigText = String(repeating: "G", count: 80_000)
+        let bigResult: [String: Any] = [
+            "method": "link.result",
+            "id": "inv-big",
+            "ok": true,
+            "payload": ["text": bigText],
+        ]
+        let bigFramed = try GhostControlFraming.encode(bigResult)
+        let wireChunks = try client.encryptBodyChunk(streamId: sid, data: bigFramed, service: .gadget)
+        check(wireChunks.count == 2, "80KB control message splits into 2 Noise chunks")
+
+        var reassembledBody: Data?
+        for chunk in wireChunks {
+            let plain = try rRecv.decrypt(ad: Data(), ciphertext: chunk)
+            reassembledBody = try respDecoder.decode(plain)
+        }
+        check(reassembledBody != nil, "multi-chunk Noise body reassembled")
+        let bodySvcReq = try GhostServiceRequest.decode(reassembledBody!)
+        let bodyFrame = try GhostServiceFrame.decode(bodySvcReq.payload)
+        if case .bodyChunk(let bodyChunk) = bodyFrame.payload {
+            let ctrlDec = GhostControlDecoder()
+            let msgs = try ctrlDec.feed(bodyChunk.data)
+            check(msgs.count == 1, "decoded 1 large control message")
+            check((msgs[0]["id"] as? String) == "inv-big", "large control message id preserved")
+            let payload = msgs[0]["payload"] as? [String: Any]
+            check((payload?["text"] as? String) == bigText, "large control message text preserved")
+        } else {
+            preconditionFailure("expected .bodyChunk payload")
+        }
+
+        // Server sends HTTP 200 response carrying a length-prefixed link.invoke back to client.
+        let invokeFramed = try GhostControlFraming.encode([
+            "method": "link.invoke",
+            "id": "inv-42",
+            "command": "phone.screen",
+            "params": [String: Any](),
+        ])
+        let respFrame = GhostServiceFrame(
+            streamId: sid,
+            payload: .response(GhostApplicationResponse(status: 200, body: invokeFramed, endBody: false))
+        )
+        let svcResp = GhostServiceResponse(payload: respFrame.encode()).encode()
+        let respWire = try GhostNoiseFrame.split(svcResp).map { try rSend.encrypt(ad: Data(), plaintext: $0) }
+        var decodedFrame: GhostServiceFrame?
+        for frameBytes in respWire {
+            decodedFrame = try client.decryptFrame(frameBytes)
+        }
+        if case .response(let appResp) = decodedFrame?.payload {
+            check(appResp.status == 200, "response status is 200")
+            let ctrlDec = GhostControlDecoder()
+            let msgs = try ctrlDec.feed(appResp.body)
+            check(msgs.count == 1, "decoded 1 inbound invoke")
+            check((msgs[0]["method"] as? String) == "link.invoke", "inbound method is link.invoke")
+            check((msgs[0]["command"] as? String) == "phone.screen", "inbound command is phone.screen")
+        } else {
+            preconditionFailure("expected .response frame")
+        }
+
+        // Security: low-order X25519 key in message 2 must be rejected.
+        let badInit = GhostNoiseXXInitiator()
+        try badInit.initialize()
+        _ = try badInit.writeMessage1()
+        var threwLowOrder = false
+        do {
+            _ = try badInit.readMessage2(Data(repeating: 0, count: 96))
+        } catch {
+            threwLowOrder = true
+        }
+        check(threwLowOrder, "low-order X25519 public key rejected")
+
+        // Security: tampered transport ciphertext fails and poisons the cipher state.
+        let goodWire = try rSend.encrypt(ad: Data(), plaintext: Data("ok".utf8))
+        var badWire = goodWire
+        badWire[badWire.count - 1] ^= 0xFF
+        var threwTamper = false
+        do {
+            _ = try iRecv.decrypt(ad: Data(), ciphertext: badWire)
+        } catch {
+            threwTamper = true
+        }
+        check(threwTamper, "tampered ciphertext rejected")
+        var threwPoisoned = false
+        do {
+            _ = try iRecv.decrypt(ad: Data(), ciphertext: goodWire)
+        } catch GhostNoiseError.poisoned {
+            threwPoisoned = true
+        } catch {
+            threwPoisoned = false
+        }
+        check(threwPoisoned, "cipher state poisoned after decrypt failure")
+    }
+
+    static func testControlFramingEdgeCases() throws {
+        // Byte-by-byte fragmented delivery and concatenated back-to-back messages.
+        let m1 = try GhostControlFraming.encode(["method": "link.invoke", "id": "1", "command": "device.health"])
+        let m2 = try GhostControlFraming.encode(["method": "link.invoke", "id": "2", "command": "device.guide"])
+        let combined = m1 + m2
+
+        let decoder = GhostControlDecoder()
+        var decoded = [[String: Any]]()
+        for byte in combined {
+            decoded.append(contentsOf: try decoder.feed(Data([byte])))
+        }
+        check(decoded.count == 2, "byte-by-byte framing decoded both messages")
+        check((decoded[0]["id"] as? String) == "1" && (decoded[1]["id"] as? String) == "2", "message ordering preserved")
+
+        // Oversized length prefix (> 4 MiB) is rejected.
+        var huge = Data()
+        var len = UInt32(5 * 1024 * 1024).littleEndian
+        withUnsafeBytes(of: &len) { huge.append(contentsOf: $0) }
+        var threwTooLarge = false
+        do {
+            _ = try GhostControlDecoder().feed(huge)
+        } catch GhostNoiseError.payloadTooLarge {
+            threwTooLarge = true
+        }
+        check(threwTooLarge, "oversized inbound control frame rejected")
+
+        // 256 KiB budget helper strips oversized jpeg_base64 cleanly.
+        let oversizedResult: [String: Any] = [
+            "method": "link.result",
+            "id": "scr-1",
+            "ok": true,
+            "payload": [
+                "jpeg_base64": String(repeating: "A", count: 300_000),
+                "text": "Home",
+            ],
+        ]
+        let budgeted = try GhostLinkProtocol.encodeResultWithinBudget(oversizedResult)
+        check(budgeted.count <= GhostControlFraming.maxControlMessageBytes, "budgeted result fits 256 KiB")
+        let unpacked = try GhostControlDecoder().feed(budgeted)
+        let payload = unpacked.first?["payload"] as? [String: Any]
+        check(payload?["jpeg_base64"] == nil, "oversized jpeg_base64 omitted")
+        check((payload?["image_omitted"] as? String) == "exceeded_256kb_budget", "image_omitted reason recorded")
+        check((payload?["text"] as? String) == "Home", "screen text preserved after omitting image")
+    }
+
+    static func testRegisterPayloadShape() throws {
+        let msg = GhostLinkProtocol.registerMessage(id: "reg-001", nodeId: "gadget-a1b2c3")
+        check((msg["type"] as? String) == "req", "register type is req")
+        check((msg["id"] as? String) == "reg-001", "register id matches")
+        check((msg["method"] as? String) == "link.register", "register method is link.register")
+
+        guard let params = msg["params"] as? [String: Any] else {
+            preconditionFailure("register params missing")
+        }
+        check((params["node_id"] as? String) == "gadget-a1b2c3", "register node_id matches")
+        check((params["display_name"] as? String) == "MuseGhost iPhone", "register display_name")
+        check((params["platform"] as? String) == "linux", "register platform is linux")
+        check((params["device_family"] as? String) == "gadget", "register device_family is gadget")
+        check((params["model_id"] as? String) == "museghost-iphone", "register model_id")
+        check((params["is_wakeup_supported"] as? Bool) == false, "wakeup disabled")
+
+        guard let commands = params["commands_v2"] as? [String: Any] else {
+            preconditionFailure("register commands_v2 missing")
+        }
+        let expectedCommands = Set(GhostCommand.allCases.map(\.rawValue))
+        check(Set(commands.keys) == expectedCommands, "commands_v2 declares exactly GhostCommand set")
+        check(commands.count == 8, "exactly 8 commands registered")
+        for disallowed in ["camera.capture", "phone.key", "phone.back", "phone.run", "shell.exec"] {
+            check(commands[disallowed] == nil, "unregistered command \(disallowed) absent")
+        }
+        for name in expectedCommands {
+            guard let spec = commands[name] as? [String: Any] else {
+                preconditionFailure("command spec missing for \(name)")
+            }
+            check(spec["name"] == nil, "commands_v2 entry omits redundant name key")
+            check((spec["description"] as? String)?.isEmpty == false, "command \(name) has description")
+            check(spec["required"] is [String: Any], "command \(name) has required dict")
+            check(spec["optional"] is [String: Any], "command \(name) has optional dict")
+            check((spec["timeout_ms"] as? Int) == 30_000, "command \(name) timeout_ms is 30000")
+        }
+
+        // Verify wire encoding succeeds and stays well within the control frame limit.
+        let framed = try GhostControlFraming.encode(msg)
+        check(framed.count < GhostControlFraming.maxControlMessageBytes, "register message fits control budget")
+        let roundTripped = try GhostControlDecoder().feed(framed)
+        check(roundTripped.count == 1 && (roundTripped[0]["method"] as? String) == "link.register", "register framing round-trip")
+    }
+
+    @MainActor static func testDispatcherAndSafetyGate() async {
+        let phone = FakeGhostPhone()
+        let dispatcher = GhostDispatcher(phone: phone)
+
+        // Unknown command is explicitly refused.
+        let unknown = await dispatcher.handleMessage([
+            "method": "link.invoke",
+            "id": "u-1",
+            "command": "phone.key",
+            "params": ["key": "enter"],
+        ])
+        check((unknown?["method"] as? String) == "link.result", "unknown reply method")
+        check((unknown?["id"] as? String) == "u-1", "unknown reply id")
+        check((unknown?["ok"] as? Bool) == false, "unknown command refused")
+        check(phone.performed.isEmpty, "unknown command performs nothing")
+
+        // Missing purpose on action command is refused.
+        let noPurpose = await dispatcher.handleMessage([
+            "method": "link.invoke",
+            "id": "t-0",
+            "command": "phone.tap",
+            "params": ["x": 0.5, "y": 0.5],
+        ])
+        check((noPurpose?["ok"] as? Bool) == false, "tap without purpose refused")
+        check(phone.performed.isEmpty, "tap without purpose performs nothing")
+
+        // Boolean masquerading as numeric coordinate is refused.
+        let boolCoord = await dispatcher.handleMessage([
+            "method": "link.invoke",
+            "id": "t-bool",
+            "command": "phone.tap",
+            "params": ["x": true, "y": 0.5, "purpose": "tap icon"] as [String: Any],
+        ])
+        check((boolCoord?["ok"] as? Bool) == false, "boolean coordinate refused")
+        check(phone.performed.isEmpty, "boolean coordinate performs nothing")
+
+        // Risky purpose triggers GhostSafetyGate; denial blocks perform.
+        phone.allowOwner = false
+        let denied = await dispatcher.handleMessage([
+            "method": "link.invoke",
+            "id": "t-risk",
+            "command": "phone.tap",
+            "params": ["x": 0.5, "y": 0.8, "purpose": "送信ボタンを押す"] as [String: Any],
+        ])
+        check((denied?["ok"] as? Bool) == false, "denied risky step refused")
+        check(phone.askedTitles.count == 1, "owner was asked for risky Japanese purpose")
+        check(phone.performed.isEmpty, "denied risky step never performs")
+
+        // Risky visible screen text triggers GhostSafetyGate even with benign purpose.
+        phone.screenText = "Total ¥1,200 確定する"
+        let screenRisk = await dispatcher.handleMessage([
+            "method": "link.invoke",
+            "id": "t-screen-risk",
+            "command": "phone.tap",
+            "params": ["x": 0.5, "y": 0.8, "purpose": "tap blue button"] as [String: Any],
+        ])
+        check((screenRisk?["ok"] as? Bool) == false, "risky screen text refused on denial")
+        check(phone.askedTitles.count == 2, "owner was asked due to risky screen text")
+        check(phone.performed.isEmpty, "risky screen denial never performs")
+
+        // Owner approval allows the risky step.
+        phone.allowOwner = true
+        let approved = await dispatcher.handleMessage([
+            "method": "link.invoke",
+            "id": "t-approved",
+            "command": "phone.tap",
+            "params": ["x": 0.25, "y": 0.75, "purpose": "send message"] as [String: Any],
+        ])
+        check((approved?["ok"] as? Bool) == true, "owner-approved risky step succeeds")
+        check(phone.askedTitles.count == 3, "owner was asked before executing")
+        check(phone.performed == [.tap(0.25, 0.75)], "approved tap delivered exact coordinates")
+
+        // Benign tap on benign screen does not prompt and dispatches cleanly.
+        phone.screenText = "Weather 21C"
+        let benign = await dispatcher.handleMessage([
+            "method": "link.invoke",
+            "id": "t-benign",
+            "command": "phone.tap",
+            "params": ["x": 0.4, "y": 0.6, "purpose": "open forecast"] as [String: Any],
+        ])
+        check((benign?["ok"] as? Bool) == true, "benign tap succeeds")
+        check(phone.askedTitles.count == 3, "benign tap did not prompt owner")
+        check(phone.performed.last == .tap(0.4, 0.6), "benign tap gesture matches")
+
+        // device.health and device.guide return expected payloads.
+        let health = await dispatcher.handleMessage([
+            "method": "link.invoke",
+            "id": "h-1",
+            "command": "device.health",
+            "params": [String: Any](),
+        ])
+        check((health?["ok"] as? Bool) == true, "device.health ok")
+        check(((health?["payload"] as? [String: Any])?["healthy"] as? Bool) == true, "device.health healthy=true")
+
+        let guide = await dispatcher.handleMessage([
+            "method": "link.invoke",
+            "id": "g-1",
+            "command": "device.guide",
+            "params": [String: Any](),
+        ])
+        check((guide?["ok"] as? Bool) == true, "device.guide ok")
+        check(((guide?["payload"] as? [String: Any])?["guide"] as? String)?.contains("MuseGhost") == true, "device.guide text present")
+    }
+
+    static func testPairingV5Vectors() throws {
+        // Official Muse Gadget SDK link_pairing_v5.json `community_app_v5` vector.
+        let devicePriv = try P256.KeyAgreement.PrivateKey(
+            rawRepresentation: hexData("0000000000000000000000000000000000000000000000000000000000000002")
+        )
+        let session = GhostPairingSession(
+            nodeId: "homelink-000001",
+            deviceId: "hatch-link:02:00:00:00:00:01",
+            mac: "02:00:00:00:00:01",
+            firmwareVersion: "1.0.0",
+            sdkToken: "mgst_testtoken"
+        )
+        let mobilePub = "BGsX0fLhLEJH-Lzm5WOkQPJ3A32BLeszoPShOUXYmMKWT-NC4v4af5uO5-tKfA-eFivOM1drMV7Oy7ZAaDe_UfU"
+        let mobileNonce = "AAECAwQFBgcICQoLDA0ODw"
+        let deviceNonce = try GhostBase64URL.decode("EBESExQVFhcYGRobHB0eHw")
+
+        let ready = try session.handleHello([
+            "action": "pairing_client_hello",
+            "version": 5,
+            "pairing_auth": "none",
+            "pairing_policy": "confirm_app",
+            "mobile_pub": mobilePub,
+            "mobile_nonce": mobileNonce,
+        ], devicePrivateKey: devicePriv, deviceNonce: deviceNonce)
+
+        check(
+            (ready["device_pub"] as? String) == "BHzyexiNA09-ilI4AwS1GsPAiWnid_IbNaYLSPxHZpl4B3dVENuO0EApPZrGn3Qw27p9reY86YIpngS3nSJ4c9E",
+            "v5 device_pub vector"
+        )
+        check((ready["transcript_hash"] as? String) == "18Rs196tzddPGuj18pZ8rWObWYpwoDUIwocjnUASj_0", "v5 transcript_hash vector")
+        check((ready["session_id"] as? String) == "z0eNLGw5mczvD4a1F2ubSQ", "v5 session_id vector")
+
+        let keys = GhostPairingSession.deriveSessionKeys(
+            ecdhSecret: hexData("7cf27b188d034f7e8a52380304b51ac3c08969e277f21b35a60b48fc47669978"),
+            mobileNonce: try GhostBase64URL.decode(mobileNonce),
+            deviceNonce: deviceNonce,
+            transcriptHash: try GhostBase64URL.decode("18Rs196tzddPGuj18pZ8rWObWYpwoDUIwocjnUASj_0")
+        )
+        check(dataHex(keys.mobileTx) == "ee25e7f1eb3c05cc8465634e5f634deed858862b1c4c35fa434dc926f7facaeb", "v5 mobile_tx_key")
+        check(dataHex(keys.mobileRx) == "9abb2954b05e2f5f7112e9bfd41fd970602e27ed07453c1cff51f575de5d0b4e", "v5 mobile_rx_key")
+
+        let decrypted = try session.decrypt([
+            "type": "pairing_encrypted",
+            "session_id": "z0eNLGw5mczvD4a1F2ubSQ",
+            "counter": "0",
+            "ciphertext": "uwNX3KEkix5T6nWce3s2SKPPh-5E31x-UIHFSK6MpMUg562B",
+            "tag": "zT4kU6XK-rM7rvt3VEITLg",
+        ])
+        check(decrypted == "{\"action\":\"pairing_client_finished\"}", "v5 client_finished decrypt")
+        let cmd = try JSONSerialization.jsonObject(with: Data(decrypted.utf8)) as! [String: Any]
+        check(session.handleClientFinished(cmd) && session.isConfirmed, "v5 client_finished confirms session")
+
+        guard let confirmed = session.encryptStatus("pairing_confirmed") else {
+            preconditionFailure("failed to encrypt pairing_confirmed")
+        }
+        let ct = try GhostBase64URL.decode(confirmed["ciphertext"])
+        let tag = try GhostBase64URL.decode(confirmed["tag"])
+        let nonce = try AES.GCM.Nonce(data: GhostPairingSession.recordNonce(direction: 1, counter: 0))
+        let aad = GhostPairingSession.recordAAD(sessionIdB64: "z0eNLGw5mczvD4a1F2ubSQ", direction: 1, counter: 0)
+        let plain = try AES.GCM.open(try AES.GCM.SealedBox(nonce: nonce, ciphertext: ct, tag: tag),
+                                     using: SymmetricKey(data: keys.mobileRx), authenticating: aad)
+        let obj = try JSONSerialization.jsonObject(with: plain) as! [String: Any]
+        check((obj["status"] as? String) == "pairing_confirmed", "encrypted pairing_confirmed status")
+        check((obj["sdk_token"] as? String) == "mgst_testtoken", "encrypted pairing_confirmed includes sdk_token")
+    }
+
+    static func testBLEFramingAndVMSelection() throws {
+        // BLE advertised name fits 8-byte budget beside 128-bit setup service UUID.
+        check(GhostMuseConstants.advertisedName.utf8.count <= GhostMuseConstants.maxNameBytesWith128BitUUID,
+              "MG-ios fits BLE name budget")
+
+        // BLE chunking round-trip at minimum MTU 23.
+        let payload = Data((0..<400).map { UInt8($0 & 0xFF) })
+        let chunks = try GhostBLEFraming.encodeChunks(payload, mtu: 23)
+        check(chunks.count > 10, "400B payload splits into >10 BLE chunks at MTU 23")
+        let assembler = GhostBLEChunkAssembler()
+        var reassembled: Data?
+        for pkt in chunks { reassembled = assembler.feed(pkt) }
+        check(reassembled == payload, "BLE chunk reassembly matches")
+
+        // VM selection vectors.
+        let vms = [
+            GhostVM(vmId: "default", vmName: "Primary", vmURL: "wss://default.example/", vmAuthToken: "t1", isDefault: true),
+            GhostVM(vmId: "", vmName: "Second", vmURL: "wss://vm-two.example/", vmAuthToken: "t2", isDefault: false),
+        ]
+        let sel1 = GhostVMSelector.select(from: vms, preferred: "vm-two")
+        check(sel1?.vm.vmName == "Second" && sel1?.sessionId == "vm-two", "vm-select matches URL host label")
+        let sel2 = GhostVMSelector.select(from: vms, preferred: "Second")
+        check(sel2?.vm.vmName == "Primary" && sel2?.sessionId == "default", "vm name does not match session id")
+        let sel3 = GhostVMSelector.select(from: vms, preferred: "missing")
+        check(sel3?.vm.vmName == "Primary" && sel3?.sessionId == "default", "missing preferred falls back to default")
+
+        // REST response parsers.
+        let vmJSON = Data(#"{"vm_list":[{"vm_id":"vm-a","vm_name":"Main","vm_ws_url":"wss://vm-a.example/","vm_auth_token":"tok","default":true}]}"#.utf8)
+        let parsedVMs = GhostLinkProtocol.parseVMs(from: vmJSON)
+        check(parsedVMs.count == 1 && parsedVMs[0].vmId == "vm-a" && parsedVMs[0].isDefault, "parseVMs extracts VM list")
+
+        let refreshJSON = Data(#"{"payload":{"access_token":"new-acc","refresh_token":"new-ref"}}"#.utf8)
+        let refreshed = GhostLinkProtocol.parseRefreshedTokens(from: refreshJSON)
+        check(refreshed?.accessToken == "new-acc" && refreshed?.refreshToken == "new-ref", "parseRefreshedTokens unwraps payload")
+    }
+
+    static func testHostAllowlistAndRecordValidation() {
+        check(GhostServerHosts.apiAllowed("https://api.muse.ai"), "default API host allowed")
+        check(GhostServerHosts.apiAllowed("https://hatch-api.meta.ai"), "meta API host allowed")
+        check(!GhostServerHosts.apiAllowed("https://evil.example.com"), "untrusted API host rejected")
+        check(GhostServerHosts.noiseAllowed("hatch.metaaivm.com"), "default noise host allowed")
+        check(!GhostServerHosts.noiseAllowed("evil.example.com"), "untrusted noise host rejected")
+        check(GhostServerHosts.noiseHost("evil.example.com") == GhostMuseConstants.defaultNoiseHost,
+              "disallowed saved noise host falls back to default")
+
+        let goodJSON = #"{"node_id":"gadget-010203","access_token":"acc-1","refresh_token":"ref-1","noise_host":"hatch.metaaivm.com"}"#
+        let decoded = GhostPairingRecord.decodeValidatedJSON(goodJSON)
+        check(decoded?.node_id == "gadget-010203", "valid pairing JSON accepted")
+
+        let badHostJSON = #"{"node_id":"gadget-010203","access_token":"acc-1","refresh_token":"ref-1","noise_host":"attacker.invalid"}"#
+        check(GhostPairingRecord.decodeValidatedJSON(badHostJSON) == nil, "disallowed noise_host JSON rejected")
+
+        let missingFieldJSON = #"{"node_id":"gadget-010203","access_token":"acc-1","refresh_token":""}"#
+        check(GhostPairingRecord.decodeValidatedJSON(missingFieldJSON) == nil, "empty refresh_token JSON rejected")
+    }
+}

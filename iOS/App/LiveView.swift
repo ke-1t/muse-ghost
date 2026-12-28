@@ -78,6 +78,7 @@ struct LiveView: View {
                 if waiting, let action = CallRequest.shared.take() { Task { await pressed(action) } }
             }
             .onChange(of: PhoneMind.shared.state) { model.mindChanged() }
+            .onReceive(GhostLink.shared.$paired) { _ in model.mindChanged() }
             .onChange(of: model.supportStep) { _, step in
                 if step == .offer { completedSetup = false }
             }

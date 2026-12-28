@@ -68,6 +68,7 @@ targets:
         UISupportedInterfaceOrientations: [UIInterfaceOrientationPortrait]
         UIApplicationSceneManifest:
           UIApplicationSupportsMultipleScenes: false
+        NSBluetoothAlwaysUsageDescription: Pair this iPhone as a Muse gadget over Bluetooth.
         NSLocalNetworkUsageDescription: Pair this iPhone so your Muse can see the screen and tap for you.
         NSCameraUsageDescription: "The WebRTC library supports camera video. MuseGhost shares only your screen and microphone during a session and does not request camera access."
         NSMicrophoneUsageDescription: Your screen goes to your own Muse while MuseGhost is waiting for instructions.
@@ -79,6 +80,7 @@ targets:
         embed: true
       - package: DiveVoice
       - package: DiveMind
+      - sdk: CoreBluetooth.framework
       - sdk: SystemConfiguration.framework
       - sdk: Security.framework
       - framework: WebRTC.xcframework

@@ -191,7 +191,7 @@ import AVFAudio
         guard phase == .idle,!signingIn else {return}
         let before=brain
         if let next {use(next)}
-        guard !signedIn,brain != .phone else {return}
+        guard !signedIn,brain != .phone,brain != .ghost else {return}
         signingIn=true;dismissError()
         auth=Task{
             defer {signingIn=false;signedIn=connected;auth=nil}
@@ -214,6 +214,10 @@ import AVFAudio
     }
     func signOut(){
         guard !signingIn,phase == .idle,brain != .phone else {return}
+        if brain == .ghost {
+            GhostLink.shared.unpair();signedIn=false;lastAnswer=nil;dismissError()
+            return
+        }
         do {if brain.routed {try RouterVault.clear()} else {try account.logout()};signedIn=false;lastAnswer=nil;dismissError()}
         catch {explain(.account("Unlock your phone and try again."))}
     }

@@ -18,6 +18,7 @@ def verify(b,identifier):
     i=plistlib.loads((b/'Info.plist').read_bytes())
     assert i['CFBundleIdentifier']==identifier
     assert ('NSCameraUsageDescription' in i)==(b==root)
+    assert ('NSBluetoothAlwaysUsageDescription' in i)==(b==root)
     if int(i['CFBundleVersion'])>=6:
         assert i['UIDeviceFamily']==[1]
         assert not any(path.name in ('BuildManifest.plist', 'Image.dmg', 'DeveloperImage')
