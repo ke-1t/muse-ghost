@@ -397,7 +397,7 @@
 "iOS couldn’t attach the shared microphone." = "iOS で共有マイクを接続できませんでした。";
 "iOS couldn’t attach the shared display." = "iOS で共有画面を接続できませんでした。";
 "iOS couldn’t start the sharing stream." = "iOS で共有ストリームを開始できませんでした。";
-"%@ (%ld) Try again." = "%@ (%d) もう一度お試しください。";
+"%@ (%ld) Try again." = "%@ (%ld) もう一度お試しください。";
 
 /* エラー詳細シート */
 "Read the guide" = "ガイドを読む";
