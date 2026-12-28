@@ -17,7 +17,7 @@ enum CaptureStep: String {
         case .screen: text = GhostL10n.tr("iOS couldn’t attach the shared display.")
         case .stream: text = GhostL10n.tr("iOS couldn’t start the sharing stream.")
         }
-        return GhostL10n.format("%@ (%ld) Try again.", text, code)
+        return "\(text) (\(code)) " + GhostL10n.tr("Try again.")
     }
 }
 
