@@ -1,4 +1,4 @@
-// BooDive: gadget link state and the inert call that replaces upstream
+// MuseGhost: gadget link state and the inert call that replaces upstream
 // brains. New code for this fork, Apache-2.0.
 //
 // TODO(transport): BLE pairing (protocol v5) and the Noise XX session to
@@ -8,8 +8,8 @@
 // `paired` stays false and nothing can invoke phone.* commands.
 import Foundation
 
-@MainActor final class BooLink: ObservableObject {
-    static let shared = BooLink()
+@MainActor final class GhostLink: ObservableObject {
+    static let shared = GhostLink()
     /// True once pairing material exists in the Keychain. Never set from
     /// the network; only the pairing flow may flip it.
     @Published private(set) var paired = false
@@ -19,9 +19,9 @@ import Foundation
 }
 
 /// A PhoneCall that never connects. FlightLive still owns pairing, screen
-/// sharing and the input gate; Boo's steps arrive over the gadget link and
-/// are dispatched by BooDispatcher, not by a call.
-@MainActor final class BooCall: PhoneCall {
+/// sharing and the input gate; Muse's steps arrive over the gadget link and
+/// are dispatched by GhostDispatcher, not by a call.
+@MainActor final class GhostCall: PhoneCall {
     let voice: any VoiceInput = SoloAudio()
     var alive: Bool { false }
     var mayRejoin: Bool { false }

@@ -113,7 +113,7 @@ struct FlightView: View {
                     }
                     .frame(maxWidth: 480)
                     if fault == nil, !model.busy, !model.pairing {
-                        Text(model.paired ? "Needs WireGuard (BooDive-Loopback) connected." : "The pairing stays on this iPhone.")
+                        Text(model.paired ? "Needs WireGuard (MuseGhost-Loopback) connected." : "The pairing stays on this iPhone.")
                             .font(.footnote).foregroundStyle(FlightPalette.detail).fixedSize(horizontal: false, vertical: true)
                     }
                 }

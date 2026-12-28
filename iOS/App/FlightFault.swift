@@ -64,31 +64,31 @@ extension FlightFault {
         steps: ["Close Mobile Dive from the app switcher and open it again.",
                 "Tap **Pair again**. If it still fails, restart your iPhone."], fix: .pair)
 
-    // MARK: 20–29 Loopback VPN (official WireGuard app + BooDive local responder)
+    // MARK: 20–29 Loopback VPN (official WireGuard app + MuseGhost local responder)
     static let vpnPermission = Self(code: 20, title: "Turn on the loopback VPN",
-        message: "BooDive has no VPN of its own. It reaches this iPhone through WireGuard, and no VPN is connected.",
-        steps: ["Open **WireGuard** and turn on **BooDive-Loopback**.",
-                "Need the config? Export **BooDive-Loopback.conf** in Settings › Connection and import it into **WireGuard**.",
+        message: "MuseGhost has no VPN of its own. It reaches this iPhone through WireGuard, and no VPN is connected.",
+        steps: ["Open **WireGuard** and turn on **MuseGhost-Loopback**.",
+                "Need the config? Export **MuseGhost-Loopback.conf** in Settings › Connection and import it into **WireGuard**.",
                 "Allow the VPN configuration if iOS asks, then come back and tap **Try again**."])
     static let vpnStart = Self(code: 21, title: "The loopback VPN didn’t answer",
-        message: "A VPN is connected, but it didn’t return BooDive’s address to this iPhone.",
-        steps: ["In **WireGuard**, check **BooDive-Loopback** is the tunnel turned on.",
-                "Turn it off and on again, then come back to BooDive and tap **Try again**.",
+        message: "A VPN is connected, but it didn’t return MuseGhost’s address to this iPhone.",
+        steps: ["In **WireGuard**, check **MuseGhost-Loopback** is the tunnel turned on.",
+                "Turn it off and on again, then come back to MuseGhost and tap **Try again**.",
                 "Another VPN or ad blocker may have taken the connection instead."])
     /// The same without any network.
     static let vpnOffline = Self(code: 21, title: "The loopback VPN didn’t answer",
         message: "This iPhone is offline, and the loopback route didn’t answer.",
-        steps: ["Reconnect **BooDive-Loopback** in **WireGuard**.",
+        steps: ["Reconnect **MuseGhost-Loopback** in **WireGuard**.",
                 "Join a Wi-Fi network. It doesn’t need internet access.",
                 "Tap **Try again**."])
     static let vpnLost = Self(code: 22, title: "The loopback VPN stopped",
-        message: "The VPN BooDive was using turned off, usually because another VPN reconnected.",
-        steps: ["Turn **BooDive-Loopback** back on in **WireGuard**.",
+        message: "The VPN MuseGhost was using turned off, usually because another VPN reconnected.",
+        steps: ["Turn **MuseGhost-Loopback** back on in **WireGuard**.",
                 "Turn off **Connect On Demand** in any other VPN that keeps coming back.",
                 "Tap **Try again**."])
     static let vpnStop = Self(code: 23, title: "Reconnect the loopback VPN",
-        message: "BooDive couldn’t confirm the loopback route is still there.",
-        steps: ["Open **WireGuard** and reconnect **BooDive-Loopback**.",
+        message: "MuseGhost couldn’t confirm the loopback route is still there.",
+        steps: ["Open **WireGuard** and reconnect **MuseGhost-Loopback**.",
                 "Come back and try again."])
 
     // MARK: 30–39 Opening controls
@@ -109,8 +109,8 @@ extension FlightFault {
                 "Tap **Try again**.",
                 "Still stuck? Restart your iPhone, unlock it and try again."])
     static let notFoundThroughVPN = Self(code: 31, title: "Check the loopback VPN",
-        message: "BooDive went through your VPN and didn’t find iOS’s control service there.",
-        steps: ["In **WireGuard**, turn **BooDive-Loopback** off and on again.",
+        message: "MuseGhost went through your VPN and didn’t find iOS’s control service there.",
+        steps: ["In **WireGuard**, turn **MuseGhost-Loopback** off and on again.",
                 "Join Wi-Fi, or turn on **Airplane Mode** for the first connection.",
                 "Still stuck? Restart your iPhone, unlock it and try again."])
     static let notFoundAfterRestart = Self(code: 31, title: "Reset Developer Mode",
@@ -226,7 +226,7 @@ extension FlightFault {
         message: "Mobile Dive couldn’t confirm a safe place to start.",
         steps: ["Keep your iPhone unlocked and upright, then start again."])
     static let setupTimeout = Self(code: 64, title: "Setup took too long",
-        message: "Setup took too long, so BooDive stopped.",
+        message: "Setup took too long, so MuseGhost stopped.",
         steps: ["Tap **Try again**.",
                 "If it repeats, restart your iPhone."])
 
@@ -249,7 +249,7 @@ extension FlightFault {
     static func service(_ message: String, by name: String = "Skydive") -> Self {
         Self(code: 73, title: "Couldn’t reach \(name)", message: message,
              steps: ["Check your internet connection and try again.",
-                     "Keep the loopback VPN connected while BooDive works."])
+                     "Keep the loopback VPN connected while MuseGhost works."])
     }
     static func account(_ message: String, at name: String = "ChatGPT") -> Self {
         Self(code: 74, title: "\(name) needs attention", message: message, fix: .signIn)

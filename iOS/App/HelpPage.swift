@@ -28,8 +28,8 @@ struct Topic: Identifiable {
     static let setup = [
         Topic(question: "Where is Developer Mode?", title: "Approve Mobile Dive", id: "approve", words: "In Mobile Dive, tap Pair this iPhone. Then:", steps: Pairing.steps),
         Topic(question: "Which VPN do I need?", title: "Loopback VPN", id: "vpn",
-            words: "BooDive has no VPN of its own. Install the official WireGuard app, export BooDive-Loopback.conf from Settings › Connection and turn it on. It only routes BooDive’s own address back to this iPhone; DNS and all other traffic stay untouched.",
-            note: "Keys are generated per install and stay on this iPhone. BooDive must be running to answer WireGuard, and iOS runs one VPN at a time."),
+            words: "MuseGhost has no VPN of its own. Install the official WireGuard app, export MuseGhost-Loopback.conf from Settings › Connection and turn it on. It only routes MuseGhost’s own address back to this iPhone; DNS and all other traffic stay untouched.",
+            note: "Keys are generated per install and stay on this iPhone. MuseGhost must be running to answer WireGuard, and iOS runs one VPN at a time."),
         Topic(question: "Does it work on cellular?", title: "Starting on cellular", id: "cellular",
             words: "Yes, once a call has started. iOS only opens its controls on Wi-Fi or offline, so when Mobile Dive asks:",
             steps: ["Turn on **Airplane Mode**.", "Wait for Mobile Dive to connect.", "Turn it **off** again."]),

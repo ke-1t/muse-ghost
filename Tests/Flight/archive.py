@@ -48,7 +48,7 @@ def verify(b,identifier):
         assert (library in libs)==live, library
     ent=plistlib.loads(run('codesign','-d','--entitlements','-','--xml',b))
     vpn='com.apple.developer.networking.networkextension'
-    # BooDive ships no packet tunnel: the loopback route is an external
+    # MuseGhost ships no packet tunnel: the loopback route is an external
     # VPN app's, so no product may carry the network-extension entitlement.
     assert vpn not in ent
     if b==widget:
@@ -73,7 +73,7 @@ def verify(b,identifier):
     role={root:"voice and control" if live else "visible target",widget:"Control Center"}
     return dict(product=b.name,build=i['CFBundleVersion'],version=i['CFBundleShortVersionString'],
         developerProfile=bool(profile['Entitlements'].get('get-task-allow')),signature="valid",role=role[b])
-bundle='jp.studiolouis.boodive'
+bundle='jp.studiolouis.museghost'
 data=[verify(root,bundle),verify(widget,bundle+'.Controls')]
 assert all(p['build']==data[0]['build'] and p['version']==data[0]['version'] for p in data)
 live=int(data[0]['build'])>=3

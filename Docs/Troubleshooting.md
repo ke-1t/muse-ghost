@@ -21,25 +21,25 @@ One other project [reports](https://github.com/barismd/BariStore/blob/main/docs/
 
 ## Loopback VPN (required)
 
-BooDive has no VPN of its own. It reaches this iPhone through the official **WireGuard** app (free, open source) talking to BooDive’s own local WireGuard responder on `127.0.0.1:51820`, which reflects `10.7.0.1/32` back to this phone. BooDive proves that route with a random value before using it, and the report then says `Route: loopback VPN`.
+MuseGhost has no VPN of its own. It reaches this iPhone through the official **WireGuard** app (free, open source) talking to MuseGhost’s own local WireGuard responder on `127.0.0.1:51820`, which reflects `10.7.0.1/32` back to this phone. MuseGhost proves that route with a random value before using it, and the report then says `Route: loopback VPN`.
 
 1. Install **WireGuard** from the App Store.
-2. In BooDive, open **Settings → Connection** and tap **Export WireGuard config** to import `BooDive-Loopback.conf` into WireGuard.
-3. Turn on **BooDive-Loopback** in WireGuard.
-4. Keep BooDive running: BooDive’s local responder answers WireGuard on `127.0.0.1:51820`, so the tunnel has nothing to talk to while BooDive is closed.
+2. In MuseGhost, open **Settings → Connection** and tap **Export WireGuard config** to import `MuseGhost-Loopback.conf` into WireGuard.
+3. Turn on **MuseGhost-Loopback** in WireGuard.
+4. Keep MuseGhost running: MuseGhost’s local responder answers WireGuard on `127.0.0.1:51820`, so the tunnel has nothing to talk to while MuseGhost is closed.
 
-Only `10.7.0.1/32` enters WireGuard. No DNS server is configured, so your iPhone’s DNS and all other traffic stay untouched. Keys are generated per install and stored in this iPhone’s Keychain (never synced or embedded in source); if you reinstall BooDive, export and re-import `BooDive-Loopback.conf`.
+Only `10.7.0.1/32` enters WireGuard. No DNS server is configured, so your iPhone’s DNS and all other traffic stay untouched. Keys are generated per install and stored in this iPhone’s Keychain (never synced or embedded in source); if you reinstall MuseGhost, export and re-import `MuseGhost-Loopback.conf`.
 
-iOS runs one VPN at a time, so another VPN connecting pauses WireGuard and BooDive stops instead of guessing.
+iOS runs one VPN at a time, so another VPN connecting pauses WireGuard and MuseGhost stops instead of guessing.
 
 | App | Setting |
 |---|---|
-| WireGuard (recommended) | Export `BooDive-Loopback.conf` from BooDive’s **Settings → Connection** and turn it on. Routes only `10.7.0.1/32` to BooDive’s local responder; DNS is untouched |
+| WireGuard (recommended) | Export `MuseGhost-Loopback.conf` from MuseGhost’s **Settings → Connection** and turn it on. Routes only `10.7.0.1/32` to MuseGhost’s local responder; DNS is untouched |
 | sing-box | Not usable from the App Store: current builds reject `tun.loopback_address` (1.14.9 changelog). A self-built sing-box needs a paid developer membership, which defeats the free route |
 | Surge 5.23 or later | In Enhanced Mode, add `10.7.0.1/32` to `tun-included-routes` and `10.7.0.1 = reflect` under `[IP Rewrite]` ([documentation](https://manual.nssurge.com/features/ip-rewrite.html)) |
 | Shadowrocket 2.2.91 to 2.2.93 | Settings → Misc (or Other) → Include Route 10.7.0.1/32, then reconnect. [Missing in 2.2.94](#shadowrocket-2294) |
 
-These settings come from each app’s documentation or from other on-device tools. We haven’t tested every app. Other VPNs, including Tailscale and most commercial ones, don’t offer this; while one of them is connected, BooDive cannot work.
+These settings come from each app’s documentation or from other on-device tools. We haven’t tested every app. Other VPNs, including Tailscale and most commercial ones, don’t offer this; while one of them is connected, MuseGhost cannot work.
 
 ### Shadowrocket 2.2.94
 
@@ -143,33 +143,33 @@ Mobile Dive couldn’t open its pairing service.
 
 **Turn on the loopback VPN**
 
-BooDive has no VPN of its own. It reaches this iPhone through WireGuard, and no VPN is connected.
+MuseGhost has no VPN of its own. It reaches this iPhone through WireGuard, and no VPN is connected.
 
-1. Open WireGuard and turn on BooDive-Loopback.
-2. Need the config? Export BooDive-Loopback.conf in Settings → Connection and import it into WireGuard.
+1. Open WireGuard and turn on MuseGhost-Loopback.
+2. Need the config? Export MuseGhost-Loopback.conf in Settings → Connection and import it into WireGuard.
 3. Allow the VPN configuration if iOS asks, then come back and tap Try again.
 
-The tunnel routes only `10.7.0.1/32` to BooDive’s local responder on `127.0.0.1:51820`. DNS and ordinary traffic stay untouched, keys are generated per install on this iPhone, and BooDive must be running to answer.
+The tunnel routes only `10.7.0.1/32` to MuseGhost’s local responder on `127.0.0.1:51820`. DNS and ordinary traffic stay untouched, keys are generated per install on this iPhone, and MuseGhost must be running to answer.
 
 ### MD-21
 
 **The loopback VPN didn’t answer**
 
-A VPN is connected, but it didn’t return BooDive’s address to this iPhone. If the iPhone is offline, join a Wi-Fi network first. It doesn’t need internet access.
+A VPN is connected, but it didn’t return MuseGhost’s address to this iPhone. If the iPhone is offline, join a Wi-Fi network first. It doesn’t need internet access.
 
-1. In WireGuard, check BooDive-Loopback is the tunnel turned on.
-2. Turn it off and on again, then come back to BooDive and tap Try again.
+1. In WireGuard, check MuseGhost-Loopback is the tunnel turned on.
+2. Turn it off and on again, then come back to MuseGhost and tap Try again.
 3. Another VPN or ad blocker may have taken the connection instead.
 
-If you reinstalled BooDive, keys are per install — export a fresh `BooDive-Loopback.conf` from Settings → Connection and re-import it into WireGuard.
+If you reinstalled MuseGhost, keys are per install — export a fresh `MuseGhost-Loopback.conf` from Settings → Connection and re-import it into WireGuard.
 
 ### MD-22
 
 **The loopback VPN stopped**
 
-The VPN BooDive was using turned off, usually because another VPN reconnected.
+The VPN MuseGhost was using turned off, usually because another VPN reconnected.
 
-1. Turn BooDive-Loopback back on in WireGuard.
+1. Turn MuseGhost-Loopback back on in WireGuard.
 2. Turn off Connect On Demand in any other VPN that keeps coming back.
 3. Tap Try again.
 
@@ -177,9 +177,9 @@ The VPN BooDive was using turned off, usually because another VPN reconnected.
 
 **Reconnect the loopback VPN**
 
-BooDive couldn’t confirm the loopback route is still there.
+MuseGhost couldn’t confirm the loopback route is still there.
 
-1. Open WireGuard and reconnect BooDive-Loopback.
+1. Open WireGuard and reconnect MuseGhost-Loopback.
 2. Come back and try again.
 
 ## Opening controls
@@ -460,7 +460,7 @@ Mobile Dive couldn’t confirm a safe place to start.
 
 **Setup took too long**
 
-Setup took too long, so BooDive stopped.
+Setup took too long, so MuseGhost stopped.
 
 1. Tap Try again.
 2. If it repeats, restart your iPhone.
@@ -515,7 +515,7 @@ The screen or microphone stopped reaching OpenAI.
 Mobile Dive couldn’t start or keep a session with OpenAI. The app shows the reason.
 
 1. Check your internet connection and try again.
-2. Keep the loopback VPN connected while BooDive works.
+2. Keep the loopback VPN connected while MuseGhost works.
 
 The integration is unofficial, so OpenAI can change it at any time. A declined account is [MD-76](#md-76) from build 21.
 

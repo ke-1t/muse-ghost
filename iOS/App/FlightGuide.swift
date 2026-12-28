@@ -75,8 +75,8 @@ struct FlightGuide: View {
                     note: "Independent app. Sign-in may say Codex.")
         }
         return Page(title: "Check your iPhone", words: "Make sure Skydive can tap and type here.",
-            steps: ["Turn on **BooDive-Loopback** in **WireGuard** (export the config in Settings › Connection).", "Tap **Check connection**.", "Keep BooDive open until it’s done."],
-            note: "BooDive has no VPN of its own. Setup may download 20.5 MB and send device details to Apple.")
+            steps: ["Turn on **MuseGhost-Loopback** in **WireGuard** (export the config in Settings › Connection).", "Tap **Check connection**.", "Keep MuseGhost open until it’s done."],
+            note: "MuseGhost has no VPN of its own. Setup may download 20.5 MB and send device details to Apple.")
     }
 
     /// Everything about getting the AI on this iPhone, on the page itself.

@@ -428,7 +428,7 @@ struct LiveView: View {
     /// Who gets the screen and the voice.
     private var who: String {
         switch model.brain {
-        case .boo: "Boo (your Muse) sees your screen while BooDive is waiting."
+        case .ghost: "Your Muse sees your screen while MuseGhost is waiting."
         case .skydive: "OpenAI sees your screen and hears you during a call."
         case .mix: "\(RouterSetup.saved.hands.maker) gets your screen and ElevenLabs your voice during a call."
         case .phone: "Your screen and voice stay on this iPhone."

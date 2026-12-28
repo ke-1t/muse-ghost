@@ -97,7 +97,7 @@ import AVFAudio
     @Published private(set) var brain=Brain.chosen
     private var connected:Bool {
         switch brain {
-        case .boo:BooLink.shared.paired
+        case .ghost:GhostLink.shared.paired
         case .skydive:account.signedIn
         case .mix:RouterVault.saved
         case .phone:PhoneMind.shared.state == .ready
@@ -110,10 +110,10 @@ import AVFAudio
         Brain.chosen=next;brain=next;signedIn=connected;lastAnswer=nil;dismissError()
     }
     private func dial()->any PhoneCall {
-        // BooDive: upstream brains (Skydive/OpenRouter/Local) are disabled
-        // and never dial. Boo arrives over the gadget link (BooGadget.swift)
-        // instead of a call, so every path returns the inert BooCall.
-        return BooCall()
+        // MuseGhost: upstream brains (Skydive/OpenRouter/Local) are disabled
+        // and never dial. Muse arrives over the gadget link (GhostGadget.swift)
+        // instead of a call, so every path returns the inert GhostCall.
+        return GhostCall()
     }
     private var knownPhase="idle"
     init(){

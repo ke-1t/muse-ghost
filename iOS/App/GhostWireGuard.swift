@@ -125,7 +125,7 @@ enum BLAKE2s {
 
 /// WireGuard responder state machine (Noise_IKpsk2_25519_ChaChaPoly_BLAKE2s,
 /// PSK = zeros) that reflects scoped IPv4 loopback packets back to the peer.
-struct BooWireGuardCore {
+struct GhostWireGuardCore {
     static let construction = Data("Noise_IKpsk2_25519_ChaChaPoly_BLAKE2s".utf8)
     static let identifier = Data("WireGuard v1 zx2c4 Jason@zx2c4.com".utf8)
     static let mac1Label = Data("mac1----".utf8)
@@ -147,7 +147,7 @@ struct BooWireGuardCore {
         private var bitmap = [UInt64](repeating: 0, count: words)
 
         func canAccept(_ counter: UInt64) -> Bool {
-            guard counter < BooWireGuardCore.rejectAfterMessages else { return false }
+            guard counter < GhostWireGuardCore.rejectAfterMessages else { return false }
             if counter >= next { return true }
             let behind = next - 1 - counter
             guard behind < Self.size else { return false }
@@ -481,20 +481,20 @@ struct BooWireGuardCore {
 
 /// Per-install WireGuard keypairs kept in the device-only Keychain.
 /// Private keys never leave this iPhone and are never embedded in source.
-enum BooWireGuardKeys {
+enum GhostWireGuardKeys {
     enum Problem: Error { case keychain(OSStatus) }
     struct Pair {
         let server: Curve25519.KeyAgreement.PrivateKey
         let client: Curve25519.KeyAgreement.PrivateKey
     }
 
-    private static let service = "jp.studiolouis.boodive.wireguard"
+    private static let service = "jp.studiolouis.museghost.wireguard"
 
     static func loadOrCreate() throws -> Pair {
         Pair(server: try loadOrCreate(account: "server"), client: try loadOrCreate(account: "client"))
     }
 
-    static func configText(for pair: Pair, port: UInt16 = BooWireGuard.port) -> String {
+    static func configText(for pair: Pair, port: UInt16 = GhostWireGuard.port) -> String {
         let clientPrivate = pair.client.rawRepresentation.base64EncodedString()
         let serverPublic = pair.server.publicKey.rawRepresentation.base64EncodedString()
         return """
@@ -551,14 +551,14 @@ enum BooWireGuardKeys {
 }
 
 /// Loopback UDP responder on 127.0.0.1:51820 for the official WireGuard app.
-final class BooWireGuard: @unchecked Sendable {
-    static let shared = BooWireGuard()
+final class GhostWireGuard: @unchecked Sendable {
+    static let shared = GhostWireGuard()
     static let port: UInt16 = 51820
-    static let configFileName = "BooDive-Loopback.conf"
+    static let configFileName = "MuseGhost-Loopback.conf"
 
-    private let queue = DispatchQueue(label: "jp.studiolouis.boodive.wireguard", qos: .userInitiated)
-    private var keys: BooWireGuardKeys.Pair?
-    private var core: BooWireGuardCore?
+    private let queue = DispatchQueue(label: "jp.studiolouis.museghost.wireguard", qos: .userInitiated)
+    private var keys: GhostWireGuardKeys.Pair?
+    private var core: GhostWireGuardCore?
     private var listener: NWListener?
     private var listenerReady = false
     private var startWaiters: [CheckedContinuation<Void, Error>] = []
@@ -571,7 +571,7 @@ final class BooWireGuard: @unchecked Sendable {
     func configText() throws -> String {
         try queue.sync {
             let pair = try ensureKeysLocked()
-            return BooWireGuardKeys.configText(for: pair)
+            return GhostWireGuardKeys.configText(for: pair)
         }
     }
 
@@ -701,17 +701,17 @@ final class BooWireGuard: @unchecked Sendable {
         }
     }
 
-    private func ensureKeysLocked() throws -> BooWireGuardKeys.Pair {
+    private func ensureKeysLocked() throws -> GhostWireGuardKeys.Pair {
         if let keys { return keys }
-        let pair = try BooWireGuardKeys.loadOrCreate()
+        let pair = try GhostWireGuardKeys.loadOrCreate()
         keys = pair
         return pair
     }
 
-    private func ensureCoreLocked() throws -> BooWireGuardCore {
+    private func ensureCoreLocked() throws -> GhostWireGuardCore {
         if let core { return core }
         let pair = try ensureKeysLocked()
-        let created = BooWireGuardCore(serverKey: pair.server, clientPublicKey: pair.client.publicKey)
+        let created = GhostWireGuardCore(serverKey: pair.server, clientPublicKey: pair.client.publicKey)
         core = created
         return created
     }

@@ -2,7 +2,7 @@ name: CI
 
 on:
   push:
-    branches: [boodive-v1, main]
+    branches: [main]
   pull_request:
   workflow_dispatch:
 
@@ -45,7 +45,7 @@ jobs:
       - name: Build unsigned for generic iOS
         run: |
           xcodebuild \
-            -project build/TestFlight/src/MobileDive.xcodeproj \
+            -project build/TestFlight/src/MuseGhost.xcodeproj \
             -scheme MobileDive \
             -configuration Debug \
             -destination 'generic/platform=iOS' \

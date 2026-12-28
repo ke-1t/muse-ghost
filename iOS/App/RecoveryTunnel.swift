@@ -1,25 +1,25 @@
 import Foundation
 
 /// The route from this phone back to itself, provided by the official
-/// WireGuard app paired with BooDive's local responder (`BooWireGuard`) on
+/// WireGuard app paired with MuseGhost's local responder (`GhostWireGuard`) on
 /// 127.0.0.1:51820.
 ///
-/// BooDive ships no packet-tunnel extension of its own: that entitlement
+/// MuseGhost ships no packet-tunnel extension of its own: that entitlement
 /// needs a paid Apple Developer Program membership, and this fork is built
 /// to sign with a free Personal Team. Instead WireGuard routes 10.7.0.1/32
-/// to BooDive's local responder, which reflects packets back to 10.7.0.2.
-/// That route is proved, never assumed (`LoopbackProbe`). BooDive never
+/// to MuseGhost's local responder, which reflects packets back to 10.7.0.2.
+/// That route is proved, never assumed (`LoopbackProbe`). MuseGhost never
 /// starts, stops or reconfigures WireGuard itself; it only runs its own
 /// responder while needed and checks that the route answers.
 @MainActor final class RecoveryTunnel {
     /// True once the external route has been proved for this session.
     private(set) var shared = false
-    /// Kept for the report shape. BooDive displaces no VPN: iOS runs one at
+    /// Kept for the report shape. MuseGhost displaces no VPN: iOS runs one at
     /// a time and the loopback VPN is the one that has to be running.
     private(set) var displaced = false
     enum Launch { case app, control }
 
-    private let responder = BooWireGuard.shared
+    private let responder = GhostWireGuard.shared
     private var listening = false
 
     /// Probe early, while the screen picker is being approved, so `start`
@@ -106,7 +106,7 @@ import Foundation
         shared = false
         return true
     }
-    /// Nothing of BooDive's is installed in iOS VPN settings to remove.
+    /// Nothing of MuseGhost's is installed in iOS VPN settings to remove.
     func remove() async throws {}
 }
 

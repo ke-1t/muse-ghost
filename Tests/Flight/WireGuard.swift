@@ -1,7 +1,7 @@
 import CryptoKit
 import Foundation
 
-/// Offline verification of BooDive's WireGuard responder: BLAKE2s vectors,
+/// Offline verification of MuseGhost's WireGuard responder: BLAKE2s vectors,
 /// IPv4 packet reflection and checksum invariance, replay protection, and a
 /// full Noise_IKpsk2 handshake + transport + rekey round trip.
 @main struct WireGuardChecks {
@@ -39,15 +39,15 @@ import Foundation
             ePriv = e
             let ePub = e.publicKey.rawRepresentation
 
-            var c = BooWireGuardCore.initialChainKey
-            var h = BLAKE2s.hash(BooWireGuardCore.initialHash + serverPublicKey.rawRepresentation)
+            var c = GhostWireGuardCore.initialChainKey
+            var h = BLAKE2s.hash(GhostWireGuardCore.initialHash + serverPublicKey.rawRepresentation)
 
-            c = BooWireGuardCore.kdf1(key: c, input: ePub)
+            c = GhostWireGuardCore.kdf1(key: c, input: ePub)
             h = BLAKE2s.hash(h + ePub)
 
-            let (c1, k1) = BooWireGuardCore.kdf2(key: c, input: try BooWireGuardCore.dh(e, serverPublicKey))
+            let (c1, k1) = GhostWireGuardCore.kdf2(key: c, input: try GhostWireGuardCore.dh(e, serverPublicKey))
             c = c1
-            let encStatic = try BooWireGuardCore.aeadSeal(
+            let encStatic = try GhostWireGuardCore.aeadSeal(
                 key: SymmetricKey(data: k1),
                 counter: 0,
                 plaintext: clientKey.publicKey.rawRepresentation,
@@ -55,9 +55,9 @@ import Foundation
             )
             h = BLAKE2s.hash(h + encStatic)
 
-            let (c2, k2) = BooWireGuardCore.kdf2(key: c, input: try BooWireGuardCore.dh(clientKey, serverPublicKey))
+            let (c2, k2) = GhostWireGuardCore.kdf2(key: c, input: try GhostWireGuardCore.dh(clientKey, serverPublicKey))
             c = c2
-            let encTimestamp = try BooWireGuardCore.aeadSeal(
+            let encTimestamp = try GhostWireGuardCore.aeadSeal(
                 key: SymmetricKey(data: k2),
                 counter: 0,
                 plaintext: timestamp,
@@ -70,11 +70,11 @@ import Foundation
 
             var msg = Data(capacity: 148)
             msg.append(contentsOf: [1, 0, 0, 0])
-            BooWireGuardCore.writeLE32(index, into: &msg)
+            GhostWireGuardCore.writeLE32(index, into: &msg)
             msg.append(ePub)
             msg.append(encStatic)
             msg.append(encTimestamp)
-            let mac1Key = BLAKE2s.hash(BooWireGuardCore.mac1Label + serverPublicKey.rawRepresentation)
+            let mac1Key = BLAKE2s.hash(GhostWireGuardCore.mac1Label + serverPublicKey.rawRepresentation)
             msg.append(BLAKE2s.hash(msg, key: mac1Key, digestLength: 16))
             msg.append(Data(repeating: 0, count: 16))
             return msg
@@ -85,12 +85,12 @@ import Foundation
             let s = packet.startIndex
             precondition(packet[s] == 2 && packet[s + 1] == 0 && packet[s + 2] == 0 && packet[s + 3] == 0)
 
-            let mac1Key = BLAKE2s.hash(BooWireGuardCore.mac1Label + clientKey.publicKey.rawRepresentation)
+            let mac1Key = BLAKE2s.hash(GhostWireGuardCore.mac1Label + clientKey.publicKey.rawRepresentation)
             let expectedMac1 = BLAKE2s.hash(Data(packet[s..<(s + 60)]), key: mac1Key, digestLength: 16)
             precondition(expectedMac1 == Data(packet[(s + 60)..<(s + 76)]), "response mac1")
 
-            let respIndex = BooWireGuardCore.readLE32(packet, at: 4)
-            let echoIndex = BooWireGuardCore.readLE32(packet, at: 8)
+            let respIndex = GhostWireGuardCore.readLE32(packet, at: 4)
+            let echoIndex = GhostWireGuardCore.readLE32(packet, at: 8)
             precondition(echoIndex == senderIndex, "receiver index matches initiator sender index")
 
             let eRespData = Data(packet[(s + 12)..<(s + 44)])
@@ -98,18 +98,18 @@ import Foundation
             let eResp = try Curve25519.KeyAgreement.PublicKey(rawRepresentation: eRespData)
             guard let ePriv else { preconditionFailure("missing initiator ephemeral") }
 
-            var c = BooWireGuardCore.kdf1(key: chainKey, input: eRespData)
+            var c = GhostWireGuardCore.kdf1(key: chainKey, input: eRespData)
             var h = BLAKE2s.hash(hash + eRespData)
-            c = BooWireGuardCore.kdf1(key: c, input: try BooWireGuardCore.dh(ePriv, eResp))
-            c = BooWireGuardCore.kdf1(key: c, input: try BooWireGuardCore.dh(clientKey, eResp))
-            let (c3, tau, k3) = BooWireGuardCore.kdf3(key: c, input: Data(repeating: 0, count: 32))
+            c = GhostWireGuardCore.kdf1(key: c, input: try GhostWireGuardCore.dh(ePriv, eResp))
+            c = GhostWireGuardCore.kdf1(key: c, input: try GhostWireGuardCore.dh(clientKey, eResp))
+            let (c3, tau, k3) = GhostWireGuardCore.kdf3(key: c, input: Data(repeating: 0, count: 32))
             c = c3
             h = BLAKE2s.hash(h + tau)
 
-            let nothing = try BooWireGuardCore.aeadOpen(key: SymmetricKey(data: k3), counter: 0, ciphertext: encNothing, aad: h)
+            let nothing = try GhostWireGuardCore.aeadOpen(key: SymmetricKey(data: k3), counter: 0, ciphertext: encNothing, aad: h)
             precondition(nothing.isEmpty, "response payload is empty")
 
-            let (sendData, recvData) = BooWireGuardCore.kdf2(key: c, input: Data())
+            let (sendData, recvData) = GhostWireGuardCore.kdf2(key: c, input: Data())
             remoteIndex = respIndex
             sendKey = SymmetricKey(data: sendData)
             receiveKey = SymmetricKey(data: recvData)
@@ -122,11 +122,11 @@ import Foundation
                 let rem = padded.count % 16
                 if rem != 0 { padded.append(Data(repeating: 0, count: 16 - rem)) }
             }
-            let encrypted = try BooWireGuardCore.aeadSeal(key: sendKey, counter: counter, plaintext: padded, aad: Data())
+            let encrypted = try GhostWireGuardCore.aeadSeal(key: sendKey, counter: counter, plaintext: padded, aad: Data())
             var packet = Data(capacity: 16 + encrypted.count)
             packet.append(contentsOf: [4, 0, 0, 0])
-            BooWireGuardCore.writeLE32(remoteIndex, into: &packet)
-            BooWireGuardCore.writeLE64(counter, into: &packet)
+            GhostWireGuardCore.writeLE32(remoteIndex, into: &packet)
+            GhostWireGuardCore.writeLE64(counter, into: &packet)
             packet.append(encrypted)
             return packet
         }
@@ -136,9 +136,9 @@ import Foundation
             precondition(packet.count >= 32)
             let s = packet.startIndex
             precondition(packet[s] == 4 && packet[s + 1] == 0 && packet[s + 2] == 0 && packet[s + 3] == 0)
-            precondition(BooWireGuardCore.readLE32(packet, at: 4) == senderIndex, "reply targets initiator index")
-            let counter = BooWireGuardCore.readLE64(packet, at: 8)
-            let plain = try BooWireGuardCore.aeadOpen(
+            precondition(GhostWireGuardCore.readLE32(packet, at: 4) == senderIndex, "reply targets initiator index")
+            let counter = GhostWireGuardCore.readLE64(packet, at: 8)
+            let plain = try GhostWireGuardCore.aeadOpen(
                 key: receiveKey,
                 counter: counter,
                 ciphertext: Data(packet[(s + 16)...]),
@@ -188,15 +188,15 @@ import Foundation
             "BLAKE2s-128 keyed multi-block"
         )
         check(
-            hex(BooWireGuardCore.initialChainKey) == "60e26daef327efc02ec335e2a025d2d016eb4206f87277f52d38d1988b78cd36",
+            hex(GhostWireGuardCore.initialChainKey) == "60e26daef327efc02ec335e2a025d2d016eb4206f87277f52d38d1988b78cd36",
             "WireGuard InitialChainKey"
         )
         check(
-            hex(BooWireGuardCore.initialHash) == "2211b361081ac566691243db458ad5322d9c6c662293e8b70ee19c65ba079ef3",
+            hex(GhostWireGuardCore.initialHash) == "2211b361081ac566691243db458ad5322d9c6c662293e8b70ee19c65ba079ef3",
             "WireGuard InitialHash"
         )
         check(
-            hex(BLAKE2s.hmac(key: BooWireGuardCore.initialChainKey, message: Data("test-input".utf8)))
+            hex(BLAKE2s.hmac(key: GhostWireGuardCore.initialChainKey, message: Data("test-input".utf8)))
                 == "10c95730845418ac62c096a90be4c49e4a2ab576b360cd9577c0f50706897821",
             "HMAC-BLAKE2s-256"
         )
@@ -230,7 +230,7 @@ import Foundation
             src[0], src[1], src[2], src[3],
             dst[0], dst[1], dst[2], dst[3],
         ]
-        let csum = BooWireGuardCore.ipv4Checksum(header, length: 20)
+        let csum = GhostWireGuardCore.ipv4Checksum(header, length: 20)
         header[10] = UInt8(csum >> 8)
         header[11] = UInt8(csum & 0xFF)
         return Data(header + payload)
@@ -280,9 +280,9 @@ import Foundation
     }
 
     static func ipv4Reflection() {
-        let tcp = buildTCPPacket(src: [10, 7, 0, 2], dst: [10, 7, 0, 1], body: Data("boodive-probe".utf8))
+        let tcp = buildTCPPacket(src: [10, 7, 0, 2], dst: [10, 7, 0, 1], body: Data("museghost-probe".utf8))
         let paddedTCP = tcp + Data(repeating: 0, count: 11)
-        guard let reflectedTCP = BooWireGuardCore.reflectIPv4(paddedTCP) else {
+        guard let reflectedTCP = GhostWireGuardCore.reflectIPv4(paddedTCP) else {
             preconditionFailure("TCP reflection failed")
         }
         check(reflectedTCP.count == tcp.count, "reflection trims trailing WireGuard padding")
@@ -291,7 +291,7 @@ import Foundation
         check(verifyIPv4AndTransport(reflectedTCP, proto: 6), "reflected IPv4 + TCP checksums valid")
 
         let udp = buildUDPPacket(src: [10, 7, 0, 2], dst: [10, 7, 0, 1], body: Data("hello-udp".utf8))
-        guard let reflectedUDP = BooWireGuardCore.reflectIPv4(udp) else {
+        guard let reflectedUDP = GhostWireGuardCore.reflectIPv4(udp) else {
             preconditionFailure("UDP reflection failed")
         }
         check([UInt8](reflectedUDP[12..<16]) == [10, 7, 0, 1] && [UInt8](reflectedUDP[16..<20]) == [10, 7, 0, 2], "reflected UDP addresses")
@@ -299,15 +299,15 @@ import Foundation
 
         // Out-of-scope or malformed packets are dropped.
         let wrongDst = buildTCPPacket(src: [10, 7, 0, 2], dst: [8, 8, 8, 8], body: Data([1, 2]))
-        check(BooWireGuardCore.reflectIPv4(wrongDst) == nil, "non-10.7.0.1 destination dropped")
+        check(GhostWireGuardCore.reflectIPv4(wrongDst) == nil, "non-10.7.0.1 destination dropped")
         let wrongSrc = buildTCPPacket(src: [192, 168, 1, 5], dst: [10, 7, 0, 1], body: Data([1, 2]))
-        check(BooWireGuardCore.reflectIPv4(wrongSrc) == nil, "non-10.7.0.2 source dropped")
-        check(BooWireGuardCore.reflectIPv4(Data([0x60] + [UInt8](repeating: 0, count: 39))) == nil, "IPv6 packet dropped")
-        check(BooWireGuardCore.reflectIPv4(Data([0x45, 0x00, 0x00])) == nil, "truncated IPv4 dropped")
+        check(GhostWireGuardCore.reflectIPv4(wrongSrc) == nil, "non-10.7.0.2 source dropped")
+        check(GhostWireGuardCore.reflectIPv4(Data([0x60] + [UInt8](repeating: 0, count: 39))) == nil, "IPv6 packet dropped")
+        check(GhostWireGuardCore.reflectIPv4(Data([0x45, 0x00, 0x00])) == nil, "truncated IPv4 dropped")
     }
 
     static func replayWindow() {
-        var window = BooWireGuardCore.ReplayWindow()
+        var window = GhostWireGuardCore.ReplayWindow()
         check(window.canAccept(0), "counter 0 initially accepted")
         window.record(0)
         check(!window.canAccept(0), "counter 0 duplicate rejected")
@@ -327,7 +327,7 @@ import Foundation
         window.record(100_000)
         check(!window.canAccept(2050), "stale counter after big jump rejected")
         check(window.canAccept(99_999), "recent counter after big jump accepted")
-        check(!window.canAccept(BooWireGuardCore.rejectAfterMessages), "counter at rejectAfterMessages rejected")
+        check(!window.canAccept(GhostWireGuardCore.rejectAfterMessages), "counter at rejectAfterMessages rejected")
     }
 
     static func tai64n(seconds: UInt64, nanos: UInt32 = 0) -> Data {
@@ -342,8 +342,8 @@ import Foundation
     static func handshakeAndTransport() throws {
         let serverKey = Curve25519.KeyAgreement.PrivateKey()
         let clientKey = Curve25519.KeyAgreement.PrivateKey()
-        let pair = BooWireGuardKeys.Pair(server: serverKey, client: clientKey)
-        let config = BooWireGuardKeys.configText(for: pair)
+        let pair = GhostWireGuardKeys.Pair(server: serverKey, client: clientKey)
+        let config = GhostWireGuardKeys.configText(for: pair)
         check(config.contains("PrivateKey = \(clientKey.rawRepresentation.base64EncodedString())"), "config client private key")
         check(config.contains("PublicKey = \(serverKey.publicKey.rawRepresentation.base64EncodedString())"), "config server public key")
         check(config.contains("Address = 10.7.0.2/32") && config.contains("MTU = 1280"), "config interface fields")
@@ -351,7 +351,7 @@ import Foundation
         check(!config.contains("DNS"), "config leaves DNS untouched")
 
         let t0 = Date(timeIntervalSince1970: 1_800_000_000)
-        var responder = BooWireGuardCore(serverKey: serverKey, clientPublicKey: clientKey.publicKey)
+        var responder = GhostWireGuardCore(serverKey: serverKey, clientPublicKey: clientKey.publicKey)
         var initiator = TestInitiator(clientKey: clientKey, serverPublicKey: serverKey.publicKey)
 
         // Wrong client key is rejected.
