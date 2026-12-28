@@ -11,12 +11,24 @@ import Combine
 import CoreBluetooth
 import Foundation
 
-/// Built-in iOS BLE GATT peripheral (`MG-ios` + setup service UUID `7fdd3d1c-...`)
-/// so a second phone running the official Muse app can pair this iPhone as a gadget
-/// per protocol v5.
+/// Built-in BLE GATT peripheral (`MG-ios` on iPhone, `MG-mac` on Mac, + setup
+/// service UUID `7fdd3d1c-...`) so the official Muse app can pair this device
+/// as a gadget per protocol v5.
 @MainActor
 final class GhostBLEPeripheral: NSObject, ObservableObject {
     static let advertisedName = GhostMuseConstants.advertisedName
+
+    let advertisedName: String
+    let userAgent: String
+
+    init(
+        advertisedName: String = GhostMuseConstants.advertisedName,
+        userAgent: String = GhostLinkProtocol.userAgent
+    ) {
+        self.advertisedName = advertisedName
+        self.userAgent = userAgent
+        super.init()
+    }
 
     enum Phase: Equatable {
         case idle
@@ -239,7 +251,7 @@ final class GhostBLEPeripheral: NSObject, ObservableObject {
         req.httpMethod = "GET"
         req.setValue("Bearer \(record.access_token)", forHTTPHeaderField: "Authorization")
         req.setValue("1.0.0", forHTTPHeaderField: "X-API-Version")
-        req.setValue(GhostLinkProtocol.userAgent, forHTTPHeaderField: "User-Agent")
+        req.setValue(userAgent, forHTTPHeaderField: "User-Agent")
 
         let gen = connectionGeneration
         let task = http.dataTask(with: req) { [weak self] data, resp, err in
@@ -373,7 +385,7 @@ extension GhostBLEPeripheral: CBPeripheralManagerDelegate {
                 return
             }
             peripheral.startAdvertising([
-                CBAdvertisementDataLocalNameKey: Self.advertisedName,
+                CBAdvertisementDataLocalNameKey: self.advertisedName,
                 CBAdvertisementDataServiceUUIDsKey: [self.serviceUUID],
             ])
         }

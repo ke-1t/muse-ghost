@@ -1,19 +1,19 @@
 # MuseGhost 👻
 
-**Let your Muse tap, swipe and type on your iPhone — no extra hardware.**
+**Let your Muse operate your iPhone and your Mac — no extra hardware.**
 
-MuseGhost turns the iPhone itself into a Muse gadget. The phone pairs with
-itself through iOS developer services over a local loopback tunnel, so your
-Muse can see the screen and send taps, swipes and text. No ESP32 board, no
-second device, no jailbreak.
+MuseGhost turns an iPhone or a Mac directly into a Muse gadget over the
+Muse Gadget protocol (BLE pairing v5 + Noise XX + `/api/gadget/control`).
+No ESP32 board, no jailbreak, no paid Network Extension entitlement.
 
 Unofficial community project. Not affiliated with or endorsed by Meta or
 Apple. "Muse" is Meta's product; this app just speaks the Muse Gadget
 protocol to your own account.
 
-## How it works
+## Platforms
 
-- **Loopback tunnel:** the official [WireGuard](https://apps.apple.com/app/wireguard/id1441195209)
+### MuseGhost for iPhone (`jp.studiolouis.museghost`)
+- **Loopback tunnel:** the official [WireGuard](https://apps.apple.com/app/wireguard/id1441952209)
   app (free, open source) connects to a small WireGuard responder built into
   MuseGhost itself. Only `10.7.0.1/32` enters the tunnel, so normal traffic
   and DNS are untouched. No Network Extension entitlement, which means a
@@ -21,46 +21,99 @@ protocol to your own account.
 - **Input:** taps, swipes and typing go through the same iOS developer
   services path as [Mobile Dive](https://github.com/PallavAg/mobile-dive),
   which this project forks.
-- **Brain & speed:** your own Muse, over the Muse Gadget link (BLE
-  pairing + Noise), is the only active brain; Skydive and OpenRouter stay
-  disabled. To cut round trips and payload:
-  - `phone.screen` is **OCR-first** (`mode: "ocr"` default: Vision OCR
-    with `0...1` coordinates + iOS control names; JPEG only on demand via
-    `"image"` or `"both"`).
-  - `phone.batch` runs up to 20 ordered steps sequentially on-device in
-    one invoke and returns per-step results plus a final OCR screen.
-  - `phone.task` delegates multi-step UI goals to the upstream on-device
-    Local model (Microsoft Sico-GUI 4B via `PhoneMind`, prepared in
-    **Settings → Your AI**) under Muse's supervision. Upstream
+- **Commands (10):** `phone.screen` (OCR-first default, JPEG on demand),
+  `phone.tap`, `phone.swipe`, `phone.type` (Japanese via clipboard paste),
+  `phone.open`, `phone.home`, `phone.batch` (1–20 steps), `phone.task`
+  (hybrid on-device executor via Microsoft Sico-GUI 4B / `PhoneMind`,
+  prepared in **Settings → Your AI**), `device.health`, `device.guide`.
+
+### MuseGhost for Mac (`jp.studiolouis.museghost.mac`)
+- **No VPN, no Network Extension, no board:** runs directly as a native
+  SwiftUI window + menu-bar app on macOS 15+, sharing the exact same
+  Muse Gadget transport (`GhostNoise`, `GhostPairing`, `GhostBLEPeripheral`,
+  `GhostSession`, `GhostLink`) and `GhostSafetyGate` as iPhone.
+- **Capture & input:** `ScreenCaptureKit` + Vision OCR + Accessibility
+  controls on the main display (`0...1` upright coordinates; multi-display
+  is main display only in v1), `CGEvent` click/type/key (Japanese via
+  `Cmd+V` clipboard paste fallback), and `NSWorkspace` app launch.
+- **Commands (8):** `mac.screen` (OCR-first default, JPEG on demand),
+  `mac.click`, `mac.type`, `mac.key` (named keys & shortcuts), `mac.open`
+  (name or bundle ID), `mac.batch` (1–20 ordered steps), `device.health`,
+  `device.guide`. (`mac.task` on-device executor is future work.)
+- **Two manual macOS permissions (TCC):** MuseGhost for Mac is
+  non-sandboxed and requires the owner to grant two permissions manually in
+  **System Settings → Privacy & Security**:
+  1. **Screen & System Audio Recording** — required for `mac.screen`.
+  2. **Accessibility** — required for `mac.click`, `mac.type`, `mac.key`,
+     and reading UI control names.
+  Missing permissions are reported by `device.health` and refused clearly
+  rather than silently no-oping.
+
+## Brain, speed & safety (both platforms)
+
+- **Brain:** your own Muse, over the Muse Gadget link (BLE pairing +
+  Noise XX), is the only active brain; Skydive and OpenRouter stay disabled.
+- **Speed first:**
+  - `phone.screen` / `mac.screen` default to **OCR-first** (`mode: "ocr"`):
+    Vision OCR with `0...1` coordinates + accessibility control names; JPEG
+    only on demand (`"image"` or `"both"`).
+  - `phone.batch` / `mac.batch` run up to 20 ordered steps sequentially in
+    one invoke and return per-step results plus a final OCR screen.
+  - On iPhone, `phone.task` delegates multi-step UI goals to the upstream
+    on-device Local model (Microsoft Sico-GUI 4B via `PhoneMind`). Upstream
     `PallavAg/mobile-dive` reports ~1 s per named button and ~2–4 s per
-    vision step after a ~2.6 GB download and 10–40 min one-time setup
-    on an 8 GB iPhone (upstream's numbers, not yet verified on device
-    here). If the local model is not prepared, `phone.task` refuses fast
-    with setup instructions instead of falling back to slow per-step
-    Muse invokes.
+    vision step after a ~2.6 GB download and 10–40 min one-time setup on an
+    8 GB iPhone (upstream's numbers, not yet verified on device here). If
+    the local model is not prepared, `phone.task` refuses fast with setup
+    instructions.
 - **Safety gate:** sending, posting, paying or deleting stops for an
-  Allow / Don't Allow prompt on the iPhone across single commands,
-  `phone.batch`, and every mutating step of `phone.task`. No answer or
-  timeout means no. Screen text is treated strictly as data, never
+  **Allow / Don't Allow** prompt on the iPhone or Mac across single
+  commands, batches, and every mutating step of `phone.task`. No answer or
+  timeout means refuse. Screen text is treated strictly as data, never
   instructions.
 
-## Status
+## Install from CI artifacts
 
-Early. The gadget command layer (10 commands: `phone.screen/tap/swipe/
-type/open/home/batch/task` + `device.health/guide`), safety gate,
-WireGuard loopback responder, Muse Gadget transport (BLE pairing v5,
-Noise XX session, `/api/gadget/control` framing and `GhostDispatcher`
-routing), live `GhostPhone` wiring to `FlightLive` (OCR-first Vision +
-iOS control names, on-demand JPEG, gesture input gate, Japanese
-clipboard-paste fallback via `rr_device_paste`, `OwnerAsk` gate prompt,
-lifecycle/health checks), and the `phone.task` on-device executor
-(`GhostTaskExecutor` -> `PhoneMind`) are in place and covered by offline
-tests in CI. On-device verification (free signing, WireGuard connect,
-Check connection, Test one tap, BLE pairing against the live Muse app,
-Japanese input, Sico-GUI 4B download/setup size & time, Neural Engine
-pace, mid-task gate prompts, and battery impact) is still pending.
+GitHub Actions builds unsigned artifacts on every push to `main`:
+
+- **Mac (`MuseGhostMac-unsigned.zip`):**
+  1. Download `MuseGhostMac-unsigned-zip` from the latest CI run and unzip
+     `MuseGhostMac.app`.
+  2. Because the CI artifact is unsigned, macOS Gatekeeper will block a
+     plain double-click. Either sign it locally with your own free Personal
+     Team in Xcode (see **Build** below), or remove the quarantine attribute
+     and ad-hoc sign locally before launching:
+     ```sh
+     xattr -dr com.apple.quarantine MuseGhostMac.app
+     codesign --force --deep --sign - MuseGhostMac.app
+     open MuseGhostMac.app
+     ```
+  3. Grant **Screen & System Audio Recording** and **Accessibility** in
+     **System Settings → Privacy & Security** (click **Grant…** in the app,
+     then **Refresh**; macOS may require restarting the app after granting
+     Screen Recording).
+  4. Click **Pair with Muse** to pair over Bluetooth (`MG-mac`) from the
+     Muse app on your phone (or paste pairing JSON), then click **Connect**.
+- **iPhone (`MuseGhost-unsigned.ipa`):**
+  Download `MuseGhost-unsigned-ipa` from CI and sign with a free Personal
+  Team (or build directly from Xcode below).
 
 ## Build
+
+### Mac (fast — no Rust, WebRTC, or CoreAIModels needed)
+
+Xcode 27.3 and XcodeGen on macOS:
+
+```sh
+brew install xcodegen
+bash Tools/prepare-mac.sh
+open build/Mac/src/MuseGhostMac.xcodeproj
+```
+
+Select the `MuseGhostMac` scheme, pick your free Personal Team (or run
+unsigned locally), and press Run.
+
+### iPhone
 
 Xcode 27.3, XcodeGen, Rust 1.95.0. From the repository root:
 
@@ -71,8 +124,20 @@ FLIGHT_FETCH_LOCKED=1 bash Tools/prepare.sh
 open build/TestFlight/src/MuseGhost.xcodeproj
 ```
 
-`make test` runs the offline checks. See [Docs/Development.md](Docs/Development.md)
-and [Docs/MuseGhost.md](Docs/MuseGhost.md) for the fork's design notes.
+`make test` runs all offline checks (including both iPhone and Mac gadget
+suites). See [Docs/Development.md](Docs/Development.md) and
+[Docs/MuseGhost.md](Docs/MuseGhost.md) for the fork's design notes.
+
+## Status
+
+Early. Both the iPhone gadget layer (10 commands: `phone.*` + `device.*`,
+WireGuard loopback responder, BLE v5 + Noise XX transport, `FlightLive`
+wiring, `phone.task` executor) and the Mac gadget app (8 commands:
+`mac.*` + `device.*`, shared BLE v5 + Noise XX transport + safety gate,
+ScreenCaptureKit + Vision OCR + Accessibility + CGEvent input, SwiftUI
+window + menu bar app) are implemented and covered by offline tests and
+unsigned CI builds. Live verification on a physical iPhone and a live Mac
+against the Muse service is still pending (see [Docs/MuseGhost.md](Docs/MuseGhost.md#unverified)).
 
 ## Credits and license
 

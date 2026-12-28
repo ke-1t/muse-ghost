@@ -1,8 +1,10 @@
-.PHONY: test ui extended prepare $(parts)
+.PHONY: test ui extended prepare prepare-mac $(parts)
 prepare:
 	bash Tools/prepare.sh
+prepare-mac:
+	bash Tools/prepare-mac.sh
 # Each part stands alone, so they run side by side.
-parts := Flight/AudioQueue Flight/policy Flight/Session Flight/Screens Flight/receipts Flight/Startup Flight/WireGuard Flight/GhostTransport Flight/GhostPhone Flight/GhostSpeed
+parts := Flight/AudioQueue Flight/policy Flight/Session Flight/Screens Flight/receipts Flight/Startup Flight/WireGuard Flight/GhostTransport Flight/GhostPhone Flight/GhostSpeed Flight/GhostMac
 test:
 	@$(MAKE) --no-print-directory -j8 $(parts)
 $(parts):

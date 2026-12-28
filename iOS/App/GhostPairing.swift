@@ -22,6 +22,7 @@ enum GhostMuseConstants {
     static let allowedAPIURLs: Set<String> = ["https://api.muse.ai", "https://hatch-api.meta.ai"]
     static let allowedNoiseHosts: Set<String> = ["hatch.metaaivm.com"]
     static let advertisedName = "MG-ios"
+    static let macAdvertisedName = "MG-mac"
     static let maxNameBytesWith128BitUUID = 8
     static let defaultFirmwareVersion = "1.0.0"
 }
@@ -146,10 +147,10 @@ enum GhostPairingStore {
         case keychain(OSStatus)
     }
 
-    private static let service = "jp.studiolouis.museghost.muse"
+    static let defaultService = "jp.studiolouis.museghost.muse"
     private static let account = "pairing"
 
-    private static var baseQuery: [String: Any] {
+    private static func baseQuery(service: String) -> [String: Any] {
         [
             kSecClass as String: kSecClassGenericPassword,
             kSecAttrService as String: service,
@@ -158,8 +159,8 @@ enum GhostPairingStore {
         ]
     }
 
-    static func load() -> GhostPairingRecord? {
-        var q = baseQuery
+    static func load(service: String = defaultService) -> GhostPairingRecord? {
+        var q = baseQuery(service: service)
         q[kSecReturnData as String] = true
         q[kSecMatchLimit as String] = kSecMatchLimitOne
         var item: CFTypeRef?
@@ -172,23 +173,24 @@ enum GhostPairingStore {
         return parsed.normalized()
     }
 
-    static func save(_ record: GhostPairingRecord) throws {
+    static func save(_ record: GhostPairingRecord, service: String = defaultService) throws {
         guard record.isValid else { throw Problem.invalidRecord }
         let normalized = record.normalized()
         guard let data = try? JSONEncoder().encode(normalized) else { throw Problem.encode }
+        let query = baseQuery(service: service)
         let fields: [String: Any] = [
             kSecValueData as String: data,
             kSecAttrAccessible as String: kSecAttrAccessibleWhenUnlockedThisDeviceOnly,
         ]
-        var status = SecItemUpdate(baseQuery as CFDictionary, fields as CFDictionary)
+        var status = SecItemUpdate(query as CFDictionary, fields as CFDictionary)
         if status == errSecItemNotFound {
-            status = SecItemAdd(baseQuery.merging(fields) { _, new in new } as CFDictionary, nil)
+            status = SecItemAdd(query.merging(fields) { _, new in new } as CFDictionary, nil)
         }
         guard status == errSecSuccess else { throw Problem.keychain(status) }
     }
 
-    static func clear() throws {
-        let status = SecItemDelete(baseQuery as CFDictionary)
+    static func clear(service: String = defaultService) throws {
+        let status = SecItemDelete(baseQuery(service: service) as CFDictionary)
         guard status == errSecSuccess || status == errSecItemNotFound else {
             throw Problem.keychain(status)
         }

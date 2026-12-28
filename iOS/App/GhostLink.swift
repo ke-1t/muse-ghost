@@ -12,7 +12,11 @@ import Combine
 import Foundation
 
 @MainActor final class GhostLink: ObservableObject {
-    static let shared = GhostLink()
+    #if os(iOS)
+    static let shared = GhostLink(profile: .iPhone)
+    #else
+    static let shared = GhostLink(profile: .unconfigured)
+    #endif
 
     /// True once valid pairing material exists in the Keychain. Never set from
     /// the network; always reflects Keychain state only.
@@ -24,8 +28,9 @@ import Foundation
     @Published private(set) var nodeId = ""
     @Published private(set) var status = "Not paired"
 
+    private var profile: GhostLinkProfile
     private var record: GhostPairingRecord?
-    private var dispatcher: GhostDispatcher
+    private var handler: (any GhostMessageHandler)?
     private var runTask: Task<Void, Never>?
     private var activeSession: GhostNoiseSession?
     private var sessionRegistered = false
@@ -40,23 +45,32 @@ import Foundation
         return URLSession(configuration: cfg)
     }()
 
-    private init() {
-        self.dispatcher = GhostDispatcher(phone: UnavailableGhostPhone())
+    init(profile: GhostLinkProfile = .unconfigured) {
+        self.profile = profile
         reloadFromKeychain()
     }
 
     var active: Bool { runTask != nil }
 
-    /// Installs the phone implementation that `GhostDispatcher` calls.
-    /// Every invoke continues to flow through `GhostDispatcher` and `GhostSafetyGate`.
-    func attach(phone: (any GhostPhone)?) {
-        dispatcher = GhostDispatcher(phone: phone ?? UnavailableGhostPhone())
+    /// Updates the link profile (display name, commands_v2, Keychain service).
+    func configure(profile: GhostLinkProfile) {
+        let serviceChanged = self.profile.keychainService != profile.keychainService
+        self.profile = profile
+        if serviceChanged {
+            reloadFromKeychain()
+        }
+    }
+
+    /// Installs the command dispatcher that handles inbound `/api/gadget/control` invokes.
+    /// Every invoke continues to flow through the dispatcher and `GhostSafetyGate`.
+    func attach(handler: (any GhostMessageHandler)?) {
+        self.handler = handler
     }
 
     // MARK: - Pairing persistence (Keychain only)
 
     func reloadFromKeychain() {
-        if let stored = GhostPairingStore.load() {
+        if let stored = GhostPairingStore.load(service: profile.keychainService) {
             record = stored
             paired = true
             nodeId = stored.node_id
@@ -86,7 +100,7 @@ import Foundation
             return "The pairing record is missing required fields or uses a disallowed host."
         }
         do {
-            try GhostPairingStore.save(parsed)
+            try GhostPairingStore.save(parsed, service: profile.keychainService)
         } catch {
             return "Could not save pairing to the Keychain."
         }
@@ -100,7 +114,7 @@ import Foundation
 
     func unpair() {
         disconnect()
-        try? GhostPairingStore.clear()
+        try? GhostPairingStore.clear(service: profile.keychainService)
         reloadFromKeychain()
     }
 
@@ -152,8 +166,8 @@ import Foundation
                 if let refreshed = await refreshToken(for: current) {
                     current.access_token = refreshed.accessToken
                     current.refresh_token = refreshed.refreshToken
-                    try? GhostPairingStore.save(current)
-                    record = GhostPairingStore.load() ?? current
+                    try? GhostPairingStore.save(current, service: profile.keychainService)
+                    record = GhostPairingStore.load(service: profile.keychainService) ?? current
                     continue
                 } else {
                     status = "Session expired. Pair again."
@@ -176,6 +190,7 @@ import Foundation
                 vmId: selected.sessionId,
                 vmAuthToken: selected.vm.vmAuthToken,
                 nodeId: current.node_id,
+                profile: profile,
                 onRegistered: { [weak self] in
                     guard let self else { return }
                     self.sessionRegistered = true
@@ -185,7 +200,16 @@ import Foundation
                 },
                 onInvoke: { [weak self] message in
                     guard let self else { return nil }
-                    return await self.dispatcher.handleMessage(message)
+                    if let handler = self.handler {
+                        return await handler.handleMessage(message)
+                    }
+                    guard let id = message["id"] as? String, !id.isEmpty else { return nil }
+                    return [
+                        "method": "link.result",
+                        "id": id,
+                        "ok": false,
+                        "error": "device handler unavailable",
+                    ]
                 }
             )
             activeSession = session
@@ -197,7 +221,7 @@ import Foundation
 
             switch outcome {
             case .unpaired:
-                try? GhostPairingStore.clear()
+                try? GhostPairingStore.clear(service: profile.keychainService)
                 record = nil
                 paired = false
                 nodeId = ""
@@ -231,7 +255,7 @@ import Foundation
         req.httpMethod = "GET"
         req.setValue("Bearer \(rec.access_token)", forHTTPHeaderField: "Authorization")
         req.setValue("1.0.0", forHTTPHeaderField: "X-API-Version")
-        req.setValue(GhostLinkProtocol.userAgent, forHTTPHeaderField: "User-Agent")
+        req.setValue(profile.userAgent, forHTTPHeaderField: "User-Agent")
         do {
             let (data, resp) = try await http.data(for: req)
             let code = (resp as? HTTPURLResponse)?.statusCode
@@ -254,7 +278,7 @@ import Foundation
         req.httpBody = bodyData
         req.setValue("Bearer hatch_refresh:\(rawRefresh)", forHTTPHeaderField: "Authorization")
         req.setValue("application/json", forHTTPHeaderField: "Content-Type")
-        req.setValue(GhostLinkProtocol.userAgent, forHTTPHeaderField: "User-Agent")
+        req.setValue(profile.userAgent, forHTTPHeaderField: "User-Agent")
         do {
             let (data, resp) = try await http.data(for: req)
             guard (resp as? HTTPURLResponse)?.statusCode == 200 else { return nil }
@@ -264,3 +288,14 @@ import Foundation
         }
     }
 }
+
+#if os(iOS)
+extension GhostLink {
+    /// Installs the phone implementation that `GhostDispatcher` calls.
+    /// Every invoke continues to flow through `GhostDispatcher` and `GhostSafetyGate`.
+    func attach(phone: (any GhostPhone)?) {
+        configure(profile: .iPhone)
+        attach(handler: GhostDispatcher(phone: phone ?? UnavailableGhostPhone()))
+    }
+}
+#endif

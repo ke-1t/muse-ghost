@@ -9,6 +9,30 @@
 
 import Foundation
 
+/// Identity and command registration profile supplied to `GhostLink` / `GhostNoiseSession`.
+/// Shared by both iPhone (`GhostLinkProfile.iPhone`) and Mac (`GhostLinkProfile.mac`).
+struct GhostLinkProfile {
+    let displayName: String
+    let modelId: String
+    let platform: String
+    let version: String
+    let userAgent: String
+    let keychainService: String
+    let metadata: [String: String]
+    let commandsV2: () -> [String: Any]
+
+    static let unconfigured = GhostLinkProfile(
+        displayName: GhostLinkProtocol.displayName,
+        modelId: GhostLinkProtocol.modelId,
+        platform: "linux",
+        version: GhostLinkProtocol.version,
+        userAgent: GhostLinkProtocol.userAgent,
+        keychainService: GhostPairingStore.defaultService,
+        metadata: ["model_name": GhostLinkProtocol.displayName],
+        commandsV2: { [:] }
+    )
+}
+
 /// Wire-level protocol builders and parsers for the Muse Gadget control stream.
 enum GhostLinkProtocol {
     static let displayName = "MuseGhost iPhone"
@@ -16,22 +40,22 @@ enum GhostLinkProtocol {
     static let version = "1.0.0"
     static let userAgent = "museghost-ios/" + version
 
-    /// `link.register` request declaring strictly the `GhostCommand` set and nothing more.
-    static func registerMessage(id: String, nodeId: String) -> [String: Any] {
+    /// `link.register` request declaring strictly the profile's command set and nothing more.
+    static func registerMessage(id: String, nodeId: String, profile: GhostLinkProfile) -> [String: Any] {
         [
             "type": "req",
             "id": id,
             "method": "link.register",
             "params": [
                 "node_id": nodeId,
-                "display_name": displayName,
-                "platform": "linux",
-                "version": version,
+                "display_name": profile.displayName,
+                "platform": profile.platform,
+                "version": profile.version,
                 "device_family": "gadget",
-                "model_id": modelId,
-                "metadata": ["model_name": displayName],
+                "model_id": profile.modelId,
+                "metadata": profile.metadata,
                 "is_wakeup_supported": false,
-                "commands_v2": GhostCommand.commandsV2,
+                "commands_v2": profile.commandsV2(),
             ] as [String: Any],
         ]
     }
@@ -133,6 +157,7 @@ final class GhostNoiseSession {
     private let vmId: String
     private let vmAuthToken: String
     private let nodeId: String
+    private let profile: GhostLinkProfile
     private let onRegistered: @MainActor () -> Void
     private let onInvoke: @MainActor ([String: Any]) async -> [String: Any]?
 
@@ -152,6 +177,7 @@ final class GhostNoiseSession {
         vmId: String,
         vmAuthToken: String,
         nodeId: String,
+        profile: GhostLinkProfile = .unconfigured,
         onRegistered: @escaping @MainActor () -> Void,
         onInvoke: @escaping @MainActor ([String: Any]) async -> [String: Any]?
     ) {
@@ -159,6 +185,7 @@ final class GhostNoiseSession {
         self.vmId = vmId
         self.vmAuthToken = vmAuthToken
         self.nodeId = nodeId
+        self.profile = profile
         self.onRegistered = onRegistered
         self.onInvoke = onInvoke
     }
@@ -187,7 +214,7 @@ final class GhostNoiseSession {
 
         var req = URLRequest(url: url)
         req.setValue("Bearer \(vmAuthToken)", forHTTPHeaderField: "Authorization")
-        req.setValue(GhostLinkProtocol.userAgent, forHTTPHeaderField: "User-Agent")
+        req.setValue(profile.userAgent, forHTTPHeaderField: "User-Agent")
 
         let cfg = URLSessionConfiguration.ephemeral
         cfg.timeoutIntervalForRequest = 20
@@ -235,7 +262,7 @@ final class GhostNoiseSession {
             for frame in opened.frames { try await task.send(.data(frame)) }
 
             registerId = UUID().uuidString.lowercased()
-            let registerMsg = GhostLinkProtocol.registerMessage(id: registerId, nodeId: nodeId)
+            let registerMsg = GhostLinkProtocol.registerMessage(id: registerId, nodeId: nodeId, profile: profile)
             let framed = try GhostControlFraming.encode(registerMsg)
             guard framed.count <= GhostControlFraming.maxControlMessageBytes else {
                 return .closed("register message too large")

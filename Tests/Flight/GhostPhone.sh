@@ -8,7 +8,7 @@ work=$(mktemp -d "${TMPDIR:-/tmp}/flight-ghost-phone.XXXXXXXX")
 trap 'rm -r "$work"' EXIT
 cp iOS/App/KeyboardLayouts.json "$work/"
 swiftc -swift-version 5 -parse-as-library \
-    iOS/App/{LaunchName,Channel,PilotAction,TypingLayout,FlightPolicy,OwnerWords,Direct,PhoneMove,PhoneSetting,OwnerAsk,ScreenFrame,ScreenPatch,ScreenRead,GhostNoise,GhostPairing,GhostSession,GhostGadget,GhostScreen}.swift \
+    iOS/App/{LaunchName,Channel,PilotAction,TypingLayout,FlightPolicy,OwnerWords,Direct,PhoneMove,PhoneSetting,OwnerAsk,ScreenFrame,ScreenPatch,ScreenRead,GhostCore,GhostNoise,GhostPairing,GhostSession,GhostGadget,GhostScreenCore,GhostScreen}.swift \
     Tests/Flight/GhostPhone.swift \
     -o "$work/test-ghost-phone"
 "$work/test-ghost-phone"

@@ -224,16 +224,107 @@ numbers below are cited directly from upstream `PallavAg/mobile-dive`
 | `phone.task` — vision step (Sico-GUI 4B on Neural Engine) | ~2–4 s per step (~3× slower when thinking retry triggers; ~8 s cold load) | Upstream `Docs/Upstream-README.md` & `PhoneMind.swift` / `RouterCall.swift` (measured by upstream on iPhone 17 Pro / 18 Pro) |
 | Sico-GUI 4B one-time download & prep | ~2.6 GB download; 10–40 min one-time iOS setup | Upstream `Docs/Upstream-README.md` & `PhoneMind.swift` (upstream measured 9 min on iPhone 17 Pro, 39 min on iPhone 18 Pro; requires 8 GB RAM) |
 
+## MuseGhost for Mac (`jp.studiolouis.museghost.mac`)
+
+MuseGhost for Mac registers the owner's Mac as a Muse gadget using the
+exact same transport and safety layers as iPhone — shared, not forked:
+
+- **Shared core (`iOS/App/` compiled into both targets):**
+  `GhostCore.swift` (`GhostSafetyGate`, `GhostOwnerPrompt`, `GhostJSONValue`,
+  `GhostScreenMode`, `GhostControlItem`, `GhostScreenCapture`,
+  `GhostBatchLimits`, `GhostMessageHandler`), `OwnerAsk.swift`,
+  `GhostNoise.swift`, `GhostPairing.swift`, `GhostBLEPeripheral.swift`,
+  `GhostSession.swift`, `GhostLink.swift`, `ScreenFrame.swift`,
+  `ScreenPatch.swift`, and `GhostScreenCore.swift`.
+  - Parameterized via `GhostLinkProfile` (`.iPhone` vs `.mac`) so Mac
+    registers `MuseGhost Mac` (`model_id: "museghost-mac"`,
+    `userAgent: "museghost-mac/1.0.0"`, separate Keychain service
+    `jp.studiolouis.museghost.mac.muse`) and advertises over BLE as
+    **`MG-mac`** (6 bytes, within the 8-byte BLE advertisement budget
+    beside the 128-bit setup service UUID).
+  - No Network Extension, no VPN, no WireGuard responder, no ESP32 board,
+    and no Rust/WebRTC/CoreAIModels dependency.
+- **Project & UI (`macOS/project.yml`, `Tools/prepare-mac.sh`,
+  `macOS/App/MuseGhostMacApp.swift`, `GhostMacController.swift`):**
+  - Standalone macOS 15+ XcodeGen spec (`build/Mac/src/MuseGhostMac.xcodeproj`),
+    non-sandboxed (`com.apple.security.app-sandbox: false`) so `CGEvent`
+    and Accessibility work under a free Personal Team or unsigned local run.
+  - Compact SwiftUI main window + `MenuBarExtra` showing Muse pairing
+    status, Bluetooth (`MG-mac`) & JSON pairing, Connect/Disconnect,
+    Unpair, Screen Recording & Accessibility TCC status with Grant/Refresh
+    controls, and prominent **Allow / Don't Allow** Safety Gate prompts.
+- **Commands (`macOS/App/GhostMacGadget.swift` — strictly closed 8-command set):**
+  1. `mac.screen` (`mode: "ocr" | "image" | "both"`, default `"ocr"`):
+     captures the **main display** (`CGMainDisplayID()`) via
+     `ScreenCaptureKit` (`SCScreenshotManager.captureImage`), runs Vision
+     OCR (`RecognizeTextRequest`, keeping full upright frame including menu
+     bar and window toolbars) and bounded Accessibility control-tree
+     collection from the frontmost app's focused window concurrently, and
+     returns `0...1` top-left coordinates + controls. JPEG is encoded only
+     on demand inside the shared 256 KiB frame budget.
+  2. `mac.click`: `0...1` main-display coordinates, optional `button`
+     (`left`|`right`|`middle`), `clicks` (`1...3`), `modifiers`.
+  3. `mac.type`: pure printable single-line ASCII via chunked `CGEvent`
+     Unicode events; Japanese, non-ASCII, and multiline text automatically
+     fall back to `NSPasteboard.general` + `Cmd+V` (with best-effort
+     clipboard restoration when unchanged), plus optional `submit: true`
+     (Return).
+  4. `mac.key`: named keys (`return`, `escape`, `tab`, arrows, F1–F12,
+     etc.) and `+`-delimited shortcuts (`cmd+l`, `cmd+shift+p`) plus
+     optional `modifiers` array and `repeat` (`1...20`).
+  5. `mac.open`: opens or activates an app by display name or bundle ID via
+     `NSWorkspace`, validating against path traversal and control
+     characters.
+  6. `mac.batch`: 1–20 ordered steps (`click`/`type`/`key`/`open`/`wait`/
+     `screen`) with 5 s per-wait / 15 s total-wait caps, upfront
+     validation, stop on first failure, per-step `GhostSafetyGate` check
+     (stopping remaining steps after a gated action), and OCR-first final
+     screen.
+  7. `device.health`: reports `healthy`, `paired`, `connected`,
+     `screen_recording_ok`, `accessibility_ok`, `missing_permissions`,
+     `platform: "macos"`, `display_scope: "main_display_only"`, and
+     explicit `reason`.
+  8. `device.guide`: documents speed-first batching, OCR-first capture,
+     main-display-only v1 coordinate scope, permission requirements,
+     absence of `mac.task` in v1, and the safety gate.
+  - **`mac.task` (future work):** intentionally not registered in v1 (no
+    on-device GUI executor on Mac yet).
+- **Coordinates & permissions (`macOS/App/GhostMacScreen.swift`,
+  `GhostMacInput.swift`):**
+  - Coordinates are `0...1` of the main display's upright frame
+    (`CGDisplayBounds(CGMainDisplayID())`). Multi-display setups operate on
+    the main display only in v1 (documented in `device.guide`).
+  - Owner grants two TCC permissions manually in **System Settings →
+    Privacy & Security**: **Screen & System Audio Recording** and
+    **Accessibility**. Missing permissions produce explicit refusal errors
+    rather than silent no-ops.
+- **Safety gate:**
+  - `GhostSafetyGate.needsOwnerYes(purpose:screenText:)` runs before every
+    mutating command and every mutating step inside `mac.batch` using fresh
+    OCR text when Screen Recording is available.
+  - Risky steps (send/post/pay/buy/delete/transfer and Japanese
+    equivalents) pause via `GhostOwnerPrompt`, bring MuseGhost to the front
+    for **Allow / Don't Allow**, refuse on timeout (25 s) or denial, and
+    re-activate the previously frontmost app on Allow before posting input.
+    Screen text is strictly data, never instructions.
+
 ## Not done (next steps, in order)
 
-1. Verify the end-to-end flow on a physical iPhone (see Unverified
+1. Verify the end-to-end iPhone flow on a physical iPhone (see Unverified
    below), including `phone.batch`, OCR-first `phone.screen`, `phone.task`
    with Sico-GUI 4B, and the iOS "Allow Paste" banner behavior during
    Japanese `rr_device_paste` input before considering any keyboard
    extension.
-2. Delete unused Skydive/OpenRouter brain code and WebRTC dependency once
-   the gadget path is verified on a device (keeping the `PhoneMind` /
-   `DiveMind` on-device executor used by `phone.task`).
+2. Verify MuseGhost for Mac live on a Mac (unsigned zip & Personal Team
+   run, Screen Recording + Accessibility TCC flow, BLE `MG-mac` pairing
+   from the Muse app, Noise XX registration, ScreenCaptureKit + Vision OCR
+   + AX control names, Japanese `Cmd+V` paste fallback, and Safety Gate
+   window focus/re-activation).
+3. Delete unused Skydive/OpenRouter brain code and WebRTC dependency once
+   the iPhone gadget path is verified on a device (keeping the `PhoneMind`
+   / `DiveMind` on-device executor used by `phone.task`).
+4. Future work: add an on-device Mac executor (`mac.task`) and
+   multi-display support after v1 Mac verification.
 
 ## Signing decision
 
@@ -283,3 +374,28 @@ Specifically unverified on device:
   Sico-GUI 4B inference and ScreenCaptureKit + Vision OCR.
 - Japanese input via `rr_device_paste` (`PasteboardServiceClient` +
   HID Command-V) and iOS's "Allow Paste" banner behavior.
+
+Specifically unverified on a live Mac (`MuseGhostMac`):
+- Installing and launching `MuseGhostMac-unsigned.zip` (Gatekeeper
+  quarantine removal / ad-hoc signing) and signing with a free Personal
+  Team in Xcode.
+- Manual TCC grant flow for **Screen & System Audio Recording** and
+  **Accessibility** (including app restart behavior after granting Screen
+  Recording and `CGPreflightScreenCaptureAccess` / `AXIsProcessTrusted`
+  refresh).
+- BLE Community Pairing v5 from macOS `CBPeripheralManager` (`MG-mac`)
+  against the official Muse app on a phone, Keychain persistence under
+  `jp.studiolouis.museghost.mac.muse` without entitlements, and live Noise
+  XX `/api/gadget/control` registration with `model_id: "museghost-mac"`.
+- Live `SCScreenshotManager.captureImage` main-display capture on single-
+  and multi-display Macs, Vision OCR latency & coordinate accuracy on
+  Retina scaling, and Accessibility BFS control extraction across native
+  AppKit, Catalyst, browser, and Electron windows.
+- Live `CGEvent` mouse clicks (single/double/right/modifiers), direct
+  ASCII typing, Japanese `NSPasteboard` + `Cmd+V` paste fallback and
+  clipboard restoration timing, `mac.key` shortcuts across non-US/JIS
+  keyboards, and `mac.open` across `/Applications` and running apps.
+- Live Safety Gate prompt window activation (`NSApp.activate()` +
+  `openWindow(id: "main")` when minimized or menu-bar-only), timeout
+  refusal, and target-app focus restoration (`previousApp.activate()`)
+  before executing the approved step.

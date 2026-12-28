@@ -68,3 +68,45 @@ jobs:
         with:
           name: MuseGhost-unsigned-ipa
           path: build/MuseGhost-unsigned.ipa
+
+  build-macos:
+    runs-on: xcode-27
+    timeout-minutes: 30
+    env:
+      DEVELOPER_DIR: /Applications/Xcode_27.3.app/Contents/Developer
+    steps:
+      - uses: actions/checkout@v5
+
+      - name: Toolchain
+        run: |
+          xcodebuild -version
+          swiftc --version
+
+      - name: Install XcodeGen
+        run: brew install xcodegen
+
+      - name: Prepare macOS project
+        run: bash Tools/prepare-mac.sh
+
+      - name: Build unsigned for generic macOS
+        run: |
+          xcodebuild \
+            -project build/Mac/src/MuseGhostMac.xcodeproj \
+            -scheme MuseGhostMac \
+            -configuration Debug \
+            -destination 'generic/platform=macOS' \
+            CODE_SIGNING_ALLOWED=NO \
+            -derivedDataPath build/Mac/DerivedData \
+            build
+
+      - name: Package unsigned macOS app
+        run: |
+          app=$(find build/Mac/DerivedData/Build/Products -maxdepth 2 -name '*.app' | head -1)
+          echo "app: $app"
+          test -n "$app"
+          ditto -c -k --sequesterRsrc --keepParent "$app" build/MuseGhostMac-unsigned.zip
+
+      - uses: actions/upload-artifact@v4
+        with:
+          name: MuseGhostMac-unsigned-zip
+          path: build/MuseGhostMac-unsigned.zip

@@ -1,0 +1,58 @@
+name: MuseGhostMac
+options:
+  deploymentTarget:
+    macOS: '15.0'
+settings:
+  base:
+    CODE_SIGN_STYLE: Automatic
+    SWIFT_VERSION: '5.0'
+    SWIFT_STRICT_CONCURRENCY: minimal
+    ENABLE_DEBUG_DYLIB: NO
+    MARKETING_VERSION: '1.0'
+    CURRENT_PROJECT_VERSION: "45"
+    ENABLE_USER_SCRIPT_SANDBOXING: YES
+    DEAD_CODE_STRIPPING: YES
+    MACOSX_DEPLOYMENT_TARGET: '15.0'
+targets:
+  MuseGhostMac:
+    type: application
+    platform: macOS
+    sources: [App, Shared]
+    settings:
+      base:
+        PRODUCT_BUNDLE_IDENTIFIER: jp.studiolouis.museghost.mac
+        PRODUCT_NAME: MuseGhostMac
+        SWIFT_ACTIVE_COMPILATION_CONDITIONS: "$(inherited) MUSEGHOST_MAC"
+        COMBINE_HIDPI_IMAGES: YES
+    entitlements:
+      path: MuseGhostMac.entitlements
+      properties:
+        com.apple.security.app-sandbox: false
+    info:
+      path: Info.plist
+      properties:
+        CFBundleDisplayName: MuseGhost
+        CFBundleName: MuseGhostMac
+        CFBundleVersion: $(CURRENT_PROJECT_VERSION)
+        CFBundleShortVersionString: $(MARKETING_VERSION)
+        LSMinimumSystemVersion: $(MACOSX_DEPLOYMENT_TARGET)
+        NSPrincipalClass: NSApplication
+        NSBluetoothAlwaysUsageDescription: Pair this Mac as a Muse gadget over Bluetooth.
+        NSScreenCaptureUsageDescription: Let your Muse see your Mac screen when you ask for help.
+    dependencies:
+      - sdk: AppKit.framework
+      - sdk: ApplicationServices.framework
+      - sdk: CoreBluetooth.framework
+      - sdk: CoreGraphics.framework
+      - sdk: ImageIO.framework
+      - sdk: ScreenCaptureKit.framework
+      - sdk: Security.framework
+      - sdk: UniformTypeIdentifiers.framework
+      - sdk: Vision.framework
+schemes:
+  MuseGhostMac:
+    build:
+      targets:
+        MuseGhostMac: all
+    archive:
+      config: Release
