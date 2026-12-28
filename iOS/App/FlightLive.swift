@@ -97,6 +97,7 @@ import AVFAudio
     @Published private(set) var brain=Brain.chosen
     private var connected:Bool {
         switch brain {
+        case .boo:BooLink.shared.paired
         case .skydive:account.signedIn
         case .mix:RouterVault.saved
         case .phone:PhoneMind.shared.state == .ready
@@ -109,13 +110,10 @@ import AVFAudio
         Brain.chosen=next;brain=next;signedIn=connected;lastAnswer=nil;dismissError()
     }
     private func dial()->any PhoneCall {
-        switch brain {
-        case .skydive:return PhoneSession()
-        case .mix:return RouterCall(setup:.saved)
-        case .phone:
-            MindLog.began("\(FlightReport.heading(nil)) · \(FlightReport.device) · \(PhoneMind.shared.facts) · \(MindLog.vitals())")
-            return RouterCall(here:.shared)
-        }
+        // BooDive: upstream brains (Skydive/OpenRouter/Local) are disabled
+        // and never dial. Boo arrives over the gadget link (BooGadget.swift)
+        // instead of a call, so every path returns the inert BooCall.
+        return BooCall()
     }
     private var knownPhase="idle"
     init(){
