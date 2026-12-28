@@ -1,5 +1,6 @@
 // MuseGhost: live PhoneCall + GhostPhone bridge backed by FlightLive's
-// existing session, ScreenCaptureKit capture, OwnerAsk UI and input gate.
+// existing session, ScreenCaptureKit capture, OwnerAsk UI, input gate,
+// iOS ControlNames, and upstream PhoneMind (Sico-GUI 4B) on-device executor.
 // New code for this fork, Apache-2.0.
 import CoreGraphics
 import Foundation
@@ -52,6 +53,7 @@ final class GhostVoice: VoiceInput, @unchecked Sendable {
     var valid: (() -> Bool)?
     var clear: (() -> Bool)?
     var tunnelOK: (() -> Bool)?
+    var controls: (() async -> ControlNames?)?
     var perform: ((Gesture) async throws -> Bool)?
     var onConnected: (() async throws -> Void)?
     var onAnswer: ((String) -> Void)?
@@ -68,7 +70,7 @@ final class GhostVoice: VoiceInput, @unchecked Sendable {
     private var closed = false
     private var capture: PhoneCapture?
     private var lastActivity = 0.0
-    private var cachedOCR: (frameAt: Double, text: String) = (0, "")
+    private var cachedScreen: (frameAt: Double, text: String, controls: [GhostControlItem]) = (0, "", [])
     private var endContinuation: CheckedContinuation<Void, Never>?
 
     func connect(account: GlideAccount, capture: PhoneCapture, earlier: String?) async throws {
@@ -125,11 +127,11 @@ final class GhostVoice: VoiceInput, @unchecked Sendable {
     func changeView(_ revision: UInt64, after time: Double) {
         _ = revision
         _ = time
-        cachedOCR = (0, "")
+        cachedScreen = (0, "", [])
     }
 
     func fence() {
-        cachedOCR = (0, "")
+        cachedScreen = (0, "", [])
     }
 
     func say(_ text: String) -> Bool {
@@ -148,7 +150,7 @@ final class GhostVoice: VoiceInput, @unchecked Sendable {
         active = false
         microphone.stop()
         capture = nil
-        cachedOCR = (0, "")
+        cachedScreen = (0, "", [])
         ownerPrompt.cancelAll { [weak self] ask in
             self?.onAsked?(ask)
         }
@@ -157,49 +159,63 @@ final class GhostVoice: VoiceInput, @unchecked Sendable {
         cont?.resume()
     }
 
-    // MARK: - GhostPhone operations
-
-    var screenText: String { cachedOCR.text }
-
-    func currentScreenText() async -> String {
-        guard active, !closed, valid?() == true, tunnelOK?() == true,
-              let capture, let image = capture.latestFrame,
-              ScreenFrame.hasContrast(image) else {
-            return cachedOCR.text
-        }
-        let frameAt = capture.lastFrameAt
-        if frameAt > 0, cachedOCR.frameAt == frameAt {
-            return cachedOCR.text
-        }
-        let text = await Self.recognizeText(in: image)
-        if active, !closed {
-            cachedOCR = (frameAt, text)
-        }
-        return text
+    fileprivate func touchActivity() {
+        lastActivity = ProcessInfo.processInfo.systemUptime
     }
 
-    func captureScreenJPEG() async -> Data? {
+    fileprivate func currentFrame() -> CGImage? {
         guard active, !closed, valid?() == true, tunnelOK?() == true,
               let capture, let image = capture.latestFrame,
               ScreenFrame.hasContrast(image) else {
             return nil
         }
-        lastActivity = ProcessInfo.processInfo.systemUptime
-        counters["screen", default: 0] += 1
-        let frameAt = capture.lastFrameAt
-        let text: String
-        if frameAt > 0, cachedOCR.frameAt == frameAt {
-            text = cachedOCR.text
-        } else {
-            text = await Self.recognizeText(in: image)
-            if active, !closed {
-                cachedOCR = (frameAt, text)
-            }
+        return image
+    }
+
+    // MARK: - GhostPhone operations
+
+    var screenText: String { cachedScreen.text }
+
+    func currentScreenText() async -> String {
+        guard let (text, _) = await readOCRAndControls() else {
+            return cachedScreen.text
         }
-        let budget = GhostScreen.jpegByteBudget(ocrText: text)
-        return await Task.detached(priority: .userInitiated) {
-            GhostScreen.encodeJPEG(image, maxBytes: budget)
-        }.value
+        return text
+    }
+
+    func captureScreen(mode: GhostScreenMode) async -> GhostScreenCapture? {
+        guard active, !closed, valid?() == true, tunnelOK?() == true,
+              let capture, let image = capture.latestFrame,
+              ScreenFrame.hasContrast(image) else {
+            return nil
+        }
+        touchActivity()
+        counters["screen", default: 0] += 1
+
+        switch mode {
+        case .ocr:
+            let (text, controlItems) = await ocrAndControls(for: image, frameAt: capture.lastFrameAt)
+            return GhostScreenCapture(mode: .ocr, text: text, controls: controlItems, jpeg: nil)
+        case .image:
+            let budget = GhostScreen.jpegByteBudget(ocrText: "")
+            let jpeg = await Task.detached(priority: .userInitiated) {
+                GhostScreen.encodeJPEG(image, maxBytes: budget)
+            }.value
+            guard let jpeg else { return nil }
+            return GhostScreenCapture(mode: .image, text: nil, controls: [], jpeg: jpeg)
+        case .both:
+            let (text, controlItems) = await ocrAndControls(for: image, frameAt: capture.lastFrameAt)
+            let budget = GhostScreen.jpegByteBudget(ocrText: text, controls: controlItems)
+            let jpeg = await Task.detached(priority: .userInitiated) {
+                GhostScreen.encodeJPEG(image, maxBytes: budget)
+            }.value
+            guard let jpeg else { return nil }
+            return GhostScreenCapture(mode: .both, text: text, controls: controlItems, jpeg: jpeg)
+        }
+    }
+
+    func captureScreenJPEG() async -> Data? {
+        await captureScreen(mode: .both)?.jpeg
     }
 
     func performGesture(_ gesture: Gesture) async throws -> Bool {
@@ -215,7 +231,7 @@ final class GhostVoice: VoiceInput, @unchecked Sendable {
         guard valid?() == true else {
             throw GhostPhoneError("screen unavailable")
         }
-        lastActivity = ProcessInfo.processInfo.systemUptime
+        touchActivity()
         if !gesture.navigation {
             let limit = ProcessInfo.processInfo.systemUptime + 4
             while active, !closed, !ownerPrompt.isWaiting, clear?() == false,
@@ -247,7 +263,7 @@ final class GhostVoice: VoiceInput, @unchecked Sendable {
     }
 
     func askOwner(_ ask: OwnerAsk) async -> Bool {
-        lastActivity = ProcessInfo.processInfo.systemUptime
+        touchActivity()
         let allowed = await ownerPrompt.ask(
             ask,
             isSessionOpen: { self.active && !self.closed && self.tunnelOK?() == true },
@@ -260,15 +276,154 @@ final class GhostVoice: VoiceInput, @unchecked Sendable {
                 self.onAsked?(request)
             }
         )
-        lastActivity = ProcessInfo.processInfo.systemUptime
+        touchActivity()
         return allowed
     }
 
-    private static func recognizeText(in image: CGImage) async -> String {
+    func runTask(
+        _ request: GhostTaskRequest,
+        healthProvider: @escaping @MainActor () -> GhostHealth
+    ) async -> GhostTaskResult {
+        touchActivity()
+        counters["task", default: 0] += 1
+        let env = GhostCallTaskEnvironment(call: self, healthProvider: healthProvider)
+        let executor = GhostTaskExecutor(environment: env)
+        let result = await executor.run(request)
+        touchActivity()
+        return result
+    }
+
+    static func localModelStatus() -> GhostLocalModelStatus {
+        let mind = PhoneMind.shared
+        if mind.mending != nil || mind.again != nil {
+            return .repairing
+        }
+        switch mind.state {
+        case .missing:
+            #if canImport(DiveMind)
+            return .unsupported("requires an iPhone with 8 GB RAM")
+            #else
+            return .unsupported("DiveMind is not included in this build")
+            #endif
+        case .waiting:
+            return PhoneMind.here ? .notPrepared : .notDownloaded
+        case .downloading(let bytes):
+            let total = max(1, Int64(MindDownload.bytes))
+            let pct = Int(min(100, max(0, (bytes * 100) / total)))
+            return .downloading(percent: pct)
+        case .preparing(_, let part):
+            return .preparing(part: part)
+        case .ready:
+            if mind.jammed {
+                return .failed("iOS could not open the prepared model; restart or set it up again")
+            }
+            return .ready
+        case .failed(let why):
+            return .failed(why)
+        }
+    }
+
+    // MARK: - Private OCR & ControlNames helpers
+
+    private func readOCRAndControls() async -> (String, [GhostControlItem])? {
+        guard active, !closed, valid?() == true, tunnelOK?() == true,
+              let capture, let image = capture.latestFrame,
+              ScreenFrame.hasContrast(image) else {
+            return nil
+        }
+        return await ocrAndControls(for: image, frameAt: capture.lastFrameAt)
+    }
+
+    private func fetchControls() async -> ControlNames? {
+        guard let controls else { return nil }
+        return await controls()
+    }
+
+    private func ocrAndControls(for image: CGImage, frameAt: Double) async -> (String, [GhostControlItem]) {
+        if frameAt > 0, cachedScreen.frameAt == frameAt {
+            return (cachedScreen.text, cachedScreen.controls)
+        }
+        let upright = image.height >= image.width
+        async let ocrRead = Self.recognizeRead(in: image)
+        async let rawControls = fetchControls()
+        let read = await ocrRead
+        let controlItems = GhostScreen.controlItems(from: await rawControls, upright: upright)
+        let text = GhostScreen.formatOCR(read, controls: controlItems)
+        if active, !closed {
+            cachedScreen = (frameAt, text, controlItems)
+        }
+        return (text, controlItems)
+    }
+
+    private static func recognizeRead(in image: CGImage) async -> ScreenRead {
         await Task.detached(priority: .userInitiated) {
-            guard let read = try? await ScreenRead.of(image) else { return "" }
-            return GhostScreen.formatOCR(read)
+            (try? await ScreenRead.of(image)) ?? ScreenRead([], nil)
         }.value
+    }
+}
+
+/// Wires `GhostTaskExecutor` directly to the live `GhostCall` and upstream
+/// `PhoneMind.shared` (Sico-GUI 4B) without rewriting the model runner.
+@MainActor private final class GhostCallTaskEnvironment: GhostTaskEnvironment {
+    private weak var call: GhostCall?
+    private let healthProvider: @MainActor () -> GhostHealth
+
+    init(call: GhostCall, healthProvider: @escaping @MainActor () -> GhostHealth) {
+        self.call = call
+        self.healthProvider = healthProvider
+    }
+
+    var health: GhostHealth { healthProvider() }
+    var modelStatus: GhostLocalModelStatus { GhostCall.localModelStatus() }
+    var thinksAlways: Bool { PhoneMind.shared.thinks }
+    var typingLayout: TypingLayout { TypingLayout.current }
+
+    func currentScreenText() async -> String {
+        guard let call else { return "" }
+        return await call.currentScreenText()
+    }
+
+    func currentControls() async -> ControlNames? {
+        guard let call, let image = call.currentFrame(), let fetch = call.controls else { return nil }
+        guard let names = await fetch(), names.ok else { return nil }
+        let upright = image.height >= image.width
+        if let controlsUpright = names.upright, controlsUpright != upright { return nil }
+        return names
+    }
+
+    func captureFinalScreen() async -> GhostScreenCapture? {
+        guard let call else { return nil }
+        return await call.captureScreen(mode: .ocr)
+    }
+
+    func askLocalModel(prompt: String, thinking: Bool) async throws -> String {
+        guard let call, let image = call.currentFrame() else {
+            throw GhostPhoneError("screen unavailable")
+        }
+        call.touchActivity()
+        let answer = try await PhoneMind.shared.ask(image, prompt, thinking: thinking)
+        call.touchActivity()
+        return answer.text
+    }
+
+    func chooseLocalControl(list: MindList, trail: String, again: Bool) async throws -> GhostLocalChoice? {
+        guard PhoneMind.shared.awake, let call else { return nil }
+        call.touchActivity()
+        let result = try await PhoneMind.shared.choose(list, trail, again: again)
+        call.touchActivity()
+        return GhostLocalChoice(pick: result.pick, taps: result.taps, done: result.done)
+    }
+
+    func perform(_ gesture: Gesture) async throws -> Bool {
+        guard let call else {
+            throw GhostPhoneError("MuseGhost is not waiting for commands")
+        }
+        return try await call.performGesture(gesture)
+    }
+
+    func askOwner(_ ask: OwnerAsk) async -> Bool {
+        guard let call else { return false }
+        return await call.askOwner(ask)
     }
 }
 
@@ -287,7 +442,8 @@ final class GhostVoice: VoiceInput, @unchecked Sendable {
             paired: link.paired && PairStore.present,
             connected: link.connected,
             tunnelOK: live?.ghostTunnelOK == true,
-            waiting: live?.ghostWaiting == true
+            waiting: live?.ghostWaiting == true,
+            localModelReady: GhostCall.localModelStatus().isReady
         )
     }
 
@@ -305,6 +461,11 @@ final class GhostVoice: VoiceInput, @unchecked Sendable {
         return await call.captureScreenJPEG()
     }
 
+    func captureScreen(mode: GhostScreenMode) async -> GhostScreenCapture? {
+        guard let call = live?.activeGhostCall else { return nil }
+        return await call.captureScreen(mode: mode)
+    }
+
     func perform(_ gesture: Gesture) async throws -> Bool {
         guard let call = live?.activeGhostCall else {
             throw GhostPhoneError("MuseGhost is not waiting for commands")
@@ -315,5 +476,18 @@ final class GhostVoice: VoiceInput, @unchecked Sendable {
     func askOwner(_ ask: OwnerAsk) async -> Bool {
         guard let call = live?.activeGhostCall else { return false }
         return await call.askOwner(ask)
+    }
+
+    func runTask(_ request: GhostTaskRequest) async -> GhostTaskResult {
+        guard let call = live?.activeGhostCall else {
+            return GhostTaskResult.refused(
+                outcome: .unavailable,
+                error: health.refusalReason ?? "MuseGhost is not waiting for commands",
+                maxSteps: request.maxSteps
+            )
+        }
+        return await call.runTask(request) { [weak self] in
+            self?.health ?? GhostHealth(paired: false, connected: false, tunnelOK: false, waiting: false)
+        }
     }
 }

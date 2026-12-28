@@ -2,18 +2,16 @@ import Foundation
 
 /// Who runs the phone.
 enum Brain: String, CaseIterable, Sendable {
-    /// MuseGhost fork: Skydive/OpenRouter/Local are disabled. Only `ghost`
-    /// (the owner's Muse, via the gadget layer in GhostGadget.swift) runs
-    /// the phone. The upstream cases stay so stored settings still decode.
-    /// Skydive is one OpenAI model that listens, watches and acts. `mix` is a
-    /// speech service and a vision model of the owner's choice, both paid from
-    /// their OpenRouter account. `phone` is a small model on this iPhone with
-    /// Apple's own speech recognition. Nothing leaves the phone.
+    /// MuseGhost fork: `ghost` (the owner's Muse, via the gadget layer in
+    /// GhostGadget.swift) is the default and only selectable brain. The upstream
+    /// on-device Local model (Sico-GUI 4B via PhoneMind) serves as an executor
+    /// under Muse for `phone.task`, not as a user-selectable brain. Skydive and
+    /// OpenRouter remain disabled. Upstream cases stay so stored settings decode.
     case ghost, skydive, mix, phone
     private static let slot = "brain"
     static var chosen: Self {
-        get { UserDefaults.standard.string(forKey: slot).flatMap(Self.init) ?? .ghost }
-        set { UserDefaults.standard.set(newValue.rawValue, forKey: slot) }
+        get { .ghost }
+        set { _ = newValue; UserDefaults.standard.set(Self.ghost.rawValue, forKey: slot) }
     }
     var routed: Bool { self == .mix }
     /// Mobile Dive takes the steps itself, instead of Skydive.

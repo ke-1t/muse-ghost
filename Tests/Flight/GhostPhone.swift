@@ -124,12 +124,31 @@ import Foundation
         phone.screenText = "1. Weather (0.500, 0.200)"
         let dispatcher = GhostDispatcher(phone: phone, typingLayout: { us })
 
-        // phone.screen returns JPEG base64 + OCR text.
+        // phone.screen defaults to OCR-first (no JPEG encoding unless requested).
         let screen = await dispatcher.handleMessage(invoke("phone.screen", id: "s-1"))
-        check((screen?["ok"] as? Bool) == true, "phone.screen succeeds")
+        check((screen?["ok"] as? Bool) == true, "phone.screen default ocr succeeds")
         let sPayload = screen?["payload"] as? [String: Any]
-        check((sPayload?["jpeg_base64"] as? String) == phone.jpegData?.base64EncodedString(), "phone.screen jpeg matches")
+        check((sPayload?["mode"] as? String) == "ocr", "phone.screen defaults to mode ocr")
+        check(sPayload?["jpeg_base64"] == nil, "phone.screen default ocr omits jpeg_base64")
         check((sPayload?["text"] as? String) == "1. Weather (0.500, 0.200)", "phone.screen text matches")
+        check(phone.screenCalls == 0, "phone.screen default ocr does not invoke JPEG capture")
+
+        // phone.screen mode=both returns JPEG base64 + OCR text on demand.
+        let screenBoth = await dispatcher.handleMessage(invoke("phone.screen", id: "s-2", params: ["mode": "both"]))
+        check((screenBoth?["ok"] as? Bool) == true, "phone.screen mode=both succeeds")
+        let sbPayload = screenBoth?["payload"] as? [String: Any]
+        check((sbPayload?["mode"] as? String) == "both", "phone.screen mode=both reported")
+        check((sbPayload?["jpeg_base64"] as? String) == phone.jpegData?.base64EncodedString(), "phone.screen mode=both jpeg matches")
+        check((sbPayload?["text"] as? String) == "1. Weather (0.500, 0.200)", "phone.screen mode=both text matches")
+        check(phone.screenCalls == 1, "phone.screen mode=both called JPEG capture once")
+
+        // phone.screen mode=image returns JPEG base64 only.
+        let screenImg = await dispatcher.handleMessage(invoke("phone.screen", id: "s-3", params: ["mode": "image"]))
+        check((screenImg?["ok"] as? Bool) == true, "phone.screen mode=image succeeds")
+        let siPayload = screenImg?["payload"] as? [String: Any]
+        check((siPayload?["mode"] as? String) == "image", "phone.screen mode=image reported")
+        check((siPayload?["jpeg_base64"] as? String) == phone.jpegData?.base64EncodedString(), "phone.screen mode=image jpeg matches")
+        check(siPayload?["text"] == nil, "phone.screen mode=image omits OCR text")
 
         // phone.tap maps 0...1 fractions, clamping 1.0 to 0.999 for Gesture.valid.
         let tap = await dispatcher.handleMessage(invoke("phone.tap", id: "t-1", params: [
@@ -357,10 +376,10 @@ import Foundation
         check((lockedOut?["ok"] as? Bool) == false, "GhostPhoneError returns ok=false")
         check((lockedOut?["error"] as? String) == "waiting for owner confirmation", "GhostPhoneError message surfaced")
 
-        // Screen unavailable returns clear error.
+        // Screen unavailable returns clear error when image capture fails.
         phone.performError = nil
         phone.jpegData = nil
-        let noScreen = await dispatcher.handleMessage(invoke("phone.screen", id: "s-nil"))
+        let noScreen = await dispatcher.handleMessage(invoke("phone.screen", id: "s-nil", params: ["mode": "both"]))
         check((noScreen?["ok"] as? Bool) == false && (noScreen?["error"] as? String) == "screen unavailable", "nil JPEG returns screen unavailable")
     }
 

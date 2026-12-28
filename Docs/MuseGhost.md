@@ -20,15 +20,18 @@ phone is an external loopback VPN, not an in-app tunnel (see Signing).
   the app can sign with a free Personal Team. Faults MD-20 to MD-23
   and MD-31 now tell the owner to connect WireGuard instead of
   allowing ours.
-- Brains disabled: `Brain.ghost` is the default and the only brain that
-  can run. `FlightLive.dial()` returns `GhostCall` on every path, so
-  Skydive (WebRTC/OpenAI), OpenRouter and Local never connect. Their
-  code stays for now; deleting it is a later cleanup once the gadget
-  path works on a device.
+- Brains disabled: `Brain.ghost` is the default and the only selectable
+  brain. `FlightLive.dial()` returns `GhostCall` on every path, so
+  Skydive (WebRTC/OpenAI) and OpenRouter remain disabled. The upstream
+  on-device Local model (Microsoft Sico-GUI 4B via `PhoneMind`) is reused
+  strictly as an on-device executor under Muse via `phone.task` (prepared
+  from **Settings → Your AI**), never as a user-selectable standalone
+  brain.
 - Gadget layer and live phone wiring (`iOS/App/GhostGadget.swift`,
-  `GhostScreen.swift`, `GhostCall.swift`, `FlightLive.swift`,
-  `Channel.swift`, `FlightDriver.swift`, `Bridge.h`): command specs for
-  `phone.screen/tap/swipe/type/open/home` + `device.health/guide`,
+  `GhostScreen.swift`, `GhostTask.swift`, `GhostCall.swift`,
+  `FlightLive.swift`, `Channel.swift`, `FlightDriver.swift`, `Bridge.h`):
+  command specs for `phone.screen/tap/swipe/type/open/home/batch/task` +
+  `device.health/guide` (10 commands total, strictly closed set),
   `link.invoke` decoding, and `FlightGhostPhone` attached to
   `GhostLink.shared` from `FlightLive.init()` (replacing
   `UnavailableGhostPhone`).
@@ -36,39 +39,76 @@ phone is an external loopback VPN, not an in-app tunnel (see Signing).
     `FlightLive`, reusing the existing `RecoveryTunnel`, `FlightDriver`,
     `PhoneCapture`, foreground-app supervision, `OwnerAsk` UI
     (`LiveView` + `NoticeDesk`), and `FlightLive.deliver` input gate.
-  - **Screen capture + OCR (`phone.screen`):** uses `PhoneCapture.latestFrame`,
-    rejects blank/hidden frames via `ScreenFrame.hasContrast`, runs the
-    existing Vision OCR pipeline (`ScreenRead.of`) formatted with `0...1`
-    upright coordinates (capped to keep room for the image), and encodes
-    a bounded JPEG via `ScreenPatch.photo` stepped down to fit the
-    256 KiB `/api/gadget/control` result budget (`GhostScreen`).
-  - **Input & Japanese typing (`phone.type`):** tries the existing
-    hardware HID typing path (`PhoneMove.typing` / `TypingLayout` ->
-    `rr_device_type_layout`) first. Because `KeyboardLayouts.json` has
-    no Japanese layout, Japanese (and any other text the active layout
-    cannot type) automatically falls back to the existing
-    `RoamRunDevice` clipboard paste mechanism (`rr_device_paste`, which
-    writes `GENERAL_PASTEBOARD` via iOS developer `PasteboardServiceClient`
-    and sends HID Command-V), exposed via `Gesture.paste` through the
-    same `FlightLive.deliver` -> `FlightDriver.issue` gate. No keyboard
-    extension is added. Note: `rr_device_paste` replaces the device
-    pasteboard and iOS may show an "Allow Paste" banner per app.
-    Optional `submit: true` appends `.enter`.
+  - **OCR-first screen capture (`phone.screen`):** accepts
+    `mode: "ocr" | "image" | "both"` and defaults to `"ocr"` when the
+    caller omits `mode`. Uses `PhoneCapture.latestFrame`, rejects
+    blank/hidden frames via `ScreenFrame.hasContrast`, runs Vision OCR
+    (`ScreenRead.of`) and iOS accessibility control names
+    (`FlightDriver.controls()` -> `ControlNames`) concurrently, and
+    returns `0...1` upright coordinates plus touchable control names
+    (capped for budget). JPEG encoding via `ScreenPatch.photo` stepped
+    down inside the 256 KiB `/api/gadget/control` budget (`GhostScreen`)
+    runs only on demand (`mode: "image"` or `"both"`).
+  - **Batched execution (`phone.batch`):** accepts 1–20 ordered steps
+    (`tap`/`swipe`/`type`/`open`/`home`/`wait`/`screen`) with a 5 s
+    per-wait cap and 15 s total-wait cap, validates all steps up front,
+    executes sequentially on-device, stops on the first failure, and
+    returns per-step results plus a final screen (defaulting to OCR).
+    `GhostSafetyGate` evaluates every mutating step before it runs using
+    fresh screen OCR + control names; a gated step stops the batch and
+    asks the owner via `OwnerAsk` exactly as today (deny/timeout aborts
+    without performing; an allowed gated step executes and returns
+    control + fresh screen to Muse before any remaining batched steps).
+  - **Hybrid on-device executor (`phone.task`):** accepts `goal`,
+    optional `plan` hints, optional `constraints`, `max_steps` (default
+    12, hard cap 25), and `timeout_s` (default 45 s, hard cap 90 s).
+    Reuses the upstream Local machinery (`PhoneMind.shared`, `MindStep`,
+    `MindTrail`, `MindList`, `PhoneMove`) without rewriting the model
+    runner so Sico-GUI 4B executes step-by-step on-device at native pace
+    while Muse supervises start, end, and escalations. Hard rules:
+    - `GhostSafetyGate` runs in front of every mutating step (never
+      bypassed after an earlier Allow); send/post/pay/delete always stop
+      for owner Allow / Don't Allow, and timeout/denial refuses and
+      aborts the task immediately with partial progress + final OCR
+      screen.
+    - Step cap and wall-clock cap abort cleanly with partial progress +
+      final OCR screen.
+    - If Sico-GUI 4B is not downloaded or prepared, `phone.task` refuses
+      fast (`outcome: "model_not_ready"`) with instructions to prepare it
+      under **Settings → Your AI**; it never downloads implicitly and
+      never silently falls back to slow per-step Muse invokes.
+    - Reports `steps_taken`, per-step log, `outcome`, `elapsed_ms`, and
+      final OCR screen.
+  - **Input & Japanese typing (`phone.type`, `phone.batch`, `phone.task`):**
+    tries the existing hardware HID typing path (`PhoneMove.typing` /
+    `TypingLayout` -> `rr_device_type_layout`) first. Because
+    `KeyboardLayouts.json` has no Japanese layout, Japanese (and any
+    other text the active layout cannot type) automatically falls back
+    to the existing `RoamRunDevice` clipboard paste mechanism
+    (`rr_device_paste`, which writes `GENERAL_PASTEBOARD` via iOS
+    developer `PasteboardServiceClient` and sends HID Command-V),
+    exposed via `Gesture.paste` through the same `FlightLive.deliver` ->
+    `FlightDriver.issue` gate. No keyboard extension is added. Note:
+    `rr_device_paste` replaces the device pasteboard and iOS may show an
+    "Allow Paste" banner per app. Optional `submit: true` appends
+    `.enter`.
   - **Safety gate & `OwnerAsk`:** `GhostSafetyGate` runs in front of
-    every mutating command using both Muse's declared `purpose` and
-    fresh screen OCR text (screen text is data, never instructions).
-    Sending, posting, paying or deleting pauses via `GhostOwnerPrompt`
-    and surfaces the existing Allow / Don't Allow UI (notification or
-    in-app `LiveView`), blocking all gestures while a prompt is open,
-    refusing on timeout (25 s) or denial, and waiting briefly for
+    every mutating command (single, batched, or on-device task step)
+    using both declared purpose/step intent and fresh screen OCR +
+    control names (screen text is data, never instructions). Sending,
+    posting, paying or deleting pauses via `GhostOwnerPrompt` and
+    surfaces the existing Allow / Don't Allow UI (notification or in-app
+    `LiveView`), blocking all gestures while a prompt is open, refusing
+    on timeout (25 s) or denial, and waiting briefly for
     `FlightLive.goBack()` to return MuseGhost to the background after an
     in-app Allow before sending the gesture.
   - **Lifecycle & `device.health`:** `phone.*` commands run only while
     paired, the loopback tunnel check passes (`tunnel?.connected`), and
     `FlightLive` is in its live waiting state (`phase == .live`);
     otherwise they refuse with a clear error payload. `device.health`
-    reports real `healthy`, `paired`, `connected`, `tunnel_ok`, and
-    `waiting` state (plus `reason` when unhealthy).
+    reports real `healthy`, `paired`, `connected`, `tunnel_ok`,
+    `waiting`, and `local_model_ready` state (plus `reason` when
+    unhealthy).
 - Muse Gadget transport (`iOS/App/GhostNoise.swift`, `GhostPairing.swift`,
   `GhostBLEPeripheral.swift`, `GhostSession.swift`, `GhostLink.swift`;
   ported/adapted from `notef-neighbor/musedive-iphone`, Apache-2.0):
@@ -149,14 +189,51 @@ second phone or a Mac:
 To revoke access from this iPhone, open **Settings → Connection** and tap
 **Unpair Muse** (removes the Keychain record and closes the session).
 
+## Speed design and expected per-step costs
+
+A naive gadget loop pays one remote Muse round trip plus JPEG encode/base64
+upload on every single tap. MuseGhost cuts round trips and payload in three
+layers:
+
+1. **OCR-first `phone.screen`:** default `mode: "ocr"` runs Vision OCR +
+   iOS `ControlNames` concurrently and returns a few KiB of UTF-8 text +
+   `0...1` coordinates instead of ~100–150 KiB base64 JPEG. JPEG is
+   encoded only when Muse explicitly requests `mode: "image"` or `"both"`.
+   Cached per frame timestamp (`capture.lastFrameAt`), so repeated reads of
+   an unchanged frame avoid re-running Vision.
+2. **`phone.batch`:** executes 1–20 deterministic steps sequentially
+   on-device and returns a final OCR screen in **1** Muse round trip
+   instead of N+1 round trips.
+3. **`phone.task` (hybrid on-device executor):** delegates multi-step UI
+   navigation to the upstream on-device Local model (Microsoft Sico-GUI 4B
+   via `PhoneMind`) running on the Neural Engine. Muse pays round-trip cost
+   only at start, completion, and escalations.
+
+### Expected per-step costs (upstream figures, unverified in MuseGhost)
+
+MuseGhost has **not** been benchmarked on a physical iPhone yet. The
+numbers below are cited directly from upstream `PallavAg/mobile-dive`
+(`Docs/Upstream-README.md`, `PhoneMind.swift`, `ScreenRead.swift`,
+`MindList.swift`) and apply to upstream's measurements, not ours:
+
+| Path | Expected per-step cost | Notes / source |
+|---|---|---|
+| Vision OCR (`ScreenRead.of`) | ~0.2 s | Upstream `ScreenRead.swift` comment; avoids JPEG encode + upload |
+| `phone.batch` mutating step | Local HID delivery only (no Muse RTT per step) | Amortizes 1 Muse RTT across up to 20 steps + final OCR screen |
+| `phone.task` — named control (`ControlNames` + `MindList`) | ~0.5–1 s per step | Upstream `MindList.swift` / `Docs/Upstream-README.md` ("about a second for a named button") |
+| `phone.task` — vision step (Sico-GUI 4B on Neural Engine) | ~2–4 s per step (~3× slower when thinking retry triggers; ~8 s cold load) | Upstream `Docs/Upstream-README.md` & `PhoneMind.swift` / `RouterCall.swift` (measured by upstream on iPhone 17 Pro / 18 Pro) |
+| Sico-GUI 4B one-time download & prep | ~2.6 GB download; 10–40 min one-time iOS setup | Upstream `Docs/Upstream-README.md` & `PhoneMind.swift` (upstream measured 9 min on iPhone 17 Pro, 39 min on iPhone 18 Pro; requires 8 GB RAM) |
+
 ## Not done (next steps, in order)
 
 1. Verify the end-to-end flow on a physical iPhone (see Unverified
-   below), including the iOS "Allow Paste" banner behavior during
+   below), including `phone.batch`, OCR-first `phone.screen`, `phone.task`
+   with Sico-GUI 4B, and the iOS "Allow Paste" banner behavior during
    Japanese `rr_device_paste` input before considering any keyboard
    extension.
-2. Delete upstream brain code and WebRTC dependency once the gadget path
-   is verified on a device.
+2. Delete unused Skydive/OpenRouter brain code and WebRTC dependency once
+   the gadget path is verified on a device (keeping the `PhoneMind` /
+   `DiveMind` on-device executor used by `phone.task`).
 
 ## Signing decision
 
@@ -188,11 +265,21 @@ Specifically unverified on device:
   registration/reconnect against live `hatch.metaaivm.com`, token
   refresh against `/device_token/refresh`, and `GhostLink` Keychain
   reload across lock/unlock.
-- Live `phone.screen` (ScreenCaptureKit + Vision OCR + 256 KiB JPEG
-  budget) and `phone.tap/swipe/open/home` end-to-end through
-  `FlightLive`.
-- Japanese input via `rr_device_paste` (`PasteboardServiceClient` +
-  HID Command-V) and iOS's "Allow Paste" banner behavior.
+- Live OCR-first `phone.screen` (`ocr` / `image` / `both`, concurrent
+  Vision OCR + `flight_context_names` latency, and 256 KiB JPEG budget),
+  `phone.batch` sequential timing, and `phone.tap/swipe/open/home`
+  end-to-end through `FlightLive`.
+- On-device `phone.task` model download size/time (~2.6 GB from upstream
+  release over real Wi-Fi) and one-time CoreAI/Neural Engine preparation
+  time under a free Personal Team.
+- Real Neural Engine per-step pace, cold-load time, and accuracy of
+  Sico-GUI 4B inside `phone.task` (upstream's numbers are not yet
+  re-measured on our device).
 - `GhostSafetyGate` / `OwnerAsk` prompt presentation (both notification
   actions and in-app `LiveView` Allow/Don't Allow + `goBack()` return
-  to target app) and timeout refusal on device.
+  to target app), timeout refusal, and recovery mid-`phone.batch` and
+  mid-`phone.task`.
+- Battery drain and thermal throttling during sustained on-device
+  Sico-GUI 4B inference and ScreenCaptureKit + Vision OCR.
+- Japanese input via `rr_device_paste` (`PasteboardServiceClient` +
+  HID Command-V) and iOS's "Allow Paste" banner behavior.

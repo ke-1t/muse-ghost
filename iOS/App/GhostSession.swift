@@ -37,20 +37,44 @@ enum GhostLinkProtocol {
     }
 
     /// Encodes a `link.result` message within the 256 KiB control-frame budget.
-    /// If an inline JPEG pushes the payload over budget, omits `jpeg_base64` and retries.
+    /// If an inline JPEG (top-level or nested inside a batch/task screen) pushes
+    /// the payload over budget, omits `jpeg_base64` and retries.
     static func encodeResultWithinBudget(_ result: [String: Any]) throws -> Data {
         let encoded = try GhostControlFraming.encode(result)
         if encoded.count <= GhostControlFraming.maxControlMessageBytes {
             return encoded
         }
         var trimmed = result
-        if var payload = trimmed["payload"] as? [String: Any], payload["jpeg_base64"] != nil {
-            payload.removeValue(forKey: "jpeg_base64")
-            payload["image_omitted"] = "exceeded_256kb_budget"
-            trimmed["payload"] = payload
-            let retry = try GhostControlFraming.encode(trimmed)
-            if retry.count <= GhostControlFraming.maxControlMessageBytes {
-                return retry
+        if var payload = trimmed["payload"] as? [String: Any] {
+            var changed = false
+            if payload["jpeg_base64"] != nil {
+                payload.removeValue(forKey: "jpeg_base64")
+                payload["image_omitted"] = "exceeded_256kb_budget"
+                changed = true
+            }
+            if var screen = payload["screen"] as? [String: Any], screen["jpeg_base64"] != nil {
+                screen.removeValue(forKey: "jpeg_base64")
+                screen["image_omitted"] = "exceeded_256kb_budget"
+                payload["screen"] = screen
+                changed = true
+            }
+            if var results = payload["results"] as? [[String: Any]] {
+                for index in results.indices {
+                    if var screen = results[index]["screen"] as? [String: Any], screen["jpeg_base64"] != nil {
+                        screen.removeValue(forKey: "jpeg_base64")
+                        screen["image_omitted"] = "exceeded_256kb_budget"
+                        results[index]["screen"] = screen
+                        changed = true
+                    }
+                }
+                if changed { payload["results"] = results }
+            }
+            if changed {
+                trimmed["payload"] = payload
+                let retry = try GhostControlFraming.encode(trimmed)
+                if retry.count <= GhostControlFraming.maxControlMessageBytes {
+                    return retry
+                }
             }
         }
         let id = (result["id"] as? String) ?? ""

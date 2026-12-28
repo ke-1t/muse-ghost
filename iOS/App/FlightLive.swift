@@ -93,8 +93,10 @@ import AVFAudio
     private var latencies=[Int]()
     private var now:TimeInterval {ProcessInfo.processInfo.systemUptime}
     private var app:UIApplication {UIApplication.shared}
-    /// Who runs the phone. Changed between calls only.
-    @Published private(set) var brain=Brain.chosen
+    /// Who runs the phone. MuseGhost fixes the brain to `.ghost` (Muse);
+    /// Local (Sico-GUI 4B) is an on-device executor under Muse via `phone.task`,
+    /// not a user-selectable brain, and Skydive/OpenRouter stay disabled.
+    @Published private(set) var brain: Brain = .ghost
     private var connected:Bool {
         switch brain {
         case .ghost:GhostLink.shared.paired
@@ -106,8 +108,13 @@ import AVFAudio
     /// The AI on this iPhone became ready, or stopped being it.
     func mindChanged(){if phase == .idle,!signingIn {signedIn=connected}}
     func use(_ next:Brain){
-        guard phase == .idle,!signingIn,next != brain else {return}
-        Brain.chosen=next;brain=next;signedIn=connected;lastAnswer=nil;dismissError()
+        _ = next
+        guard phase == .idle,!signingIn else {return}
+        Brain.chosen = .ghost
+        brain = .ghost
+        signedIn = connected
+        lastAnswer = nil
+        dismissError()
     }
     private func dial()->any PhoneCall {
         // MuseGhost: upstream brains (Skydive/OpenRouter/Local) are disabled
@@ -722,6 +729,7 @@ import AVFAudio
         service.onFrame={ [weak self] in if self?.ticket==id {self?.frames+=1} }
         (service as? RouterCall)?.controls={ [weak self] in await self?.driver?.controls() }
         (service as? RouterCall)?.onStage={ [weak self] in if self?.ticket==id {self?.activity.show($0)} }
+        (service as? GhostCall)?.controls={ [weak self] in await self?.driver?.controls() }
         (service as? GhostCall)?.tunnelOK={ [weak self] in
             guard let self,self.ticket==id else {return false}
             return self.tunnel?.connected==true

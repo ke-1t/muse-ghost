@@ -352,7 +352,7 @@ private final class IndependentNoiseXXResponder {
         }
         check(threwTooLarge, "oversized inbound control frame rejected")
 
-        // 256 KiB budget helper strips oversized jpeg_base64 cleanly.
+        // 256 KiB budget helper strips oversized jpeg_base64 cleanly (top-level and nested batch screen).
         let oversizedResult: [String: Any] = [
             "method": "link.result",
             "id": "scr-1",
@@ -369,6 +369,36 @@ private final class IndependentNoiseXXResponder {
         check(payload?["jpeg_base64"] == nil, "oversized jpeg_base64 omitted")
         check((payload?["image_omitted"] as? String) == "exceeded_256kb_budget", "image_omitted reason recorded")
         check((payload?["text"] as? String) == "Home", "screen text preserved after omitting image")
+
+        let oversizedBatch: [String: Any] = [
+            "method": "link.result",
+            "id": "batch-1",
+            "ok": true,
+            "payload": [
+                "completed": 1,
+                "total": 1,
+                "results": [
+                    ["index": 0, "action": "screen", "ok": true, "screen": [
+                        "mode": "both",
+                        "text": "Step screen",
+                        "jpeg_base64": String(repeating: "B", count: 180_000),
+                    ] as [String: Any]],
+                ],
+                "screen": [
+                    "mode": "both",
+                    "text": "Final OCR",
+                    "jpeg_base64": String(repeating: "C", count: 180_000),
+                ] as [String: Any],
+            ] as [String: Any],
+        ]
+        let budgetedBatch = try GhostLinkProtocol.encodeResultWithinBudget(oversizedBatch)
+        check(budgetedBatch.count <= GhostControlFraming.maxControlMessageBytes, "budgeted batch result fits 256 KiB")
+        let unpackedBatch = try GhostControlDecoder().feed(budgetedBatch)
+        let batchPayload = unpackedBatch.first?["payload"] as? [String: Any]
+        let finalScreen = batchPayload?["screen"] as? [String: Any]
+        check(finalScreen?["jpeg_base64"] == nil, "oversized nested batch screen jpeg omitted")
+        check((finalScreen?["image_omitted"] as? String) == "exceeded_256kb_budget", "nested image_omitted recorded")
+        check((finalScreen?["text"] as? String) == "Final OCR", "nested OCR text preserved")
     }
 
     static func testRegisterPayloadShape() throws {
@@ -392,7 +422,9 @@ private final class IndependentNoiseXXResponder {
         }
         let expectedCommands = Set(GhostCommand.allCases.map(\.rawValue))
         check(Set(commands.keys) == expectedCommands, "commands_v2 declares exactly GhostCommand set")
-        check(commands.count == 8, "exactly 8 commands registered")
+        check(commands.count == 10, "exactly 10 commands registered (8 base + phone.batch + phone.task)")
+        check(commands["phone.batch"] != nil, "phone.batch registered")
+        check(commands["phone.task"] != nil, "phone.task registered")
         for disallowed in ["camera.capture", "phone.key", "phone.back", "phone.run", "shell.exec"] {
             check(commands[disallowed] == nil, "unregistered command \(disallowed) absent")
         }
@@ -404,8 +436,25 @@ private final class IndependentNoiseXXResponder {
             check((spec["description"] as? String)?.isEmpty == false, "command \(name) has description")
             check(spec["required"] is [String: Any], "command \(name) has required dict")
             check(spec["optional"] is [String: Any], "command \(name) has optional dict")
-            check((spec["timeout_ms"] as? Int) == 30_000, "command \(name) timeout_ms is 30000")
+            let expectedTimeout: Int
+            switch name {
+            case "phone.batch": expectedTimeout = 60_000
+            case "phone.task": expectedTimeout = 120_000
+            default: expectedTimeout = 30_000
+            }
+            check((spec["timeout_ms"] as? Int) == expectedTimeout, "command \(name) timeout_ms is \(expectedTimeout)")
         }
+        let screenSpec = commands["phone.screen"] as? [String: Any]
+        let screenOpt = screenSpec?["optional"] as? [String: Any]
+        check(screenOpt?["mode"] != nil, "phone.screen advertises optional mode")
+        let batchSpec = commands["phone.batch"] as? [String: Any]
+        let batchReq = batchSpec?["required"] as? [String: Any]
+        check(batchReq?["steps"] != nil, "phone.batch requires steps")
+        let taskSpec = commands["phone.task"] as? [String: Any]
+        let taskReq = taskSpec?["required"] as? [String: Any]
+        let taskOpt = taskSpec?["optional"] as? [String: Any]
+        check(taskReq?["goal"] != nil, "phone.task requires goal")
+        check(taskOpt?["plan"] != nil && taskOpt?["constraints"] != nil, "phone.task advertises plan and constraints")
 
         // Verify wire encoding succeeds and stays well within the control frame limit.
         let framed = try GhostControlFraming.encode(msg)
@@ -515,7 +564,11 @@ private final class IndependentNoiseXXResponder {
             "params": [String: Any](),
         ])
         check((guide?["ok"] as? Bool) == true, "device.guide ok")
-        check(((guide?["payload"] as? [String: Any])?["guide"] as? String)?.contains("MuseGhost") == true, "device.guide text present")
+        let guideText = (guide?["payload"] as? [String: Any])?["guide"] as? String ?? ""
+        check(guideText.contains("MuseGhost"), "device.guide text present")
+        check(guideText.contains("phone.batch"), "device.guide recommends phone.batch")
+        check(guideText.contains("phone.task"), "device.guide describes phone.task")
+        check(guideText.lowercased().contains("ocr"), "device.guide describes OCR-first")
     }
 
     static func testPairingV5Vectors() throws {

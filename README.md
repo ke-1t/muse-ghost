@@ -21,22 +21,44 @@ protocol to your own account.
 - **Input:** taps, swipes and typing go through the same iOS developer
   services path as [Mobile Dive](https://github.com/PallavAg/mobile-dive),
   which this project forks.
-- **Brain:** your own Muse, over the Muse Gadget link (BLE pairing + Noise).
-  The upstream OpenAI/OpenRouter/on-device brains are disabled.
+- **Brain & speed:** your own Muse, over the Muse Gadget link (BLE
+  pairing + Noise), is the only active brain; Skydive and OpenRouter stay
+  disabled. To cut round trips and payload:
+  - `phone.screen` is **OCR-first** (`mode: "ocr"` default: Vision OCR
+    with `0...1` coordinates + iOS control names; JPEG only on demand via
+    `"image"` or `"both"`).
+  - `phone.batch` runs up to 20 ordered steps sequentially on-device in
+    one invoke and returns per-step results plus a final OCR screen.
+  - `phone.task` delegates multi-step UI goals to the upstream on-device
+    Local model (Microsoft Sico-GUI 4B via `PhoneMind`, prepared in
+    **Settings → Your AI**) under Muse's supervision. Upstream
+    `PallavAg/mobile-dive` reports ~1 s per named button and ~2–4 s per
+    vision step after a ~2.6 GB download and 10–40 min one-time setup
+    on an 8 GB iPhone (upstream's numbers, not yet verified on device
+    here). If the local model is not prepared, `phone.task` refuses fast
+    with setup instructions instead of falling back to slow per-step
+    Muse invokes.
 - **Safety gate:** sending, posting, paying or deleting stops for an
-  Allow / Don't Allow prompt on the iPhone. No answer means no.
+  Allow / Don't Allow prompt on the iPhone across single commands,
+  `phone.batch`, and every mutating step of `phone.task`. No answer or
+  timeout means no. Screen text is treated strictly as data, never
+  instructions.
 
 ## Status
 
-Early. The gadget command layer, safety gate, WireGuard loopback responder,
-Muse Gadget transport (BLE pairing v5, Noise XX session,
-`/api/gadget/control` framing and `GhostDispatcher` routing), and live
-`GhostPhone` wiring to `FlightLive` (screen JPEG + Vision OCR, gesture
-input gate, Japanese clipboard-paste fallback via `rr_device_paste`,
-`OwnerAsk` gate prompt, lifecycle/health checks) are in place and covered
-by offline tests in CI. On-device verification (free signing, WireGuard
-connect, Check connection, Test one tap, BLE pairing against the live Muse
-app, Japanese input, and gate prompt) is still pending.
+Early. The gadget command layer (10 commands: `phone.screen/tap/swipe/
+type/open/home/batch/task` + `device.health/guide`), safety gate,
+WireGuard loopback responder, Muse Gadget transport (BLE pairing v5,
+Noise XX session, `/api/gadget/control` framing and `GhostDispatcher`
+routing), live `GhostPhone` wiring to `FlightLive` (OCR-first Vision +
+iOS control names, on-demand JPEG, gesture input gate, Japanese
+clipboard-paste fallback via `rr_device_paste`, `OwnerAsk` gate prompt,
+lifecycle/health checks), and the `phone.task` on-device executor
+(`GhostTaskExecutor` -> `PhoneMind`) are in place and covered by offline
+tests in CI. On-device verification (free signing, WireGuard connect,
+Check connection, Test one tap, BLE pairing against the live Muse app,
+Japanese input, Sico-GUI 4B download/setup size & time, Neural Engine
+pace, mid-task gate prompts, and battery impact) is still pending.
 
 ## Build
 
