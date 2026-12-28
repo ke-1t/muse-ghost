@@ -29,10 +29,14 @@ protocol to your own account.
 ## Status
 
 Early. The gadget command layer, safety gate, WireGuard loopback responder,
-and Muse Gadget transport (BLE pairing v5, Noise XX session,
-`/api/gadget/control` framing and `GhostDispatcher` routing) are in place
-and covered by offline tests in CI. Wiring `GhostPhone` to live screen
-capture and input (`FlightLive`) and on-device verification are pending.
+Muse Gadget transport (BLE pairing v5, Noise XX session,
+`/api/gadget/control` framing and `GhostDispatcher` routing), and live
+`GhostPhone` wiring to `FlightLive` (screen JPEG + Vision OCR, gesture
+input gate, Japanese clipboard-paste fallback via `rr_device_paste`,
+`OwnerAsk` gate prompt, lifecycle/health checks) are in place and covered
+by offline tests in CI. On-device verification (free signing, WireGuard
+connect, Check connection, Test one tap, BLE pairing against the live Muse
+app, Japanese input, and gate prompt) is still pending.
 
 ## Build
 

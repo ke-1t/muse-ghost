@@ -132,9 +132,9 @@ private final class IndependentNoiseXXResponder {
 }
 
 @MainActor private final class FakeGhostPhone: GhostPhone {
+    var health = GhostHealth(paired: true, connected: true, tunnelOK: true, waiting: true)
     var screenText = ""
     var jpegData: Data? = Data([0xFF, 0xD8, 0xFF, 0xD9])
-    var healthy = true
     var allowOwner = false
     var askedTitles = [String]()
     var performed = [Gesture]()

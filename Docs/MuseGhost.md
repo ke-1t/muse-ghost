@@ -21,16 +21,54 @@ phone is an external loopback VPN, not an in-app tunnel (see Signing).
   and MD-31 now tell the owner to connect WireGuard instead of
   allowing ours.
 - Brains disabled: `Brain.ghost` is the default and the only brain that
-  can run. `FlightLive.dial()` returns the inert `GhostCall` on every
-  path, so Skydive (WebRTC/OpenAI), OpenRouter and Local never connect.
-  Their code stays for now; deleting it is a later cleanup once the
-  gadget path works on a device.
-- Gadget layer (`iOS/App/GhostGadget.swift`, new code): command specs for
+  can run. `FlightLive.dial()` returns `GhostCall` on every path, so
+  Skydive (WebRTC/OpenAI), OpenRouter and Local never connect. Their
+  code stays for now; deleting it is a later cleanup once the gadget
+  path works on a device.
+- Gadget layer and live phone wiring (`iOS/App/GhostGadget.swift`,
+  `GhostScreen.swift`, `GhostCall.swift`, `FlightLive.swift`,
+  `Channel.swift`, `FlightDriver.swift`, `Bridge.h`): command specs for
   `phone.screen/tap/swipe/type/open/home` + `device.health/guide`,
-  `link.invoke` decoding, dispatcher onto the existing `Gesture` input
-  gate, and the safety gate. Send/post/pay/delete steps (judged by
-  Muse's declared purpose and on-screen words) stop for the owner's
-  Allow/Don't Allow; no answer means no. Unknown commands are refused.
+  `link.invoke` decoding, and `FlightGhostPhone` attached to
+  `GhostLink.shared` from `FlightLive.init()` (replacing
+  `UnavailableGhostPhone`).
+  - **Single input path:** `GhostCall` implements `PhoneCall` inside
+    `FlightLive`, reusing the existing `RecoveryTunnel`, `FlightDriver`,
+    `PhoneCapture`, foreground-app supervision, `OwnerAsk` UI
+    (`LiveView` + `NoticeDesk`), and `FlightLive.deliver` input gate.
+  - **Screen capture + OCR (`phone.screen`):** uses `PhoneCapture.latestFrame`,
+    rejects blank/hidden frames via `ScreenFrame.hasContrast`, runs the
+    existing Vision OCR pipeline (`ScreenRead.of`) formatted with `0...1`
+    upright coordinates (capped to keep room for the image), and encodes
+    a bounded JPEG via `ScreenPatch.photo` stepped down to fit the
+    256 KiB `/api/gadget/control` result budget (`GhostScreen`).
+  - **Input & Japanese typing (`phone.type`):** tries the existing
+    hardware HID typing path (`PhoneMove.typing` / `TypingLayout` ->
+    `rr_device_type_layout`) first. Because `KeyboardLayouts.json` has
+    no Japanese layout, Japanese (and any other text the active layout
+    cannot type) automatically falls back to the existing
+    `RoamRunDevice` clipboard paste mechanism (`rr_device_paste`, which
+    writes `GENERAL_PASTEBOARD` via iOS developer `PasteboardServiceClient`
+    and sends HID Command-V), exposed via `Gesture.paste` through the
+    same `FlightLive.deliver` -> `FlightDriver.issue` gate. No keyboard
+    extension is added. Note: `rr_device_paste` replaces the device
+    pasteboard and iOS may show an "Allow Paste" banner per app.
+    Optional `submit: true` appends `.enter`.
+  - **Safety gate & `OwnerAsk`:** `GhostSafetyGate` runs in front of
+    every mutating command using both Muse's declared `purpose` and
+    fresh screen OCR text (screen text is data, never instructions).
+    Sending, posting, paying or deleting pauses via `GhostOwnerPrompt`
+    and surfaces the existing Allow / Don't Allow UI (notification or
+    in-app `LiveView`), blocking all gestures while a prompt is open,
+    refusing on timeout (25 s) or denial, and waiting briefly for
+    `FlightLive.goBack()` to return MuseGhost to the background after an
+    in-app Allow before sending the gesture.
+  - **Lifecycle & `device.health`:** `phone.*` commands run only while
+    paired, the loopback tunnel check passes (`tunnel?.connected`), and
+    `FlightLive` is in its live waiting state (`phase == .live`);
+    otherwise they refuse with a clear error payload. `device.health`
+    reports real `healthy`, `paired`, `connected`, `tunnel_ok`, and
+    `waiting` state (plus `reason` when unhealthy).
 - Muse Gadget transport (`iOS/App/GhostNoise.swift`, `GhostPairing.swift`,
   `GhostBLEPeripheral.swift`, `GhostSession.swift`, `GhostLink.swift`;
   ported/adapted from `notef-neighbor/musedive-iphone`, Apache-2.0):
@@ -113,15 +151,12 @@ To revoke access from this iPhone, open **Settings → Connection** and tap
 
 ## Not done (next steps, in order)
 
-1. Wire `GhostPhone` to `FlightLive` (screen JPEG + OCR text, perform via
-   the input gate, `OwnerAsk` presentation) and call
-   `GhostLink.shared.attach(phone:)`. Until then, `GhostLink` dispatches
-   through `UnavailableGhostPhone` (`device.health` reports `healthy: false`,
-   `device.guide` returns the guide, and `phone.*` commands safely refuse).
-2. Japanese typing via clipboard paste; check the paste banner on
-   device before considering a keyboard extension.
-3. Delete upstream brain code and WebRTC dependency once step 1 works on
-   device.
+1. Verify the end-to-end flow on a physical iPhone (see Unverified
+   below), including the iOS "Allow Paste" banner behavior during
+   Japanese `rr_device_paste` input before considering any keyboard
+   extension.
+2. Delete upstream brain code and WebRTC dependency once the gadget path
+   is verified on a device.
 
 ## Signing decision
 
@@ -139,13 +174,25 @@ unverified under a free team until a device build proves them.
 
 ## Unverified
 
-Nothing here has been built or run on a device yet. Specifically:
-BLE Community Pairing v5 from `GhostBLEPeripheral` against the live
-official Muse app, Noise XX handshake and `/api/gadget/control`
-registration/reconnect against live `hatch.metaaivm.com`, token refresh
-against `/device_token/refresh`, `GhostLink` Keychain reload across lock/unlock,
-WireGuard loopback with MuseGhost's responder on the owner's iPhone,
-Check connection and Test one tap through it, cellular handover after
-an offline start, DNS and ordinary traffic while the tunnel is
-connected, free-team signing with the remaining entitlements, and
-Japanese typing.
+Nothing here has been built or run on a physical iPhone yet.
+Specifically unverified on device:
+- Free Personal Team signing with the remaining entitlements
+  (`continued-processing.inference`, `increased-memory-limit`).
+- WireGuard (`MuseGhost-Loopback`) connect to MuseGhost's local
+  responder on `127.0.0.1:51820`, DNS and ordinary traffic while
+  connected, and cellular handover after an offline start.
+- **Check connection** and **Test one tap** over the WireGuard loopback
+  route.
+- BLE Community Pairing v5 from `GhostBLEPeripheral` against the live
+  official Muse app, Noise XX handshake and `/api/gadget/control`
+  registration/reconnect against live `hatch.metaaivm.com`, token
+  refresh against `/device_token/refresh`, and `GhostLink` Keychain
+  reload across lock/unlock.
+- Live `phone.screen` (ScreenCaptureKit + Vision OCR + 256 KiB JPEG
+  budget) and `phone.tap/swipe/open/home` end-to-end through
+  `FlightLive`.
+- Japanese input via `rr_device_paste` (`PasteboardServiceClient` +
+  HID Command-V) and iOS's "Allow Paste" banner behavior.
+- `GhostSafetyGate` / `OwnerAsk` prompt presentation (both notification
+  actions and in-app `LiveView` Allow/Don't Allow + `goBack()` return
+  to target app) and timeout refusal on device.

@@ -78,6 +78,122 @@ enum GhostSafetyGate {
     }
 }
 
+/// Explicit, user-safe refusal reason from the phone backend.
+struct GhostPhoneError: Error, Equatable {
+    let message: String
+    init(_ message: String) { self.message = message }
+}
+
+/// Real lifecycle and readiness state reported by `device.health` and enforced
+/// before any `phone.*` command runs.
+struct GhostHealth: Equatable, Sendable {
+    let paired: Bool
+    let connected: Bool
+    let tunnelOK: Bool
+    let waiting: Bool
+
+    var healthy: Bool { paired && connected && tunnelOK && waiting }
+
+    /// Clear refusal reason when the phone cannot execute `phone.*` commands.
+    var refusalReason: String? {
+        if !paired { return "iPhone is not paired" }
+        if !waiting { return "MuseGhost is not waiting for commands" }
+        if !tunnelOK { return "loopback tunnel is not connected" }
+        return nil
+    }
+
+    var payload: [String: Any] {
+        var out: [String: Any] = [
+            "healthy": healthy,
+            "paired": paired,
+            "connected": connected,
+            "tunnel_ok": tunnelOK,
+            "waiting": waiting,
+        ]
+        if let reason = refusalReason {
+            out["reason"] = reason
+        } else if !connected {
+            out["reason"] = "Muse link is not connected"
+        }
+        return out
+    }
+}
+
+/// Coordinates one in-flight `OwnerAsk` prompt on `@MainActor`:
+/// - Serializes prompts (a second concurrent ask is refused).
+/// - Exposes `isWaiting` so all gestures are refused while a prompt is on screen.
+/// - Enforces a strict timeout: silence or cancellation always means refuse.
+/// - After Allow from the in-app UI, waits briefly for `FlightLive.goBack()` to
+///   return MuseGhost to the background so the approved gesture lands on the target app.
+@MainActor final class GhostOwnerPrompt {
+    private let timeout: TimeInterval
+    private let returnTimeout: TimeInterval
+    private let clock: () -> TimeInterval
+    private var activeAsk: (ask: OwnerAsk, yes: Bool?)?
+    private var cancelled = false
+
+    init(
+        timeout: TimeInterval = 25.0,
+        returnTimeout: TimeInterval = 3.0,
+        clock: @escaping () -> TimeInterval = { ProcessInfo.processInfo.systemUptime }
+    ) {
+        self.timeout = timeout
+        self.returnTimeout = returnTimeout
+        self.clock = clock
+    }
+
+    var isWaiting: Bool { activeAsk != nil }
+
+    func answer(_ id: UUID, _ yes: Bool) {
+        guard activeAsk?.ask.id == id, activeAsk?.yes == nil else { return }
+        activeAsk?.yes = yes
+    }
+
+    func cancelAll(onDismiss: ((OwnerAsk) -> Void)? = nil) {
+        cancelled = true
+        if let pending = activeAsk {
+            activeAsk = nil
+            onDismiss?(pending.ask)
+        }
+    }
+
+    func ask(
+        _ request: OwnerAsk,
+        isSessionOpen: () -> Bool,
+        isReadyForInput: () -> Bool,
+        present: (OwnerAsk) async -> Bool,
+        dismiss: (OwnerAsk) -> Void
+    ) async -> Bool {
+        guard !cancelled, activeAsk == nil, isSessionOpen() else { return false }
+        activeAsk = (request, nil)
+        defer {
+            if activeAsk?.ask.id == request.id { activeAsk = nil }
+            dismiss(request)
+        }
+        guard await present(request) else { return false }
+        let deadline = clock() + timeout
+        while activeAsk?.ask.id == request.id,
+              activeAsk?.yes == nil,
+              clock() < deadline,
+              !cancelled,
+              isSessionOpen(),
+              !Task.isCancelled {
+            try? await Task.sleep(for: .milliseconds(25))
+        }
+        let allowed = activeAsk?.ask.id == request.id
+            && activeAsk?.yes == true
+            && !cancelled
+            && isSessionOpen()
+            && !Task.isCancelled
+        guard allowed else { return false }
+        let returnDeadline = clock() + returnTimeout
+        while !cancelled, isSessionOpen(), !Task.isCancelled, !isReadyForInput(), clock() < returnDeadline {
+            try? await Task.sleep(for: .milliseconds(25))
+        }
+        return !cancelled && isSessionOpen() && !Task.isCancelled && isReadyForInput()
+    }
+}
+
 /// One link.invoke, decoded. Unknown commands and malformed arguments are
 /// refused, never guessed.
 struct GhostInvoke {
@@ -112,34 +228,58 @@ struct GhostInvoke {
               CFGetTypeID(num) != CFBooleanGetTypeID() else { return nil }
         let value = num.doubleValue
         guard value.isFinite, (0...1).contains(value) else { return nil }
-        return value
+        return min(value, 0.999)
     }
-    var purpose: String { (arguments["purpose"] as? String ?? "").trimmingCharacters(in: .whitespaces) }
+
+    func boolean(_ key: String) -> Bool? {
+        guard let raw = arguments[key] else { return false }
+        guard let num = raw as? NSNumber,
+              CFGetTypeID(num) == CFBooleanGetTypeID() else { return nil }
+        return num.boolValue
+    }
+
+    var purpose: String { (arguments["purpose"] as? String ?? "").trimmingCharacters(in: .whitespacesAndNewlines) }
 }
 
 /// What the dispatcher needs from the phone. FlightLive provides it through
 /// the existing input gate (foreground check, stale-screen discard, no
 /// replay of uncertain steps).
 @MainActor protocol GhostPhone {
+    var health: GhostHealth { get }
     var screenText: String { get }
+    func currentScreenText() async -> String
     func screenJPEG() async -> Data?
     func perform(_ gesture: Gesture) async throws -> Bool
     func askOwner(_ ask: OwnerAsk) async -> Bool
-    var healthy: Bool { get }
+}
+
+extension GhostPhone {
+    var healthy: Bool { health.healthy }
+    func currentScreenText() async -> String { screenText }
 }
 
 /// Safe default when no live screen-sharing session is attached.
 @MainActor final class UnavailableGhostPhone: GhostPhone {
+    var health: GhostHealth {
+        GhostHealth(paired: false, connected: false, tunnelOK: false, waiting: false)
+    }
     var screenText: String { "" }
     func screenJPEG() async -> Data? { nil }
     func perform(_ gesture: Gesture) async throws -> Bool { false }
     func askOwner(_ ask: OwnerAsk) async -> Bool { false }
-    var healthy: Bool { false }
 }
 
 @MainActor final class GhostDispatcher {
     private let phone: any GhostPhone
-    init(phone: any GhostPhone) { self.phone = phone }
+    private let typingLayout: () -> TypingLayout
+
+    init(
+        phone: any GhostPhone,
+        typingLayout: @escaping () -> TypingLayout = { TypingLayout.current }
+    ) {
+        self.phone = phone
+        self.typingLayout = typingLayout
+    }
 
     /// Decodes a raw `link.invoke` message from `/api/gadget/control` and
     /// returns the `link.result` body. Unknown commands and malformed
@@ -173,44 +313,75 @@ struct GhostInvoke {
         }
         switch invoke.command {
         case .health:
-            return ok(["healthy": phone.healthy])
+            return ok(phone.health.payload)
         case .guide:
             return ok(["format": "markdown", "guide": GhostCommand.guideText])
         case .screen:
+            if let reason = phone.health.refusalReason { return fail(reason) }
             guard let jpeg = await phone.screenJPEG() else { return fail("screen unavailable") }
             return ok(["jpeg_base64": jpeg.base64EncodedString(), "text": phone.screenText])
         case .tap, .swipe, .type, .open, .home:
             guard !invoke.purpose.isEmpty else { return fail("purpose is required") }
-            if GhostSafetyGate.needsOwnerYes(purpose: invoke.purpose, screenText: phone.screenText) {
+            guard let steps = gestures(for: invoke), !steps.isEmpty else { return fail("invalid arguments") }
+            if let reason = phone.health.refusalReason { return fail(reason) }
+            let visibleText = await phone.currentScreenText()
+            if GhostSafetyGate.needsOwnerYes(purpose: invoke.purpose, screenText: visibleText) {
                 let ask = OwnerAsk(["title": invoke.purpose])
                 guard await phone.askOwner(ask) else { return fail("owner did not allow this step") }
+                if let reason = phone.health.refusalReason { return fail(reason) }
             }
-            guard let gesture = gesture(for: invoke) else { return fail("invalid arguments") }
             do {
-                return try await phone.perform(gesture) ? ok() : fail("step did not reach the screen")
+                for step in steps {
+                    guard try await phone.perform(step) else {
+                        return fail("step did not reach the screen")
+                    }
+                }
+                return ok()
+            } catch let error as GhostPhoneError {
+                return fail(error.message)
             } catch {
                 return fail("step failed")
             }
         }
     }
 
-    private func gesture(for invoke: GhostInvoke) -> Gesture? {
+    /// Maps one validated invoke onto existing `Gesture` primitives.
+    /// For `phone.type`, tries the active `TypingLayout` HID path first and
+    /// falls back to clipboard paste (`Gesture.paste`) when the layout cannot
+    /// type the characters (e.g. Japanese kana/kanji).
+    private func gestures(for invoke: GhostInvoke) -> [Gesture]? {
         switch invoke.command {
         case .tap:
             guard let x = invoke.fraction("x"), let y = invoke.fraction("y") else { return nil }
-            return .tap(x, y)
+            let g = Gesture.tap(x, y)
+            return g.valid ? [g] : nil
         case .swipe:
             guard let x1 = invoke.fraction("x1"), let y1 = invoke.fraction("y1"),
-                  let x2 = invoke.fraction("x2"), let y2 = invoke.fraction("y2") else { return nil }
-            return .drag(x1, y1, x2, y2, 0.35)
+                  let x2 = invoke.fraction("x2"), let y2 = invoke.fraction("y2"),
+                  x1 != x2 || y1 != y2 else { return nil }
+            let g = Gesture.drag(x1, y1, x2, y2, 0.35)
+            return g.valid ? [g] : nil
         case .type:
-            guard let text = invoke.arguments["text"] as? String, !text.isEmpty else { return nil }
-            return .text(text)
+            guard let rawText = invoke.arguments["text"] as? String, !rawText.isEmpty,
+                  let submit = invoke.boolean("submit") else { return nil }
+            var steps: [Gesture]
+            if let typed = PhoneMove.typing(rawText, layout: typingLayout()), !typed.isEmpty {
+                steps = typed
+            } else {
+                let normalized = rawText.replacingOccurrences(of: "\r\n", with: "\n")
+                let paste = Gesture.paste(normalized)
+                guard paste.valid else { return nil }
+                steps = [paste]
+            }
+            if submit { steps.append(.enter) }
+            return steps
         case .open:
-            guard let app = invoke.arguments["app"] as? String, !app.isEmpty else { return nil }
-            return .open(app)
+            guard let rawApp = invoke.arguments["app"] as? String else { return nil }
+            let app = rawApp.trimmingCharacters(in: .whitespacesAndNewlines)
+            guard LaunchName.valid(app) else { return nil }
+            return [.open(app)]
         case .home:
-            return .home
+            return [.home]
         case .screen, .health, .guide:
             return nil
         }

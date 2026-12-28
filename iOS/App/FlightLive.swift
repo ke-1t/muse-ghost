@@ -111,8 +111,8 @@ import AVFAudio
     }
     private func dial()->any PhoneCall {
         // MuseGhost: upstream brains (Skydive/OpenRouter/Local) are disabled
-        // and never dial. Muse arrives over the gadget link (GhostGadget.swift)
-        // instead of a call, so every path returns the inert GhostCall.
+        // and never dial. Muse arrives over the gadget link (GhostLink) and
+        // drives FlightLive's capture, OwnerAsk UI and input gate via GhostCall.
         return GhostCall()
     }
     private var knownPhase="idle"
@@ -130,6 +130,7 @@ import AVFAudio
             guard let self,self.phase == .live else {return}
             Task {await self.comeForward()}
         }
+        GhostLink.shared.attach(phone: FlightGhostPhone(live: self))
     }
     func foreground(){
         controls.publish()
@@ -721,6 +722,10 @@ import AVFAudio
         service.onFrame={ [weak self] in if self?.ticket==id {self?.frames+=1} }
         (service as? RouterCall)?.controls={ [weak self] in await self?.driver?.controls() }
         (service as? RouterCall)?.onStage={ [weak self] in if self?.ticket==id {self?.activity.show($0)} }
+        (service as? GhostCall)?.tunnelOK={ [weak self] in
+            guard let self,self.ticket==id else {return false}
+            return self.tunnel?.connected==true
+        }
         service.onError={ [weak self,weak service] reason in
             if let self,let service {self.dropped(id,service,reason,code:"service-end")}
         }
@@ -1179,6 +1184,12 @@ import AVFAudio
 }
 
 extension FlightLive {
+    var ghostTunnelOK: Bool { tunnel?.connected == true }
+    var ghostWaiting: Bool { phase == .live && activeGhostCall != nil }
+    var activeGhostCall: GhostCall? {
+        guard phase == .live else { return nil }
+        return session as? GhostCall
+    }
     fileprivate func tell(_ words:String){notices.finish(words)}
     fileprivate var missing:FlightFault? {
         account.restoreIfNeeded();signedIn=connected

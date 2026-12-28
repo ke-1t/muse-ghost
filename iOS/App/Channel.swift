@@ -68,7 +68,7 @@ struct Connection: Codable {
     }
 }
 enum Gesture:Codable, Equatable {
-    case tap(Double,Double), hold(Double,Double,Double), drag(Double,Double,Double,Double,Double), text(String), enter, erase
+    case tap(Double,Double), hold(Double,Double,Double), drag(Double,Double,Double,Double,Double), text(String), paste(String), enter, erase
     case home, spotlight, switcher, open(String)
     /// A web address, in Safari.
     case page(String)
@@ -78,7 +78,7 @@ enum Gesture:Codable, Equatable {
         switch self {case .home,.spotlight,.switcher,.open,.page:return true;default:return false}
     }
     var types:Bool {
-        switch self {case .text,.enter,.erase:return true;default:return false}
+        switch self {case .text,.paste,.enter,.erase:return true;default:return false}
     }
     /// One stroke that scrolls what is at `place`, the middle of it. High on the
     /// screen means that something covers the rest, such as a keyboard. A finger
@@ -110,6 +110,7 @@ enum Gesture:Codable, Equatable {
         case let .hold(x,y,d):return good(x,y) && (0.5...5).contains(d)
         case let .drag(x,y,u,v,d):return good(x,y) && good(u,v) && (0.15...0.65).contains(d) && (x != u || y != v)
         case .text(let s):return !LaunchName.reserved(s) && (1...128).contains(s.utf8.count) && !s.unicodeScalars.contains{CharacterSet.controlCharacters.contains($0)}
+        case .paste(let s):return !LaunchName.reserved(s) && (1...4096).contains(s.utf8.count) && !s.contains("\0") && !s.unicodeScalars.contains{CharacterSet.controlCharacters.contains($0) && $0 != "\n" && $0 != "\t"}
         case .open(let name):return LaunchName.valid(name)
         case .page(let address):return (address.hasPrefix("https://") || PhoneSetting.addresses.contains(address)) && address.utf8.count<=600 && address.unicodeScalars.allSatisfy{$0.isASCII && $0.value>32}
         case .home,.spotlight,.switcher,.enter,.erase:return true
