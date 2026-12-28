@@ -12,12 +12,44 @@ struct MuseGhostMacApp: App {
         Window("MuseGhost", id: "main") {
             MacMainView(controller: controller)
         }
-        .defaultSize(width: 440, height: 600)
+        .defaultSize(width: 440, height: 610)
         .windowResizability(.contentMinSize)
 
-        MenuBarExtra("MuseGhost", systemImage: controller.menuBarIcon) {
+        MenuBarExtra {
             MacMenuBarContent(controller: controller)
+        } label: {
+            if controller.pendingAsk != nil {
+                Label("MuseGhost — Action Needed", systemImage: "exclamationmark.shield.fill")
+            } else {
+                Label("MuseGhost", image: "MenuBarGhost")
+            }
         }
+    }
+}
+
+/// Minimal sheet ghost mark matching Tools/museghost-icon.svg.
+private struct MacGhostMark: Shape {
+    func path(in rect: CGRect) -> Path {
+        var p = Path()
+        p.move(to: CGPoint(x: 0.225, y: 0.440))
+        p.addCurve(to: CGPoint(x: 0.500, y: 0.160), control1: CGPoint(x: 0.225, y: 0.285), control2: CGPoint(x: 0.348, y: 0.160))
+        p.addCurve(to: CGPoint(x: 0.775, y: 0.440), control1: CGPoint(x: 0.652, y: 0.160), control2: CGPoint(x: 0.775, y: 0.285))
+        p.addCurve(to: CGPoint(x: 0.785, y: 0.745), control1: CGPoint(x: 0.775, y: 0.560), control2: CGPoint(x: 0.785, y: 0.665))
+        p.addCurve(to: CGPoint(x: 0.692, y: 0.842), control1: CGPoint(x: 0.785, y: 0.820), control2: CGPoint(x: 0.742, y: 0.848))
+        p.addCurve(to: CGPoint(x: 0.595, y: 0.790), control1: CGPoint(x: 0.652, y: 0.837), control2: CGPoint(x: 0.625, y: 0.790))
+        p.addCurve(to: CGPoint(x: 0.500, y: 0.848), control1: CGPoint(x: 0.565, y: 0.790), control2: CGPoint(x: 0.542, y: 0.848))
+        p.addCurve(to: CGPoint(x: 0.405, y: 0.790), control1: CGPoint(x: 0.458, y: 0.848), control2: CGPoint(x: 0.435, y: 0.790))
+        p.addCurve(to: CGPoint(x: 0.308, y: 0.842), control1: CGPoint(x: 0.375, y: 0.790), control2: CGPoint(x: 0.348, y: 0.837))
+        p.addCurve(to: CGPoint(x: 0.215, y: 0.745), control1: CGPoint(x: 0.258, y: 0.848), control2: CGPoint(x: 0.215, y: 0.820))
+        p.addCurve(to: CGPoint(x: 0.225, y: 0.440), control1: CGPoint(x: 0.215, y: 0.665), control2: CGPoint(x: 0.225, y: 0.560))
+        p.closeSubpath()
+
+        p.addEllipse(in: CGRect(x: 0.405 - 0.044, y: 0.450 - 0.064, width: 0.088, height: 0.128))
+        p.addEllipse(in: CGRect(x: 0.595 - 0.044, y: 0.450 - 0.064, width: 0.088, height: 0.128))
+
+        return p.applying(
+            CGAffineTransform(translationX: rect.minX, y: rect.minY).scaledBy(x: rect.width, y: rect.height)
+        )
     }
 }
 
@@ -103,7 +135,7 @@ private struct MacMainView: View {
             }
             .padding(20)
         }
-        .frame(minWidth: 420, minHeight: 520)
+        .frame(minWidth: 420, minHeight: 530)
         .onAppear {
             controller.onNeedWindow = {
                 openWindow(id: "main")
@@ -128,13 +160,33 @@ private struct MacMainView: View {
 
     private var header: some View {
         HStack(spacing: 12) {
-            Image(systemName: "desktopcomputer")
-                .font(.system(size: 28, weight: .medium))
-                .foregroundStyle(.primary)
+            ZStack {
+                RoundedRectangle(cornerRadius: 11, style: .continuous)
+                    .fill(
+                        LinearGradient(
+                            colors: [
+                                Color(red: 0.173, green: 0.118, blue: 0.400),
+                                Color(red: 0.051, green: 0.039, blue: 0.133),
+                            ],
+                            startPoint: .topLeading,
+                            endPoint: .bottomTrailing
+                        )
+                    )
+                MacGhostMark()
+                    .fill(.white, style: FillStyle(eoFill: true))
+                    .frame(width: 34, height: 34)
+            }
+            .frame(width: 42, height: 42)
+            .overlay(
+                RoundedRectangle(cornerRadius: 11, style: .continuous)
+                    .stroke(.white.opacity(0.14), lineWidth: 1)
+            )
+            .accessibilityHidden(true)
+
             VStack(alignment: .leading, spacing: 2) {
-                Text("MuseGhost for Mac")
+                Text("MuseGhost")
                     .font(.title3.weight(.semibold))
-                Text("Register this Mac as a Muse gadget (main display only in v1).")
+                Text("Muse gadget for Mac · main display")
                     .font(.caption)
                     .foregroundStyle(.secondary)
             }
@@ -198,8 +250,8 @@ private struct MacMainView: View {
                         .font(.body.weight(.medium))
                     Spacer()
                     Text(statusBadge)
-                        .font(.caption)
-                        .foregroundStyle(.secondary)
+                        .font(.caption.weight(.medium))
+                        .foregroundStyle(controller.link.connected ? Color.green : Color.accentColor)
                 }
 
                 if !controller.link.nodeId.isEmpty {
@@ -240,7 +292,7 @@ private struct MacMainView: View {
     private var statusColor: Color {
         if controller.link.connected { return .green }
         if controller.link.connecting { return .orange }
-        return controller.link.paired ? .blue : .secondary
+        return controller.link.paired ? .accentColor : .secondary
     }
 
     private var statusBadge: String {
@@ -321,15 +373,21 @@ private struct MacMainView: View {
     // MARK: - Footer
 
     private var footer: some View {
-        HStack {
-            Text("Status: \(controller.lastActivity)")
-                .font(.caption)
-                .foregroundStyle(.secondary)
-                .lineLimit(1)
-            Spacer()
-            Text("v\(GhostMacLinkProfile.version)")
-                .font(.caption.monospaced())
+        VStack(alignment: .leading, spacing: 6) {
+            HStack {
+                Text("Status: \(controller.lastActivity)")
+                    .font(.caption)
+                    .foregroundStyle(.secondary)
+                    .lineLimit(1)
+                Spacer()
+                Text("v\(GhostMacLinkProfile.version)")
+                    .font(.caption.monospaced())
+                    .foregroundStyle(.tertiary)
+            }
+            Text("Fork of PallavAg/mobile-dive (Apache-2.0). Unofficial — not affiliated with Meta, Apple or OpenAI.")
+                .font(.caption2)
                 .foregroundStyle(.tertiary)
+                .fixedSize(horizontal: false, vertical: true)
         }
     }
 }

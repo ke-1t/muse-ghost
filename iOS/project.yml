@@ -59,6 +59,7 @@ targets:
         DiveControlGroup: $(AppIdentifierPrefix)$(PRODUCT_BUNDLE_IDENTIFIER).Controls
         NSSupportsLiveActivities: true
         CFBundleDisplayName: MuseGhost
+        CFBundleName: MuseGhost
         CFBundleVersion: $(CURRENT_PROJECT_VERSION)
         CFBundleShortVersionString: $(MARKETING_VERSION)
         UIUserInterfaceStyle: Light

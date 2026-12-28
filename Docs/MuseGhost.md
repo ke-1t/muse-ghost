@@ -298,6 +298,36 @@ exact same transport and safety layers as iPhone — shared, not forked:
     Privacy & Security**: **Screen & System Audio Recording** and
     **Accessibility**. Missing permissions produce explicit refusal errors
     rather than silent no-ops.
+- **Visual identity & rebrand:**
+  - Single-source ghost icon & asset generator (`Tools/generate-icons.py`
+    + canonical `Tools/museghost-icon.svg`) renders the minimal white
+    sheet ghost on a deep midnight indigo/violet background across iOS
+    (`AppIcon` default/dark/tinted, `LaunchMark`, `LaunchInk`), Control
+    Center / Dynamic Island (`iOS/Controls/Assets.xcassets/Ghost.symbolset`),
+    and macOS (`AppIcon` 16–1024 px, `AccentColor`, `MenuBarGhost`
+    template icon). Upstream Mobile Dive icon, launch art, `Skydive`
+    symbol, and maker X logo assets are removed.
+  - Display name is **MuseGhost** on both iOS (`CFBundleDisplayName` /
+    `CFBundleName`, Control Center widget, Dynamic Island, Developer Mode
+    pairing host) and macOS (`CFBundleDisplayName` / `CFBundleName`,
+    menu bar, window title), keeping existing bundle identifiers
+    (`jp.studiolouis.museghost`, `.Controls`, `.mac`) unchanged.
+  - Visual palette shifts from upstream warm paper + cyan cloud to a
+    ghost-appropriate cool mist ground (`#F3F1FA`), deep midnight ink
+    (`#181330`), deep indigo/violet primary accent (`#4B34C7`), and a
+    luminous indigo/violet ghost emblem (`GhostMark` inside `FlightCloud`
+    on iOS, `MacGhostMark` badge + `AccentColor` on macOS) while
+    preserving high contrast and Dynamic Type.
+  - User-facing copy across `LiveView`, `FlightGuide`, `SettingsPage`,
+    `YourAIPage`, `OnPhonePage`, `HelpPage`, `FlightFault`, and
+    `Docs/Troubleshooting.md` uses MuseGhost / Muse wording with honest
+    fork attribution (`PallavAg/mobile-dive`, Apache-2.0, unaffiliated
+    with Meta/Apple/OpenAI) while keeping `MD-*` error codes compatible.
+  - Dead upstream brain pickers (`MoreOptions`, `RouterPage`, ChatGPT /
+    OpenRouter sign-in) are removed from reachable UI; Step 3 of setup
+    and Home/Settings connect actions open Muse pairing directly,
+    `Brain.ghost` remains the only brain, and Sico-GUI 4B appears solely
+    as optional `phone.task` executor setup under **Settings → Your AI**.
 - **Safety gate:**
   - `GhostSafetyGate.needsOwnerYes(purpose:screenText:)` runs before every
     mutating command and every mutating step inside `mac.batch` using fresh

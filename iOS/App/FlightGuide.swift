@@ -2,17 +2,14 @@ import SwiftUI
 import UIKit
 
 /// Each screen follows a real setup milestone. Only the owner can approve
-/// pairing, the loopback VPN, installation or account access.
+/// pairing, the loopback VPN, installation or Muse gadget pairing.
 struct FlightGuide: View {
     @ObservedObject var model: FlightLive
     @ObservedObject var device: FlightModel
     let finish: () -> Void
     let test: () -> Void
-    /// Opens the page about OpenRouter, once it was picked.
-    let router: () -> Void
-    /// Lists the ways to do without ChatGPT.
-    let more: () -> Void
-    private let mind = PhoneMind.shared
+    /// Opens Muse gadget pairing (BLE or Mac handoff JSON).
+    let pairMuse: () -> Void
     @Environment(\.accessibilityReduceMotion) private var reduced
     @Environment(\.dynamicTypeSize) private var type
     @Environment(\.scenePhase) private var scene
@@ -44,10 +41,10 @@ struct FlightGuide: View {
         if device.pairing || device.busy { return Page(title: device.title, words: device.info) }
         if let fault { return Page(title: fault.title, words: fault.message, steps: fault.steps) }
         if repair && !busy {
-            return Page(title: "Pair this iPhone again", words: "iOS no longer accepts the saved pairing. You stay signed in.", steps: ["Tap **Pair again**."] + Pairing.steps)
+            return Page(title: "Pair this iPhone again", words: "iOS no longer accepts the saved pairing. Your Muse link stays paired.", steps: ["Tap **Pair again**."] + Pairing.steps)
         }
-        if model.signingIn { return Page(title: "Finish signing in", words: "Approve in the browser, then come back here.") }
-        if model.supportStep.busy { return Page(title: "Preparing your iPhone", words: "Keep Mobile Dive open. This happens once.") }
+        if model.signingIn { return Page(title: "Finish pairing", words: "Complete pairing, then come back here.") }
+        if model.supportStep.busy { return Page(title: "Preparing your iPhone", words: "Keep MuseGhost open. This happens once.") }
         if busy {
             if !model.todo.isEmpty {
                 // The last step always turns the network on again.
@@ -57,41 +54,27 @@ struct FlightGuide: View {
             return Page(title: "Checking your iPhone", words: "Keep WireGuard connected while this runs.", note: model.status)
         }
         if fresh {
-            return Page(title: device.title.isEmpty ? "Your iPhone,\nby voice" : device.title,
-                words: device.info.isEmpty ? "Say what you need. Skydive opens apps, taps and types for you." : device.info,
-                steps: ["**Pair.** Approve Mobile Dive in Settings.", "**Check.** Make sure it can tap and type.", "**Connect.** Sign in with ChatGPT."], now: 0,
+            return Page(title: device.title.isEmpty ? "Your iPhone,\nfor your Muse" : device.title,
+                words: device.info.isEmpty ? "Let your Muse see the screen, tap and type — no extra hardware." : device.info,
+                steps: ["**Pair.** Approve MuseGhost in Settings.", "**Check.** Make sure it can tap and type.", "**Connect.** Pair this iPhone with Muse."], now: 0,
                 note: "You need Wi-Fi. The pairing stays on this iPhone.")
         }
         if offer {
-            return Page(title: "One small download", words: "Apple’s control files let Skydive tap, type and switch apps. iOS needs them once.",
+            return Page(title: "One small download", words: "Apple’s control files let MuseGhost tap, type and switch apps. iOS needs them once.",
                 note: "20.5 MB from GitHub or jsDelivr. Apple gets device details to approve them.")
         }
-        if complete { return Page(title: "You’re all set", words: "Start a call, share your screen and say what you need.", note: "iOS asks for your screen and microphone every time.") }
+        if complete { return Page(title: "You’re all set", words: "Start MuseGhost, share your screen and let your Muse take it from there.", note: "iOS asks for your screen and microphone every time. Risky steps always ask you first.") }
         if verified {
-            if model.brain == .phone { return local }
-            return model.brain.routed
-                ? Page(title: "Connect OpenRouter", words: "Your iPhone is ready. Connect the account that runs your own models.")
-                : Page(title: "Connect ChatGPT", words: "Your iPhone is ready. Skydive comes with ChatGPT Pro and Business Premium. Plus has a limited trial.",
-                    note: "Independent app. Sign-in may say Codex.")
+            return Page(
+                title: "Pair with Muse",
+                words: "Your iPhone is ready. Pair over Bluetooth from a second phone running the Muse app, or import pairing JSON from a Mac.",
+                note: "Credentials stay in this iPhone’s device-only Keychain."
+            )
         }
-        return Page(title: "Check your iPhone", words: "Make sure Skydive can tap and type here.",
+        return Page(title: "Check your iPhone", words: "Make sure MuseGhost can tap and type here.",
             steps: ["Turn on **MuseGhost-Loopback** in **WireGuard** (export the config in Settings › Connection).", "Tap **Check connection**.", "Keep MuseGhost open until it’s done."],
             note: "MuseGhost has no VPN of its own. Setup may download 20.5 MB and send device details to Apple.")
     }
-
-    /// Everything about getting the AI on this iPhone, on the page itself.
-    private var local: Page {
-        let wait = mind.held ? "This happens once. You can use other apps meanwhile." : "This happens once. Keep Mobile Dive open."
-        return switch mind.state {
-        case .downloading: Page(title: "Downloading the AI", words: wait)
-        case .preparing: Page(title: "Fitting it to your iPhone", words: wait)
-        case .failed(let why): Page(title: mind.jammed ? "The AI didn’t open" : "That didn’t work", words: why)
-        default: PhoneMind.here
-            ? Page(title: "Set up the AI", words: "iOS fits it to this iPhone, once. It takes about \(PhoneMind.minutes) minutes.")
-            : Page(title: "Get the AI", words: "\(PhoneMind.size) GB from GitHub, best on Wi-Fi. Then about \(PhoneMind.minutes) minutes of setup, once.")
-        }
-    }
-    private var fetching: Bool { verified && model.brain == .phone && !model.signedIn }
 
     var body: some View {
         let page = page
@@ -160,7 +143,6 @@ struct FlightGuide: View {
         VStack(alignment: .leading, spacing: 28) {
             FlightTitle(title: page.title, words: page.words)
             if let progress = model.supportStep.progress { preparing(model.checked ? 1 : progress) }
-            if fetching { MindProgress() }
             if !page.steps.isEmpty {
                 FlightSteps(steps: page.steps, now: page.now)
                     .accessibilityIdentifier(fault == nil ? "flight.steps" : "flight.fault.steps")
@@ -206,8 +188,6 @@ struct FlightGuide: View {
             Button("Test one tap", action: test).accessibilityIdentifier("flight.guide.tap")
         } else if offer {
             Button("About this download") { showingDetails = true }.accessibilityIdentifier("flight.details")
-        } else if verified || fault?.fix == .signIn {
-            otherAccount
         }
     }
     @ViewBuilder private func choices(_ fault: FlightFault) -> some View {
@@ -240,7 +220,7 @@ struct FlightGuide: View {
             switch fault.fix {
             case .pair: button("Pair again", "repair", action: device.pair)
             case .appSettings: button("Open Settings", "settings.open", action: AppSettings.open)
-            case .signIn: account
+            case .signIn: button("Pair with Muse", "connect", action: pairMuse)
             case .prepare where model.supportStep == .offer:
                 button("Try again", "prepare", action: model.prepareControls)
             default:
@@ -256,32 +236,9 @@ struct FlightGuide: View {
         } else if !verified {
             button("Check connection", "verify", action: check)
         } else if !model.signedIn {
-            account
+            button("Pair with Muse", "connect", action: pairMuse)
         } else {
             button("Done", "finish", action: finish)
-        }
-    }
-    /// Any of the three is enough.
-    @ViewBuilder private var account: some View {
-        if model.brain == .phone {
-            switch mind.state {
-            case .downloading: button("Stop", "mind.stop", .quiet, action: mind.stop)
-            case .preparing: EmptyView()
-            case .failed: button(mind.jammed ? "Set up again" : "Try again", "connect", action: mind.prepare)
-            default: button(PhoneMind.here ? "Set up" : "Download", "connect", action: mind.prepare)
-            }
-        }
-        else if model.brain.routed { button("Connect OpenRouter", "connect", action: router) }
-        else { button("Sign in with ChatGPT", "connect") { model.signIn() } }
-    }
-    @ViewBuilder private var otherAccount: some View {
-        if model.brain.own {
-            HStack(spacing: 22) {
-                Button("Use ChatGPT instead") { model.use(.skydive) }.accessibilityIdentifier("flight.connect.other")
-                if fetching, case .failed = mind.state { CopyButton() }
-            }
-        } else {
-            Button("More options", action: more).buttonStyle(FlightButton(.quiet)).accessibilityIdentifier("flight.options")
         }
     }
     private func check() {
@@ -294,11 +251,11 @@ struct FlightGuide: View {
     }
 }
 
-/// Everything about approving Mobile Dive in Settings, for setup and Help.
+/// Everything about approving MuseGhost in Settings, for setup and Help.
 enum Pairing {
-    static let steps = ["Open **Settings › Privacy & Security**.", "At the bottom, tap **Developer Mode**.", "Choose **Mobile Dive** and approve."]
-    static let missing = "Wait 10 seconds with Mobile Dive open. Then close Settings from the app switcher and open it again."
-    static let restart = "Restart, unlock and tap **Turn On**. Then open Mobile Dive and pair again."
+    static let steps = ["Open **Settings › Privacy & Security**.", "At the bottom, tap **Developer Mode**.", "Choose **MuseGhost** and approve."]
+    static let missing = "Wait 10 seconds with MuseGhost open. Then close Settings from the app switcher and open it again."
+    static let restart = "Restart, unlock and tap **Turn On**. Then open MuseGhost and pair again."
 
     struct Help: View {
         var body: some View {
@@ -325,7 +282,7 @@ private struct SetupBar: View {
     var body: some View {
         HStack(spacing: 6) {
             ForEach(1...3, id: \.self) { index in
-                Capsule().fill(finished || index <= step ? FlightPalette.ink : FlightPalette.line).frame(height: 3)
+                Capsule().fill(finished || index <= step ? FlightPalette.accent : FlightPalette.line).frame(height: 3)
             }
         }
         .accessibilityElement(children: .ignore).accessibilityLabel(finished ? "Setup complete" : "Step \(step) of 3")
@@ -338,7 +295,7 @@ struct SetupTrack: ProgressViewStyle {
         Capsule().fill(FlightPalette.line)
             .overlay(alignment: .leading) {
                 GeometryReader { track in
-                    Capsule().fill(FlightPalette.ink).frame(width: track.size.width * (configuration.fractionCompleted ?? 0))
+                    Capsule().fill(FlightPalette.accent).frame(width: track.size.width * (configuration.fractionCompleted ?? 0))
                 }
             }
             .frame(height: 6)

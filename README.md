@@ -6,9 +6,9 @@ MuseGhost turns an iPhone or a Mac directly into a Muse gadget over the
 Muse Gadget protocol (BLE pairing v5 + Noise XX + `/api/gadget/control`).
 No ESP32 board, no jailbreak, no paid Network Extension entitlement.
 
-Unofficial community project. Not affiliated with or endorsed by Meta or
-Apple. "Muse" is Meta's product; this app just speaks the Muse Gadget
-protocol to your own account.
+Unofficial community project. Not affiliated with or endorsed by Meta,
+Apple, or OpenAI. "Muse" is Meta's product; this app just speaks the
+Muse Gadget protocol to your own account.
 
 ## Platforms
 

@@ -71,7 +71,7 @@ enum FlightPort {
 
 /// All state is confined to one queue, which also delivers every callback.
 private final class PortSearch: @unchecked Sendable {
-    private let queue = DispatchQueue(label: "Mobile Dive • pairing port")
+    private let queue = DispatchQueue(label: "MuseGhost • pairing port")
     private let loopback = if_nametoindex("lo0")
     private var refs = [DNSServiceRef]()
     private var hints = FlightPort.Hints()

@@ -4,8 +4,8 @@ import Observation
 /// One press of the Action button, or a word to Siri. A second one ends the call.
 /// It starts whichever AI its owner picked. Saved shortcuts keep the type's name.
 struct StartSkydive: AppIntent {
-    static let title: LocalizedStringResource = "Start a Call"
-    static let description = IntentDescription("Starts a call from the app you’re in. During a call, it ends the call.")
+    static let title: LocalizedStringResource = "Start MuseGhost"
+    static let description = IntentDescription("Starts a MuseGhost session from the app you’re in. During a session, it stops it.")
     /// Unfinished setup or no Wi-Fi brings the app to the front.
     static var supportedModes: IntentModes { [.background, .foreground(.dynamic)] }
     static var allowedExecutionTargets: IntentExecutionTargets { .main }
@@ -28,11 +28,11 @@ struct DiveShortcuts: AppShortcutsProvider {
     static var appShortcuts: [AppShortcut] {
         AppShortcut(
             intent: StartSkydive(),
-            phrases: ["Start \(.applicationName)", "Start a call with \(.applicationName)", "Talk to \(.applicationName)"],
-            shortTitle: "Start a Call",
-            systemImageName: "mic.fill")
+            phrases: ["Start \(.applicationName)", "Connect \(.applicationName)", "Open \(.applicationName)"],
+            shortTitle: "Start MuseGhost",
+            systemImageName: "sparkles")
     }
-    static let shortcutTileColor: ShortcutTileColor = .navy
+    static let shortcutTileColor: ShortcutTileColor = .purple
 }
 
 /// Carries a press to the home screen, which may still be opening.

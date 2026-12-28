@@ -59,7 +59,7 @@ private struct CallMark: View {
                         .font(.system(size: size * (stage.from == nil ? 0.62 : 0.42), weight: .semibold))
                         .contentTransition(.symbolEffect(.replace))
                 } else {
-                    Image(.skydive).font(.system(size: size * 0.75))
+                    Image(.ghost).font(.system(size: size * 0.75))
                 }
             }
             .frame(width: space.size.width, height: space.size.height)
@@ -89,10 +89,10 @@ private struct CallTitle: View {
         .lineLimit(1).frame(maxWidth: .infinity, alignment: .leading)
     }
     private var more: Text {
-        guard let stage = call.stage else { return call.since.map { Text($0, style: .timer) } ?? Text("Mobile Dive") }
+        guard let stage = call.stage else { return call.since.map { Text($0, style: .timer) } ?? Text("MuseGhost") }
         let step = stage.step > 0 ? "Step \(stage.step)" : ""
         if let began = stage.began { return Text(step.isEmpty ? "" : step + " · ") + Text(began, style: .timer) }
-        guard stage.kind.ended, let took = stage.took else { return Text("Mobile Dive") }
+        guard stage.kind.ended, let took = stage.took else { return Text("MuseGhost") }
         let steps = stage.step > 0 ? "\(stage.step) step\(stage.step == 1 ? "" : "s") · " : ""
         return Text(steps + Duration.seconds(took).formatted(.units(allowed: [.minutes, .seconds], width: .abbreviated, fractionalPart: .hide)))
     }
@@ -120,7 +120,7 @@ private struct CallStop: View {
             Image(systemName: "stop.fill").font(.system(size: 17, weight: .bold)).foregroundStyle(.white)
                 .frame(width: size, height: size).background(Color(red: 0.84, green: 0.19, blue: 0.12), in: Circle())
         }
-        .buttonStyle(.plain).accessibilityLabel("Stop call")
+        .buttonStyle(.plain).accessibilityLabel("Stop MuseGhost")
     }
 }
 
@@ -135,8 +135,8 @@ private struct CallCard: View {
             }
             if call.stage != nil { CallWords(call: call) }
         }
-        .padding(16).foregroundStyle(.black).environment(\.colorScheme, .light)
+        .padding(16).foregroundStyle(Color(red: 0.094, green: 0.075, blue: 0.188)).environment(\.colorScheme, .light)
         // Drawn here, because iOS mixes a tint with the wallpaper.
-        .frame(maxWidth: .infinity, maxHeight: .infinity).background(Color(red: 0.973, green: 0.969, blue: 0.957))
+        .frame(maxWidth: .infinity, maxHeight: .infinity).background(Color(red: 0.953, green: 0.945, blue: 0.980))
     }
 }

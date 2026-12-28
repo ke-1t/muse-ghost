@@ -4,13 +4,13 @@ import UniformTypeIdentifiers
 import UserNotifications
 
 /// What to do once the page has closed. Setup needs the screen to itself.
-enum SettingsStep { case signIn, router, pair, test, check, guide, forget }
+enum SettingsStep { case signIn, pair, test, check, guide, forget }
 
 /// How answers sound. Kept on this phone.
 enum SpeechChoice {
     static let speaks = "flight.speaks", better = "flight.betterVoice", listens = "flight.listensWhileSpeaking"
     static var aloud: Bool { UserDefaults.standard.bool(forKey: speaks) }
-    /// The microphone stays open while Mobile Dive speaks.
+    /// The microphone stays open while MuseGhost speaks.
     static var open: Bool { UserDefaults.standard.object(forKey: listens) as? Bool ?? true }
 }
 
@@ -40,10 +40,10 @@ struct SettingsPage: View {
             if !paired || !signedIn || muted || silent {
                 FlightSection(title: "To do") {
                     if !paired { Fix(title: "Pair this iPhone", icon: "iphone", id: "settings.pair") { go(.pair) } }
-                    if !signedIn { Fix(title: "\(brain.missing)", icon: brain == .phone ? "iphone" : "person", id: "account") { go(canSignIn ? .signIn : paired ? .guide : .pair) } }
+                    if !signedIn { Fix(title: "\(brain.missing)", icon: "link.badge.plus", id: "account") { go(canSignIn ? .signIn : paired ? .guide : .pair) } }
                     if muted { Fix(title: "Turn on the microphone", icon: "mic", leaves: true, id: "settings.mic", action: AppSettings.open) }
                     if silent {
-                        Fix(title: "Turn on notifications", note: "So \(brain.name) can ask you things", icon: "bell", leaves: true, id: "notifications",
+                        Fix(title: "Turn on notifications", note: "So \(brain.name) can ask before risky steps", icon: "bell", leaves: true, id: "notifications",
                             action: AppSettings.notifications)
                     }
                 }
@@ -70,21 +70,23 @@ struct SettingsPage: View {
                 Outside(title: "Fix a problem", icon: "wrench.and.screwdriver", link: FlightFault.guide)
             }
             FlightSection(title: "About") {
-                Outside(title: "Privacy", icon: "hand.raised", link: URL(string: "https://skydiveios.com/privacy")!)
-                Outside(title: "GitHub", icon: "chevron.left.forwardslash.chevron.right", link: URL(string: "https://github.com/PallavAg/mobile-dive")!)
-                Outside(title: "@pallavmac on X", icon: "at", link: Maker.x)
-                Outside(title: "Buy me a coffee", icon: "cup.and.saucer", link: Maker.coffee)
+                Outside(title: "MuseGhost on GitHub", icon: "chevron.left.forwardslash.chevron.right", link: MuseInfo.repo)
+                Outside(title: "Upstream: Mobile Dive", icon: "arrow.triangle.branch", link: MuseInfo.upstream)
+                Outside(title: "License (Apache-2.0)", icon: "doc.text", link: MuseInfo.license)
             }
             if signedIn, brain != .phone {
                 FlightSection {
-                    Button { leaving = true } label: { FlightRow(title: "Sign out of \(brain.account)", icon: "rectangle.portrait.and.arrow.right") }
+                    Button { leaving = true } label: { FlightRow(title: "Unpair \(brain.account)", icon: "rectangle.portrait.and.arrow.right") }
                         .buttonStyle(RowButton()).accessibilityIdentifier("flight.logout")
-                        .confirmationDialog("Sign out of Mobile Dive?", isPresented: $leaving, titleVisibility: .visible) {
-                            Button("Sign out", role: .destructive, action: signOut)
+                        .confirmationDialog("Unpair this iPhone from Muse?", isPresented: $leaving, titleVisibility: .visible) {
+                            Button("Unpair", role: .destructive, action: signOut)
+                        } message: {
+                            Text("Muse won’t be able to reach this iPhone until you pair again.")
                         }
                 }
             }
-            Text("Mobile Dive \(Bundle.main.version)\nAn independent app").font(.footnote).foregroundStyle(FlightPalette.detail).lineSpacing(3)
+            Text("MuseGhost \(Bundle.main.version)\nFork of PallavAg/mobile-dive (Apache-2.0).\nUnofficial community project — not affiliated with Meta, Apple or OpenAI.")
+                .font(.footnote).foregroundStyle(FlightPalette.detail).lineSpacing(3)
                 .multilineTextAlignment(.center).frame(maxWidth: .infinity).textSelection(.enabled)
         }
         .task(id: scene) {
@@ -121,7 +123,7 @@ private struct WireGuardConfigExport: Transferable, Sendable {
     }
 }
 
-/// The link between Mobile Dive and this iPhone, and what to try when it fails.
+/// The link between MuseGhost and this iPhone, and what to try when it fails.
 struct ConnectionPage: View {
     let paired: Bool
     let go: (SettingsStep) -> Void
@@ -216,7 +218,7 @@ struct ConnectionPage: View {
                         .confirmationDialog("Remove the pairing?", isPresented: $removing, titleVisibility: .visible) {
                             Button("Remove pairing", role: .destructive) { go(.forget) }
                         } message: {
-                            Text("Skydive can’t control this iPhone until you pair again.")
+                            Text("Muse can’t control this iPhone until you pair again.")
                         }
                 }
             }
@@ -228,17 +230,39 @@ struct ConnectionPage: View {
     }
 }
 
-/// Minimal pairing surface for Muse Community Pairing v5 (BLE peripheral or Mac handoff).
+/// Modal sheet wrapper for Muse pairing (launched from setup guide or home screen).
+struct GhostPairingSheet: View {
+    @ObservedObject var link: GhostLink
+    let close: () -> Void
+    var body: some View {
+        FlightPage(title: "Pair with Muse", id: "flight.muse.done", close: close) {
+            GhostPairingSections(link: link, onPairedDone: close)
+        }
+    }
+}
+
+/// Pushed pairing surface inside Settings → Connection.
 private struct GhostPairingPage: View {
     @ObservedObject var link: GhostLink
-    @StateObject private var ble = GhostBLEPeripheral()
     @Environment(\.dismiss) private var dismiss
+    var body: some View {
+        ChoicePage(title: "Pair with Muse") {
+            GhostPairingSections(link: link, onPairedDone: { dismiss() })
+        }
+    }
+}
+
+/// Minimal pairing surface for Muse Community Pairing v5 (BLE peripheral or Mac handoff).
+private struct GhostPairingSections: View {
+    @ObservedObject var link: GhostLink
+    let onPairedDone: () -> Void
+    @StateObject private var ble = GhostBLEPeripheral()
     @State private var sdkToken = ""
     @State private var pairingJSON = ""
     @State private var importError: String?
 
     var body: some View {
-        ChoicePage(title: "Pair with Muse") {
+        Group {
             FlightSection(
                 title: "Bluetooth (second phone)",
                 footer: "On a second phone running the Muse app, enable Settings › Devices › Developer mode › Allow community devices, tap Add Device, choose \(GhostBLEPeripheral.advertisedName), and pick “Use current connection” for Wi-Fi.",
@@ -290,7 +314,7 @@ private struct GhostPairingPage: View {
                             importError = nil
                             pairingJSON = ""
                             link.connect()
-                            dismiss()
+                            onPairedDone()
                         }
                     }
                     .buttonStyle(FlightButton(.quiet))
@@ -319,7 +343,7 @@ private struct GhostPairingPage: View {
             guard case .paired = phase else { return }
             Task {
                 try? await Task.sleep(for: .milliseconds(1400))
-                dismiss()
+                onPairedDone()
             }
         }
         .onDisappear {
@@ -400,7 +424,7 @@ struct KeyboardPage: View {
             HStack {
                 Text(verbatim: layout.name)
                 Spacer()
-                if layout.id == selected { Image(systemName: "checkmark").font(.body.weight(.semibold)) }
+                if layout.id == selected { Image(systemName: "checkmark").font(.body.weight(.semibold)).foregroundStyle(FlightPalette.accent) }
             }
             .contentShape(Rectangle())
         }
@@ -416,7 +440,7 @@ struct Switch: View {
     @Binding var on: Bool
     var body: some View {
         FlightRow(title: title, note: note, icon: icon) {
-            Toggle(title, isOn: $on).labelsHidden().tint(FlightPalette.good)
+            Toggle(title, isOn: $on).labelsHidden().tint(FlightPalette.accent)
         }
     }
 }

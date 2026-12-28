@@ -39,21 +39,19 @@ struct SelfCheckView: View {
         switch kind {
         case "report": FaultSheet(fault: .notFound, report: FlightPath.sample(.notFound))
         case "help": HelpPage {}
-        case "router": RouterPage(connect: {}, paste: { _ in nil }, close: {})
+        case "muse": GhostPairingSheet(link: GhostLink.shared) {}
         case "settings", "settings-new":
-            SettingsPage(paired: kind == "settings", signedIn: kind == "settings", canSignIn: false, brain: .skydive, use: { _ in }, go: { _ in }, signOut: {}, close: {})
+            SettingsPage(paired: kind == "settings", signedIn: kind == "settings", canSignIn: false, brain: .ghost, use: { _ in }, go: { _ in }, signOut: {}, close: {})
         default:
             NavigationStack(path: .constant([kind])) { Color.clear.navigationDestination(for: String.self) { _ in inner } }
-                .foregroundStyle(FlightPalette.ink).tint(FlightPalette.ink)
+                .foregroundStyle(FlightPalette.ink).tint(FlightPalette.accent)
         }
     }
     @ViewBuilder private var inner: some View {
         switch kind {
         case "connection": ConnectionPage(paired: true) { _ in }
         case "keyboard": KeyboardPage(selected: .constant(TypingLayout.defaultID))
-        case "ai": YourAIPage(brain: .skydive) { _ in }
-        case "mix": YourAIPage(brain: .mix) { _ in }
-        case "mind": YourAIPage(brain: .phone) { _ in }
+        case "ai", "mind": YourAIPage(brain: .ghost) { _ in }
         case "action", "control", "siri": StartWayPage(way: StartWay(rawValue: kind)!)
         default: TopicPage(topic: (Topic.talk + Topic.setup).first { $0.id == kind }!)
         }
@@ -108,7 +106,7 @@ enum RouterProbe {
     func test() async { tested = "Works · 4.1 s a step" }
 }
 enum MindDownload { static let bytes = 2_633_581_821 }
-enum MindReport { static func text() -> String { "MOBILE DIVE DEBUG REPORT" } }
+enum MindReport { static func text() -> String { "MUSEGHOST DEBUG REPORT" } }
 enum MindLog { static func add(_ words: String) {}; static func woke() {} }
 @MainActor final class CrashNotes { static let shared = CrashNotes(); func listen() {} }
 
@@ -123,10 +121,10 @@ enum MindLog { static func add(_ words: String) {}; static func woke() {} }
     let account = OfflineAccount()
     let controls = CallControlSync(save: { _ in true }, reload: {}, requestIdleRead: { false }, idleWasRead: { true }, retry: {})
     @Published var phase: SoloPhase = .idle
-    @Published var brain: Brain = PhoneMind.asked != nil ? .phone : .skydive
+    @Published var brain: Brain = .ghost
     func mindChanged() {}
-    func use(_ next: Brain) { brain = next }
-    func connect(key: String) async -> String? { "OpenRouter didn’t accept that key." }
+    func use(_ next: Brain) { _ = next; brain = .ghost }
+    func connect(key: String) async -> String? { nil }
     @Published var signedIn = ProcessInfo.processInfo.arguments.contains("--test-signed-in")
     @Published var signingIn = false
     @Published var fault: FlightFault? = ProcessInfo.processInfo.arguments.contains("--test-error") ? .vpnLost : nil

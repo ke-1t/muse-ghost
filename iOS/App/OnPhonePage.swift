@@ -1,11 +1,11 @@
 import SwiftUI
 import UIKit
 
-/// The AI on this iPhone, opened from Settings.
+/// The on-device executor setup for Muse's `phone.task` command.
 struct OnPhonePage: View {
     let close: () -> Void
     var body: some View {
-        FlightPage(title: "Local", close: close) { MindSections() }
+        FlightPage(title: "phone.task executor", close: close) { MindSections() }
     }
 }
 
@@ -26,9 +26,9 @@ struct MindSections: View {
                 .buttonStyle(RowButton()).disabled(mind.testing).accessibilityIdentifier("mind.test")
                 Button { removing = true } label: { FlightRow(title: "Remove it", note: "Frees the storage", icon: "trash") {} }
                     .buttonStyle(RowButton()).disabled(mind.testing).accessibilityIdentifier("mind.remove")
-                    .confirmationDialog("Remove the AI from this iPhone?", isPresented: $removing, titleVisibility: .visible) {
+                    .confirmationDialog("Remove the on-device executor from this iPhone?", isPresented: $removing, titleVisibility: .visible) {
                         Button("Remove", role: .destructive) { mind.remove() }
-                    } message: { Text("To use it again, you download and set it up again.") }
+                    } message: { Text("To use phone.task again, you download and set it up again.") }
             }
         }
         FlightSection(footer: "For fixing a problem. What you said, each step and any errors, only on your clipboard.") {
@@ -41,20 +41,20 @@ struct MindSections: View {
     }
     private var footer: LocalizedStringKey? {
         switch mind.state {
-        case .preparing, .downloading: return mind.held ? "You can use other apps meanwhile. iOS shows the progress." : "Keep Mobile Dive open until it’s done."
-        case .ready where mind.again != nil: return mind.held ? "You can use other apps meanwhile. Don’t restart this iPhone, or it starts over." : "Keep Mobile Dive open. Don’t restart this iPhone, or it starts over."
+        case .preparing, .downloading: return mind.held ? "You can use other apps meanwhile. iOS shows the progress." : "Keep MuseGhost open until it’s done."
+        case .ready where mind.again != nil: return mind.held ? "You can use other apps meanwhile. Don’t restart this iPhone, or it starts over." : "Keep MuseGhost open. Don’t restart this iPhone, or it starts over."
         default: break
         }
-        return mind.state == .ready ? "Quick when you name what’s on screen. Slower than Skydive on bigger tasks, with more mistakes." : nil
+        return mind.state == .ready ? "Used by Muse’s phone.task command for multi-step navigation on-device. Every risky step still asks you first." : nil
     }
     @ViewBuilder private var status: some View {
         switch mind.state {
         case .ready where mind.mending != nil:
-            working("Repairing the AI")
+            working("Repairing the executor")
         case .ready where mind.again != nil:
             working("Setting up again")
         case .ready:
-            Label { Text("Ready. Nothing leaves this iPhone.") } icon: { Image(systemName: "checkmark.circle.fill") }
+            Label { Text("Ready for phone.task. Runs on this iPhone.") } icon: { Image(systemName: "checkmark.circle.fill").foregroundStyle(FlightPalette.good) }
                 .font(.headline).frame(maxWidth: .infinity, alignment: .leading)
         case .downloading:
             VStack(alignment: .leading, spacing: 12) {
@@ -66,9 +66,9 @@ struct MindSections: View {
                 MindProgress()
             }
         case .preparing: working("Setting up")
-        case .failed(let why): start(mind.jammed ? "The AI didn’t open" : "That didn’t work", why, mind.jammed ? "Set up again" : "Try again")
+        case .failed(let why): start(mind.jammed ? "The executor didn’t open" : "That didn’t work", why, mind.jammed ? "Set up again" : "Try again")
         case .waiting, .missing:
-            if PhoneMind.here { start("Set it up once", "iOS fits the AI to this iPhone. It takes about \(PhoneMind.minutes) minutes.", "Set up") }
+            if PhoneMind.here { start("Set it up once", "iOS fits the phone.task executor to this iPhone. It takes about \(PhoneMind.minutes) minutes.", "Set up") }
             else { start("Download it once", "\(PhoneMind.size) GB from GitHub, best on Wi-Fi. Then about \(PhoneMind.minutes) minutes of setup.", "Download") }
         }
     }

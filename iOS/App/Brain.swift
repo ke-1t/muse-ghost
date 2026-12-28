@@ -5,8 +5,8 @@ enum Brain: String, CaseIterable, Sendable {
     /// MuseGhost fork: `ghost` (the owner's Muse, via the gadget layer in
     /// GhostGadget.swift) is the default and only selectable brain. The upstream
     /// on-device Local model (Sico-GUI 4B via PhoneMind) serves as an executor
-    /// under Muse for `phone.task`, not as a user-selectable brain. Skydive and
-    /// OpenRouter remain disabled. Upstream cases stay so stored settings decode.
+    /// under Muse for `phone.task`, not as a user-selectable brain. Upstream
+    /// cases stay so stored settings decode cleanly.
     case ghost, skydive, mix, phone
     private static let slot = "brain"
     static var chosen: Self {
@@ -14,26 +14,30 @@ enum Brain: String, CaseIterable, Sendable {
         set { _ = newValue; UserDefaults.standard.set(Self.ghost.rawValue, forKey: slot) }
     }
     var routed: Bool { self == .mix }
-    /// Mobile Dive takes the steps itself, instead of Skydive.
+    /// MuseGhost handles input steps itself.
     var own: Bool { self != .skydive }
     /// What the app calls it in a sentence or on a button.
-    var name: String { self == .ghost ? "Muse" : own ? "MuseGhost" : "Skydive" }
-    /// What a call needs first: an account, or the model made ready.
+    var name: String { self == .ghost ? "Muse" : "MuseGhost" }
+    /// What a session needs first.
     var account: String {
         switch self {
         case .ghost: "Muse"
-        case .skydive: "ChatGPT"
-        case .mix: "OpenRouter"
-        case .phone: "the AI on this iPhone"
+        case .phone: "the on-device executor"
+        case .skydive, .mix: "Muse"
         }
     }
-    var missing: String { self == .phone ? "Get the AI ready" : "Connect \(account)" }
+    var missing: String {
+        switch self {
+        case .ghost: "Pair with Muse"
+        case .phone: "Set up executor"
+        case .skydive, .mix: "Pair with Muse"
+        }
+    }
     var title: String {
         switch self {
         case .ghost: "Muse"
-        case .skydive: "Skydive"
-        case .mix: "OpenRouter"
-        case .phone: "Local"
+        case .phone: "Executor"
+        case .skydive, .mix: "Muse"
         }
     }
 }

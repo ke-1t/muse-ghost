@@ -12,12 +12,12 @@ struct YourAIPage: View {
         ChoicePage(title: "Your AI") {
             FlightSection(
                 title: "Brain",
-                footer: "Muse operates this iPhone over the Muse Gadget link. Skydive and OpenRouter are disabled in MuseGhost.",
+                footer: "Muse operates this iPhone over the Muse Gadget link (Bluetooth pairing + Noise XX).",
                 inset: 18
             ) {
                 Pick(
                     title: "Muse",
-                    note: "Active brain over Muse Gadget link (BLE + Noise)",
+                    note: "Active brain over Muse Gadget link",
                     chosen: true
                 ) { use(.ghost) }
                 .accessibilityIdentifier("ai.ghost")
@@ -72,7 +72,7 @@ private struct Pick: View {
                     Text(note).font(.footnote).foregroundStyle(FlightPalette.detail)
                 }
                 .fixedSize(horizontal: false, vertical: true).frame(maxWidth: .infinity, alignment: .leading)
-                if chosen { Image(systemName: "checkmark").font(.body.weight(.semibold)) }
+                if chosen { Image(systemName: "checkmark").font(.body.weight(.semibold)).foregroundStyle(FlightPalette.accent) }
             }
             .padding(.horizontal, 18).padding(.vertical, 13).contentShape(Rectangle())
         }

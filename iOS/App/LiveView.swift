@@ -18,13 +18,13 @@ struct LiveView: View {
     @AppStorage(SpeechChoice.speaks) private var speaks = false
     @State private var pendingCheck = false
     @State private var draft = ""
-    /// Whole spins of the cloud, one for each tap.
+    /// Whole spins of the ghost emblem, one for each tap.
     @State private var turns = 0.0
     @FocusState private var writing: Bool
     @State private var micDenied = AVAudioApplication.shared.recordPermission == .denied
 
     private enum Panel: Identifiable {
-        case settings, help, options, router, mind
+        case settings, help, muse, mind
         var id: Self { self }
     }
 
@@ -52,7 +52,7 @@ struct LiveView: View {
         else { return nil }
         return text
     }
-    /// What Skydive said last, while the call is open.
+    /// What Muse said last while the session is open.
     private var said: String? {
         guard live, model.ask == nil, let text = model.lastAnswer, !text.isEmpty else { return nil }
         return text
@@ -63,7 +63,7 @@ struct LiveView: View {
         draft = ""
         writing = false
     }
-    /// Set up, between calls, with nothing to fix.
+    /// Set up, between sessions, with nothing to fix.
     private var settled: Bool {
         idle && !interrupted && setup.paired && model.signedIn && !micDenied
     }
@@ -84,7 +84,6 @@ struct LiveView: View {
             }
             .onChange(of: scene) { _, phase in
                 if phase == .active { micDenied = AVAudioApplication.shared.recordPermission == .denied }
-                // Loading takes up to 18 seconds, so it begins before the call does.
                 if model.brain == .phone, idle {
                     if phase == .active { PhoneMind.shared.wake() } else if phase == .background { PhoneMind.shared.sleep() }
                 }
@@ -113,9 +112,8 @@ struct LiveView: View {
                             pendingCheck = false
                             model.dismissError()
                             completedSetup = true
-                        }, test: { showTest = true }, router: { sheet = .router }, more: { sheet = .options })
+                        }, test: { showTest = true }, pairMuse: { sheet = .muse })
                 } else {
-                    if idle, !interrupted { MakerPills().padding(.horizontal, 22).padding(.top, 8) }
                     // Without the room, the same page scrolls.
                     ViewThatFits(in: .vertical) {
                         stage(airy: true)
@@ -146,7 +144,7 @@ struct LiveView: View {
             }
         }
         .preferredColorScheme(.light)
-        .tint(FlightPalette.ink)
+        .tint(FlightPalette.accent)
         .sheet(item: $sheet, onDismiss: finishSheet) { panel in
             Group {
                 switch panel {
@@ -159,26 +157,11 @@ struct LiveView: View {
                             sheet = nil
                         }, signOut: model.signOut, close: { sheet = nil })
                 case .help: HelpPage { sheet = nil }
+                case .muse: GhostPairingSheet(link: GhostLink.shared) { sheet = nil }
                 case .mind: OnPhonePage { sheet = nil }
-                case .options:
-                    MoreOptions(local: {
-                        model.use(.phone)
-                        sheet = nil
-                    }, connect: connectRouter, paste: pasteKey, close: { sheet = nil })
-                case .router: RouterPage(connect: connectRouter, paste: pasteKey, close: { sheet = nil })
                 }
             }
         }
-    }
-
-    private func connectRouter() {
-        afterSheet = .router
-        sheet = nil
-    }
-    private func pasteKey(_ key: String) async -> String? {
-        let trouble = await model.connect(key: key)
-        if trouble == nil { sheet = nil }
-        return trouble
     }
 
     /// The pairing and the check after it.
@@ -217,9 +200,17 @@ struct LiveView: View {
 
     private var header: some View {
         HStack(spacing: 0) {
-            HStack(spacing: 6) {
-                FlightPointer().fill(FlightPalette.ink).frame(width: 17, height: 17).accessibilityHidden(true)
-                Text("Mobile Dive").font(.headline).tracking(-0.3)
+            HStack(spacing: 8) {
+                ZStack {
+                    RoundedRectangle(cornerRadius: 7, style: .continuous)
+                        .fill(FlightPalette.accentDeep)
+                    GhostMark()
+                        .fill(.white, style: FillStyle(eoFill: true))
+                        .frame(width: 21, height: 21)
+                }
+                .frame(width: 26, height: 26)
+                .accessibilityHidden(true)
+                Text("MuseGhost").font(.headline).tracking(-0.3)
                     .lineLimit(1).minimumScaleFactor(0.72).accessibilityAddTraits(.isHeader)
             }
             Spacer(minLength: 8)
@@ -228,11 +219,11 @@ struct LiveView: View {
                     Circle().fill(FlightPalette.stop).frame(width: 8, height: 8).accessibilityHidden(true)
                     Text(elapsed).font(.subheadline.weight(.medium)).monospacedDigit()
                 }
-                .padding(.trailing, 10).accessibilityElement(children: .combine).accessibilityLabel("Call time \(elapsed)")
+                .padding(.trailing, 10).accessibilityElement(children: .combine).accessibilityLabel("Session time \(elapsed)")
             }
             if idle {
-                ShareLink(item: Maker.site) { Image(systemName: "square.and.arrow.up") }
-                    .buttonStyle(FlightIconButton()).accessibilityLabel("Share Mobile Dive").accessibilityIdentifier("flight.share")
+                ShareLink(item: MuseInfo.repo) { Image(systemName: "square.and.arrow.up") }
+                    .buttonStyle(FlightIconButton()).accessibilityLabel("Share MuseGhost").accessibilityIdentifier("flight.share")
                 tool("Help", "questionmark", id: "flight.help") { sheet = .help }
                 tool("Settings", "gearshape", id: "flight.settings") { sheet = .settings }
                 if canSkip {
@@ -280,7 +271,7 @@ struct LiveView: View {
         let size: CGFloat = typeSize.isAccessibilitySize ? 96 : answer != nil || said != nil || model.ask != nil ? 132 : interrupted ? 0 : 216
         return FlightCloud(level: level, live: live, moving: !idle, paused: paused)
             .frame(width: size, height: size).opacity(size == 0 ? 0 : 1)
-            .contentShape(Circle())
+            .contentShape(RoundedRectangle(cornerRadius: size * 0.27, style: .continuous))
             .rotationEffect(.degrees(turns * 360))
             .onTapGesture {
                 reset()
@@ -297,7 +288,7 @@ struct LiveView: View {
 
     private var headline: String {
         if setup.pairing || setup.busy { return setup.title }
-        if model.signingIn { return "Finish signing in" }
+        if model.signingIn { return "Finish pairing" }
         switch model.phase {
         case .idle:
             if interrupted, let fault = model.fault { return fault.title }
@@ -306,20 +297,20 @@ struct LiveView: View {
             return "Ready when you are"
         case .waking, .connecting: return model.checking ? "Checking your iPhone" : "Getting ready"
         case .sharing: return "Share your screen"
-        case .live: return model.ask == nil ? "Listening" : "Allow this step?"
+        case .live: return model.ask == nil ? "Waiting for Muse" : "Allow this step?"
         case .testing: return "Checking your iPhone"
-        case .stopping: return model.status.isEmpty ? "Ending the call" : "Getting ready"
+        case .stopping: return model.status.isEmpty ? "Stopping session" : "Getting ready"
         }
     }
     private var detail: String {
         if setup.pairing || setup.busy { return setup.info }
-        if model.signingIn { return "Approve in the browser, then come back here." }
+        if model.signingIn { return "Finish connecting, then come back here." }
         if interrupted { return model.fault?.message ?? "" }
         if !model.status.isEmpty && model.phase != .idle { return model.status }
         switch model.phase {
-        case .idle: return micDenied ? "\(model.brain.name) needs to hear you." : model.checked ? "\(model.brain.name) can control this iPhone." : ""
-        case .live: return "Use any app. Come back here to reply or stop."
-        case .waking, .connecting, .testing: return "Keep Mobile Dive open."
+        case .idle: return micDenied ? "MuseGhost needs microphone permission to share your screen." : model.checked ? "Muse can control this iPhone." : ""
+        case .live: return "Use any app. Come back here to answer prompts or stop."
+        case .waking, .connecting, .testing: return "Keep MuseGhost open."
         case .sharing, .stopping: return ""
         }
     }
@@ -370,8 +361,8 @@ struct LiveView: View {
                 .accessibilityIdentifier("flight.reply")
             Button(action: send) {
                 Image(systemName: "arrow.up").font(.system(size: 16, weight: .bold))
-                    .foregroundStyle(empty ? FlightPalette.detail : FlightPalette.ground)
-                    .frame(width: 38, height: 38).background(empty ? FlightPalette.soft : FlightPalette.ink, in: Circle())
+                    .foregroundStyle(empty ? FlightPalette.detail : .white)
+                    .frame(width: 38, height: 38).background(empty ? FlightPalette.soft : FlightPalette.accent, in: Circle())
                     .frame(width: 58, height: 56).contentShape(Rectangle())
             }
             .disabled(empty)
@@ -406,12 +397,15 @@ struct LiveView: View {
         } else if interrupted, let fault = model.fault, fault.fix == .pair {
             primary("Pair again", id: "repair", perform: setup.pair)
         } else if !model.signedIn {
-            primary(model.brain.missing, id: "connect") { if model.brain == .phone { sheet = .mind } else { model.signIn() } }
+            primary(model.brain.missing, id: "connect") {
+                if model.brain == .phone { sheet = .mind }
+                else { sheet = .muse }
+            }
         } else if micDenied {
             primary("Open Settings", id: "microphone", perform: AppSettings.open)
         } else {
             HStack(spacing: 10) {
-                primary(interrupted ? "Try again" : model.brain.own ? "Start talking" : "Start Skydive", id: "start", perform: model.start)
+                primary(interrupted ? "Try again" : "Start MuseGhost", id: "start", perform: model.start)
                 if !interrupted { SpeakButton() }
             }
         }
@@ -426,13 +420,11 @@ struct LiveView: View {
                 .frame(maxWidth: .infinity, alignment: typeSize.isAccessibilitySize ? .leading : .center)
         }
     }
-    /// Who gets the screen and the voice.
+    /// Who gets the screen while MuseGhost is waiting.
     private var who: String {
         switch model.brain {
-        case .ghost: "Your Muse sees your screen while MuseGhost is waiting."
-        case .skydive: "OpenAI sees your screen and hears you during a call."
-        case .mix: "\(RouterSetup.saved.hands.maker) gets your screen and ElevenLabs your voice during a call."
-        case .phone: "Your screen and voice stay on this iPhone."
+        case .phone: "The on-device executor runs locally on this iPhone."
+        case .ghost, .skydive, .mix: "Your Muse sees your screen while MuseGhost is active."
         }
     }
     /// Only while the voice for spoken replies is on its way.
@@ -450,7 +442,7 @@ struct LiveView: View {
         guard model.phase == .idle else { return }
         afterSheet = nil
         sheet = nil
-        // A page may be closing, or the last call.
+        // A page may be closing, or the last session.
         for _ in 0..<50 where !(model.phase == .idle && UIApplication.shared.applicationState == .active) {
             do { try await Task.sleep(for: .milliseconds(100)) } catch { return }
         }
@@ -465,9 +457,12 @@ struct LiveView: View {
             idle, !showTest, page == nil
         else { return }
         switch action {
-        // With the check done, the guide itself gets the AI ready.
-        case .signIn: if model.brain == .phone { if !model.readyForLogin { sheet = .mind } } else if model.brain.routed { sheet = .router } else { model.signIn() }
-        case .router: model.signIn(.mix)
+        case .signIn:
+            if model.brain == .phone {
+                if !model.readyForLogin { sheet = .mind }
+            } else {
+                sheet = .muse
+            }
         case .pair: setup.pair()
         case .guide:
             model.pairingChanged()
@@ -485,7 +480,7 @@ enum SharePanel {
     static let steps = ["Turn on **Microphone**.", "Choose **Share Entire Screen**.", "Tap outside the panel to close it."]
 }
 
-/// Something to say, one idea at a time.
+/// Something to ask Muse, one idea at a time.
 private struct Prompts: View {
     @State private var index = 0
     @Environment(\.accessibilityReduceMotion) private var reduced
@@ -503,7 +498,7 @@ private struct Prompts: View {
     }
 }
 
-/// Replies out loud, beside the button that starts a call.
+/// Replies out loud, beside the button that starts a session.
 private struct SpeakButton: View {
     @AppStorage(SpeechChoice.speaks) private var speaks = false
     var body: some View {
@@ -518,31 +513,8 @@ private struct SpeakButton: View {
     }
 }
 
-/// Whoever likes it finds its maker here. Hidden during a call and beside a problem.
-private struct MakerPills: View {
-    var body: some View {
-        ViewThatFits(in: .horizontal) {
-            HStack(spacing: 8) { pills }
-            VStack(alignment: .leading, spacing: 0) { pills }
-        }
-        .frame(maxWidth: .infinity, alignment: .leading).dynamicTypeSize(...DynamicTypeSize.accessibility1)
-    }
-    @ViewBuilder private var pills: some View {
-        Link(destination: Maker.x) { pill("Follow me on X") { Image(.xLogo).resizable().frame(width: 12, height: 12) } }.accessibilityIdentifier("flight.x")
-        Link(destination: Maker.coffee) { pill("Buy me a coffee") { Image(systemName: "cup.and.saucer.fill").font(.system(size: 13)) } }.accessibilityIdentifier("flight.coffee")
-    }
-    private func pill(_ words: LocalizedStringKey, @ViewBuilder icon: () -> some View) -> some View {
-        HStack(spacing: 7) {
-            icon().accessibilityHidden(true)
-            Text(words).font(.subheadline.weight(.medium)).lineLimit(1)
-        }
-        .foregroundStyle(FlightPalette.ink)
-        .padding(.horizontal, 14).frame(minHeight: 34).background(FlightPalette.soft, in: Capsule())
-        .frame(minHeight: 44).contentShape(Rectangle())
-    }
-}
-enum Maker {
-    static let x = URL(string: "https://x.com/pallavmac")!
-    static let coffee = URL(string: "https://buymeacoffee.com/pallavag")!
-    static let site = URL(string: "https://skydiveios.com")!
+enum MuseInfo {
+    static let repo = URL(string: "https://github.com/ke-1t/muse-ghost")!
+    static let upstream = URL(string: "https://github.com/PallavAg/mobile-dive")!
+    static let license = URL(string: "https://github.com/ke-1t/muse-ghost/blob/main/LICENSE")!
 }

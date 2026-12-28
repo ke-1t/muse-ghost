@@ -1,0 +1,19 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<svg xmlns="http://www.w3.org/2000/svg" width="1024" height="1024" viewBox="0 0 1024 1024">
+  <defs>
+    <linearGradient id="bg" x1="15%" y1="0%" x2="85%" y2="100%">
+      <stop offset="0%" stop-color="#2C1E66"/>
+      <stop offset="50%" stop-color="#1A1340"/>
+      <stop offset="100%" stop-color="#0D0A22"/>
+    </linearGradient>
+    <radialGradient id="aura" cx="50%" cy="46%" r="44%">
+      <stop offset="0%" stop-color="#6A52E8" stop-opacity="0.38"/>
+      <stop offset="100%" stop-color="#6A52E8" stop-opacity="0"/>
+    </radialGradient>
+  </defs>
+  <rect width="1024" height="1024" fill="url(#bg)"/>
+  <rect width="1024" height="1024" fill="url(#aura)"/>
+  <path d="M 230.40 450.56 C 230.40 291.84, 356.35 163.84, 512.00 163.84 C 667.65 163.84, 793.60 291.84, 793.60 450.56 C 793.60 573.44, 803.84 680.96, 803.84 762.88 C 803.84 839.68, 759.81 868.35, 708.61 862.21 C 667.65 857.09, 640.00 808.96, 609.28 808.96 C 578.56 808.96, 555.01 868.35, 512.00 868.35 C 468.99 868.35, 445.44 808.96, 414.72 808.96 C 384.00 808.96, 356.35 857.09, 315.39 862.21 C 264.19 868.35, 220.16 839.68, 220.16 762.88 C 220.16 680.96, 230.40 573.44, 230.40 450.56 Z" fill="#FFFFFF"/>
+  <ellipse cx="414.72" cy="460.80" rx="45.06" ry="65.54" fill="#181238"/>
+  <ellipse cx="609.28" cy="460.80" rx="45.06" ry="65.54" fill="#181238"/>
+</svg>

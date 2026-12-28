@@ -70,11 +70,11 @@ private struct StepMark: View {
     var body: some View {
         VStack(spacing: 0) {
             ZStack {
-                Circle().fill(current ? FlightPalette.ink : FlightPalette.soft)
+                Circle().fill(current ? FlightPalette.accent : FlightPalette.soft)
                 if done { Image(systemName: "checkmark").font(.system(size: size * 0.42, weight: .bold)).foregroundStyle(FlightPalette.good) }
                 else {
                     Text("\(number)").font(.system(size: size * 0.5, weight: .semibold)).monospacedDigit()
-                        .foregroundStyle(current ? FlightPalette.ground : FlightPalette.ink)
+                        .foregroundStyle(current ? .white : FlightPalette.ink)
                 }
             }
             .frame(width: size, height: size)
@@ -103,7 +103,7 @@ struct FlightPage<Content: View, Bottom: View>: View {
                     }
                 }
         }
-        .foregroundStyle(FlightPalette.ink).tint(FlightPalette.ink)
+        .foregroundStyle(FlightPalette.ink).tint(FlightPalette.accent)
         .multilineTextAlignment(.leading)
         .presentationDragIndicator(.visible)
     }
@@ -207,7 +207,9 @@ struct FlightRow<Trailing: View>: View {
             ? AnyLayout(VStackLayout(alignment: .leading, spacing: 6)) : AnyLayout(HStackLayout(spacing: 12))
         HStack(spacing: 12) {
             if let icon {
-                Image(systemName: icon).font(.system(size: 17, weight: .regular)).frame(width: 24).accessibilityHidden(true)
+                Image(systemName: icon).font(.system(size: 17, weight: .regular))
+                    .foregroundStyle(FlightPalette.accent)
+                    .frame(width: 24).accessibilityHidden(true)
             }
             layout {
                 VStack(alignment: .leading, spacing: 2) {

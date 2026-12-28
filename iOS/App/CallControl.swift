@@ -8,16 +8,16 @@ import ActivityKit
 
 enum CallDestination: String, AppEnum {
     case start, stop, refresh
-    static var typeDisplayRepresentation: TypeDisplayRepresentation { "Mobile Dive call" }
+    static var typeDisplayRepresentation: TypeDisplayRepresentation { "MuseGhost session" }
     static var caseDisplayRepresentations: [Self: DisplayRepresentation] {
-        [.start: "Start a Call", .stop: "Stop Call", .refresh: "Refresh Call Status"]
+        [.start: "Start MuseGhost", .stop: "Stop MuseGhost", .refresh: "Refresh Status"]
     }
 }
 
-/// The widget supplies the button. Only the main app hosts the call, even
+/// The widget supplies the button. Only the main app hosts the session, even
 /// when iOS wakes it without bringing a window to the front.
 struct DiveControlIntent: AppIntent {
-    static let title: LocalizedStringResource = "Mobile Dive"
+    static let title: LocalizedStringResource = "MuseGhost"
     static let authenticationPolicy: IntentAuthenticationPolicy = .requiresAuthentication
     static var supportedModes: IntentModes { .background }
     static var allowedExecutionTargets: IntentExecutionTargets { .main }

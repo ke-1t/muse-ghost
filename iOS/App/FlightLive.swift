@@ -185,7 +185,7 @@ import AVFAudio
     /// Without notifications there is no other way to show a question.
     private func comeForward() async {
         guard phase == .live,app.applicationState != .active,let driver,let own=Bundle.main.bundleIdentifier else {return}
-        _=await driver.issue(.open("Mobile Dive"),app:own,before:now+3)
+        _=await driver.issue(.open("MuseGhost"),app:own,before:now+3)
     }
     func dismissError(){fault=nil;status="";checked=false}
     func clear(){guard phase == .idle else {return};dismissError();lastAnswer=nil}
@@ -597,10 +597,10 @@ import AVFAudio
     private func readable(_ e:Error)->FlightFault {
         if let fault=e as? FlightFault {return fault}
         if let problem=e as? FlightAssets.Problem {return problem.fault.traced("\(problem) · \(FlightAssets.source)")}
-        if let glide=e as? GlideError {return glide.account ? .account(glide.message,at:brain.account) : .service(glide.message,by:brain.routed ? "OpenRouter" : "Skydive")}
+        if let glide=e as? GlideError {return glide.account ? .account(glide.message,at:brain.account) : .service(glide.message,by:"Muse")}
         let code=e as NSError
-        if brain == .phone {return .session("The AI on this iPhone stopped.").traced("\(code.domain) \(code.code) \(code.localizedDescription.prefix(160))")}
-        return .service("Couldn’t reach \(brain.routed ? "OpenRouter" : "OpenAI").",by:brain.routed ? "OpenRouter" : "Skydive").traced("\(code.domain) \(code.code)")
+        if brain == .phone {return .session("The on-device executor stopped.").traced("\(code.domain) \(code.code) \(code.localizedDescription.prefix(160))")}
+        return .service("Couldn’t reach Muse.",by:"Muse").traced("\(code.domain) \(code.code)")
     }
     private func check(_ id:UUID)throws {
         try Task.checkCancellation()
@@ -673,7 +673,7 @@ import AVFAudio
                         try await self.verifyFront(id,control:control,path:path)
                         await self.followFold(id,driver:control)
                         guard self.app.applicationState == .active else {throw CancellationError()}
-                        self.todo=[];self.status="Keep Mobile Dive open."
+                        self.todo=[];self.status="Keep MuseGhost open."
                         // Its steps take seconds. iOS only lets an open app show this,
                         // and a call works without it.
                         if self.brain == .phone {
@@ -723,7 +723,7 @@ import AVFAudio
             switch event {
             case .failed:break
             case .success:self.notices.recovered()
-            case .review:self.notices.issue("Skydive skipped a step it isn’t allowed to take. Tell it what to do instead.")
+            case .review:self.notices.issue("Muse skipped a step it isn’t allowed to take.")
             }
         }
         service.onFrame={ [weak self] in if self?.ticket==id {self?.frames+=1} }
@@ -1065,7 +1065,7 @@ import AVFAudio
         phase = .stopping
         let path=link
         if started>0 {
-            path?.fact("Call","\(Int(now-started)) s · \(taps) taps · \(switches) app switches · \(session?.errors ?? 0) Skydive errors")
+            path?.fact("Call","\(Int(now-started)) s · \(taps) taps · \(switches) app switches · \(session?.errors ?? 0) Muse errors")
         }
         if let shared=capture?.note {path?.fact("Shared picture",shared)}
         path?.mark(code,note:reason?.label)
@@ -1166,7 +1166,7 @@ import AVFAudio
         }
         if let fault=missing {
             // Control Center doesn't open the app or show why nothing happened.
-            live.tell(fault == .microphone ? fault.message:"Open Mobile Dive and finish setup first.")
+            live.tell(fault == .microphone ? fault.message:"Open MuseGhost and finish setup first.")
             throw fault
         }
         try await live.startFromControl(received:received)
@@ -1284,7 +1284,7 @@ extension FlightLive {
         try checkControl(id)
         path.mark(state.stage)
         guard state == .ready else {
-            throw state.fault(afterInstall:false) ?? FlightFault.session("Open Mobile Dive to set up iPhone controls.")
+            throw state.fault(afterInstall:false) ?? FlightFault.session("Open MuseGhost to set up iPhone controls.")
         }
         Task {await control.prepare()}
         if let pose=await pose,pose.folds {

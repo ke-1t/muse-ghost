@@ -77,7 +77,7 @@ struct FlightView: View {
                     FlightTitle(
                         title: model.title.isEmpty ? (model.paired ? "Hands off" : "Pair this iPhone") : model.title,
                         words: model.info.isEmpty
-                            ? (model.paired ? "Mobile Dive taps the circle below by itself." : "Pair first, then try one tap here.") : model.info
+                            ? (model.paired ? "MuseGhost taps the circle below by itself." : "Pair first, then try one tap here.") : model.info
                     )
                     .padding(.top, 14).frame(maxWidth: 480).frame(maxWidth: .infinity)
                 }
@@ -87,9 +87,9 @@ struct FlightView: View {
                 // between issuing the tap and receiving the UIKit event.
                 ZStack {
                     Circle().stroke(FlightPalette.line, lineWidth: 1.5)
-                    Circle().fill(model.hit ? FlightPalette.good : FlightPalette.ink).padding(model.armed ? 8 : 14)
+                    Circle().fill(model.hit ? FlightPalette.good : FlightPalette.accent).padding(model.armed ? 8 : 14)
                     Image(systemName: model.hit ? "checkmark" : "hand.tap")
-                        .font(.system(size: diameter * 0.28, weight: .medium)).foregroundStyle(FlightPalette.ground)
+                        .font(.system(size: diameter * 0.28, weight: .medium)).foregroundStyle(.white)
                 }
                 .animation(reduced ? nil : .smooth(duration: 0.24), value: model.hit)
                 .allowsHitTesting(false).accessibilityHidden(true).frame(width: diameter, height: diameter)
@@ -125,7 +125,7 @@ struct FlightView: View {
             .frame(width: space.size.width, height: space.size.height)
         }
         .foregroundStyle(FlightPalette.ink)
-        .background { FlightPalette.ground.ignoresSafeArea() }.tint(FlightPalette.ink)
+        .background { FlightPalette.ground.ignoresSafeArea() }.tint(FlightPalette.accent)
         .onReceive(NotificationCenter.default.publisher(for: UIApplication.willResignActiveNotification)) { _ in
             model.leaving()
         }
