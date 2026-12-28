@@ -1,0 +1,53 @@
+name: CI
+
+on:
+  push:
+    branches: [boodive-v1, main]
+  pull_request:
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  test-and-build:
+    # Standard runner: free and unlimited on public repositories.
+    # The xcode-27 image carries Xcode 27.x with the iOS 27 SDK;
+    # macos-latest stops at Xcode 26.
+    runs-on: xcode-27
+    timeout-minutes: 60
+    env:
+      DEVELOPER_DIR: /Applications/Xcode_27.3.app/Contents/Developer
+    steps:
+      - uses: actions/checkout@v5
+
+      - name: Toolchain
+        run: |
+          xcodebuild -version
+          swiftc --version
+          python3 --version
+
+      - name: Offline tests
+        run: make test
+
+      - name: Install build tools
+        run: |
+          brew install xcodegen
+          rustup toolchain install 1.95.0
+          rustup target add --toolchain 1.95.0 aarch64-apple-ios
+          rustup default 1.95.0
+
+      - name: Prepare generated project
+        env:
+          FLIGHT_FETCH_LOCKED: "1"
+        run: bash Tools/prepare.sh
+
+      - name: Build unsigned for generic iOS
+        run: |
+          xcodebuild \
+            -project build/TestFlight/src/MobileDive.xcodeproj \
+            -scheme MobileDive \
+            -configuration Debug \
+            -destination 'generic/platform=iOS' \
+            CODE_SIGNING_ALLOWED=NO \
+            build
