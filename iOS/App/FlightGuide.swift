@@ -68,12 +68,12 @@ struct FlightGuide: View {
         if verified {
             return Page(
                 title: GhostL10n.tr("Pair with Muse"),
-                words: GhostL10n.tr("Your iPhone is ready. Pair over Bluetooth from a second phone running the Muse app, or import pairing JSON from a Mac."),
+                words: GhostL10n.tr("Your iPhone is ready. Pair via MuseGhost for Mac (recommended), or over Bluetooth from a second phone running the Muse app."),
                 note: GhostL10n.tr("Credentials stay in this iPhone’s device-only Keychain.")
             )
         }
         return Page(title: GhostL10n.tr("Check your iPhone"), words: GhostL10n.tr("Make sure MuseGhost can tap and type here."),
-            steps: [GhostL10n.tr("Turn on **MuseGhost-Loopback** in **WireGuard** (export the config in Settings › Connection)."), GhostL10n.tr("Tap **Check connection**."), GhostL10n.tr("Keep MuseGhost open until it’s done.")],
+            steps: [GhostL10n.tr("Install **WireGuard** if needed, export **MuseGhost-Loopback.conf** in **Settings › Connection**, import it into **WireGuard** and turn it on."), GhostL10n.tr("Tap **Check connection**."), GhostL10n.tr("Keep MuseGhost open until it’s done.")],
             note: GhostL10n.tr("MuseGhost has no VPN of its own. Setup may download 20.5 MB and send device details to Apple."))
     }
 

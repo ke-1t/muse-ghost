@@ -157,7 +157,7 @@ struct ConnectionPage: View {
                 title: "Muse",
                 footer: muse.paired
                     ? "Credentials stay in this iPhone’s device-only Keychain."
-                    : "Pair from a second phone running the Muse app over Bluetooth, or import pairing JSON from a Mac."
+                    : "Pair via MuseGhost for Mac (recommended), or over Bluetooth from a second phone running the Muse app."
             ) {
                 FlightRow(
                     title: "Muse link",
@@ -192,7 +192,7 @@ struct ConnectionPage: View {
                     }
                 } else {
                     NavigationLink { GhostPairingPage(link: muse) } label: {
-                        FlightRow(title: "Pair with Muse", note: "Bluetooth or Mac handoff", icon: "link.badge.plus") {
+                        FlightRow(title: "Pair with Muse", note: "MuseGhost for Mac (recommended) or Bluetooth", icon: "link.badge.plus") {
                             RowArrow()
                         }
                     }
@@ -264,16 +264,80 @@ private struct GhostPairingSections: View {
     @State private var sdkToken = ""
     @State private var pairingJSON = ""
     @State private var importError: String?
+    @State private var showingQRScanner = false
+
+    private func importPairingJSON(_ text: String) {
+        if let error = link.importPairingJSON(text) {
+            importError = error
+        } else {
+            importError = nil
+            pairingJSON = ""
+            ble.stop()
+            link.connect()
+            onPairedDone()
+        }
+    }
 
     var body: some View {
         Group {
             FlightSection(
-                title: "Bluetooth (second phone)",
-                footer: "On a second phone running the Muse app, enable Settings › Devices › Developer mode › Allow community devices, tap Add Device, choose \(GhostBLEPeripheral.advertisedName), and pick “Use current connection” for Wi-Fi.",
+                title: "Method 1: Via MuseGhost for Mac (Recommended)",
+                footer: "Choose either Method 1 or Method 2. Pairing credentials stay only in this iPhone’s Keychain.",
                 inset: 18
             ) {
                 VStack(alignment: .leading, spacing: 12) {
-                    SecureField(GhostL10n.tr("Muse SDK token (mgst_…)"), text: $sdkToken)
+                    Text(verbatim: GhostL10n.tr("1. Issue an SDK token at gadgets.muse.ai.\n2. Open MuseGhost on your Mac, choose Export iPhone Pairing JSON, and enter the token there (not on this iPhone).\n3. In the Muse app, open Settings › Devices › Developer mode › Allow community devices, tap Add Device, choose MG-ios, and pick Use current connection.\n4. Copy the pairing JSON shown in MuseGhost on your Mac and paste it below.\n5. Tap Save pairing."))
+                        .font(.footnote)
+                        .foregroundStyle(FlightPalette.detail)
+                        .lineSpacing(3)
+                        .fixedSize(horizontal: false, vertical: true)
+                    SecureField(GhostL10n.tr("Paste pairing JSON from MuseGhost for Mac"), text: $pairingJSON)
+                        .textInputAutocapitalization(.never)
+                        .autocorrectionDisabled()
+                        .padding(.horizontal, 14)
+                        .padding(.vertical, 12)
+                        .background(FlightPalette.soft, in: RoundedRectangle(cornerRadius: 14, style: .continuous))
+                        .accessibilityIdentifier("flight.muse.json")
+                    Button(GhostL10n.tr("Save pairing")) {
+                        importPairingJSON(pairingJSON)
+                    }
+                    .buttonStyle(FlightButton())
+                    .disabled(pairingJSON.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty)
+                    .accessibilityIdentifier("flight.muse.import")
+                    Text(verbatim: GhostL10n.tr("Or scan a pairing QR code (such as from Muse Pair)."))
+                        .font(.footnote)
+                        .foregroundStyle(FlightPalette.detail)
+                        .lineSpacing(3)
+                        .fixedSize(horizontal: false, vertical: true)
+                    Button {
+                        importError = nil
+                        ble.stop()
+                        showingQRScanner = true
+                    } label: {
+                        Label(GhostL10n.tr("Scan QR code"), systemImage: "qrcode.viewfinder")
+                    }
+                    .buttonStyle(FlightButton(.quiet))
+                    .accessibilityIdentifier("flight.muse.qr")
+                    if let importError {
+                        Text(verbatim: importError)
+                            .font(.footnote)
+                            .foregroundStyle(FlightPalette.stop)
+                    }
+                }
+                .padding(18)
+            }
+            FlightSection(
+                title: "Method 2: Bluetooth (second phone)",
+                footer: "Get an mgst_… token at gadgets.muse.ai, enter it above and tap Start Bluetooth pairing. On a second phone running the Muse app, enable Settings › Devices › Developer mode › Allow community devices, tap Add Device, choose \(GhostBLEPeripheral.advertisedName), and pick “Use current connection” for Wi-Fi.",
+                inset: 18
+            ) {
+                VStack(alignment: .leading, spacing: 12) {
+                    Text(verbatim: GhostL10n.tr("For Method 2 only (without a Mac). If using Method 1, do not enter your SDK token here — enter it in MuseGhost on your Mac."))
+                        .font(.footnote)
+                        .foregroundStyle(FlightPalette.detail)
+                        .lineSpacing(3)
+                        .fixedSize(horizontal: false, vertical: true)
+                    SecureField(GhostL10n.tr("Method 2 only: SDK token (mgst_…)"), text: $sdkToken)
                         .textInputAutocapitalization(.never)
                         .autocorrectionDisabled()
                         .padding(.horizontal, 14)
@@ -290,45 +354,11 @@ private struct GhostPairingSections: View {
                             importError = nil
                             ble.start(sdkToken: sdkToken)
                         }
-                        .buttonStyle(FlightButton())
+                        .buttonStyle(FlightButton(.quiet))
                         .disabled(sdkToken.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty)
                         .accessibilityIdentifier("flight.muse.ble.start")
                     }
                     bleStatus
-                }
-                .padding(18)
-            }
-            FlightSection(
-                title: "Import from Mac",
-                footer: "If you paired using Muse Pair on a Mac, paste the pairing JSON here. It is saved only in this iPhone’s Keychain.",
-                inset: 18
-            ) {
-                VStack(alignment: .leading, spacing: 12) {
-                    SecureField(GhostL10n.tr("Paste pairing JSON"), text: $pairingJSON)
-                        .textInputAutocapitalization(.never)
-                        .autocorrectionDisabled()
-                        .padding(.horizontal, 14)
-                        .padding(.vertical, 12)
-                        .background(FlightPalette.soft, in: RoundedRectangle(cornerRadius: 14, style: .continuous))
-                        .accessibilityIdentifier("flight.muse.json")
-                    Button(GhostL10n.tr("Save pairing")) {
-                        if let error = link.importPairingJSON(pairingJSON) {
-                            importError = error
-                        } else {
-                            importError = nil
-                            pairingJSON = ""
-                            link.connect()
-                            onPairedDone()
-                        }
-                    }
-                    .buttonStyle(FlightButton(.quiet))
-                    .disabled(pairingJSON.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty)
-                    .accessibilityIdentifier("flight.muse.import")
-                    if let importError {
-                        Text(verbatim: importError)
-                            .font(.footnote)
-                            .foregroundStyle(FlightPalette.stop)
-                    }
                 }
                 .padding(18)
             }
@@ -352,6 +382,12 @@ private struct GhostPairingSections: View {
         }
         .onDisappear {
             ble.stop()
+        }
+        .sheet(isPresented: $showingQRScanner) {
+            GhostQRScannerSheet { scannedJSON in
+                showingQRScanner = false
+                importPairingJSON(scannedJSON)
+            }
         }
     }
 

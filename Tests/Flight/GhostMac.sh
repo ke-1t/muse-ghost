@@ -13,6 +13,7 @@ trap 'rm -r "$work"' EXIT
 swiftc -swift-version 5 -parse-as-library \
     iOS/App/{OwnerAsk,GhostLocale,GhostCore,GhostNoise,GhostPairing,GhostBLEPeripheral,GhostSession,GhostLink,ScreenFrame,ScreenPatch,GhostScreenCore}.swift \
     macOS/App/GhostMacGadget.swift \
+    macOS/App/GhostMacIPhoneExport.swift \
     Tests/Flight/GhostMac.swift \
     -o "$work/test-ghost-mac"
 "$work/test-ghost-mac"

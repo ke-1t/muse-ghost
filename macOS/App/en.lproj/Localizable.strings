@@ -66,6 +66,22 @@
 "Grant…" = "Grant…";
 
 /* Pairing Card & BLE */
+"Export iPhone Pairing JSON" = "Export iPhone Pairing JSON";
+"Hide iPhone Pairing Export" = "Hide iPhone Pairing Export";
+"This Mac (MG-mac)" = "This Mac (MG-mac)";
+"Export for iPhone (MG-ios)" = "Export for iPhone (MG-ios)";
+"Uses ephemeral keys and never changes this Mac’s own Muse pairing." = "Uses ephemeral keys and never changes this Mac’s own Muse pairing.";
+"1. Enter a Muse SDK token (mgst_…) from gadgets.muse.ai and click Start.\n2. On your iPhone’s Muse app: Settings › Devices › Developer mode › Allow community devices › Add Device › choose %@ › Use current connection.\n3. Copy the pairing JSON shown below and paste it into MuseGhost on your iPhone." = "1. Enter a Muse SDK token (mgst_…) from gadgets.muse.ai and click Start.\n2. On your iPhone’s Muse app: Settings › Devices › Developer mode › Allow community devices › Add Device › choose %@ › Use current connection.\n3. Copy the pairing JSON shown below and paste it into MuseGhost on your iPhone.";
+"Start iPhone Pairing" = "Start iPhone Pairing";
+"Stop" = "Stop";
+"Still waiting. Check that Allow community devices is enabled in the Muse app and Bluetooth is on." = "Still waiting. Check that Allow community devices is enabled in the Muse app and Bluetooth is on.";
+"Paired as %@. Registering with Muse…" = "Paired as %@. Registering with Muse…";
+"Ready for iPhone (%@). Registered with Muse." = "Ready for iPhone (%@). Registered with Muse.";
+"Ready for iPhone (%@). Paste this JSON into MuseGhost on your iPhone to connect." = "Ready for iPhone (%@). Paste this JSON into MuseGhost on your iPhone to connect.";
+"Contains credentials. Do not share, post, or screenshot this JSON. It is not saved to disk and will clear when you close this panel." = "Contains credentials. Do not share, post, or screenshot this JSON. It is not saved to disk and will clear when you close this panel.";
+"Copy Pairing JSON" = "Copy Pairing JSON";
+"Copied" = "Copied";
+"Clear JSON" = "Clear JSON";
 "Bluetooth (Muse app on phone)" = "Bluetooth (Muse app on phone)";
 "In the Muse app: Settings › Devices › Developer mode › Allow community devices › Add Device › choose %@ › Use current connection." = "In the Muse app: Settings › Devices › Developer mode › Allow community devices › Add Device › choose %@ › Use current connection.";
 "Muse SDK token (mgst_…)" = "Muse SDK token (mgst_…)";

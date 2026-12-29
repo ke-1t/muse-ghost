@@ -8,6 +8,7 @@ import Foundation
 @MainActor final class GhostMacController: ObservableObject {
     let link: GhostLink
     let ble: GhostBLEPeripheral
+    let iphoneExporter: GhostIPhonePairingExporter
 
     @Published private(set) var screenRecordingGranted = false
     @Published private(set) var accessibilityGranted = false
@@ -61,6 +62,7 @@ import Foundation
             advertisedName: GhostMuseConstants.macAdvertisedName,
             userAgent: GhostMacLinkProfile.userAgent
         )
+        self.iphoneExporter = GhostIPhonePairingExporter()
 
         let liveBackend = LiveGhostMac(controller: self)
         self.backend = liveBackend
@@ -81,6 +83,9 @@ import Foundation
             .sink { [weak self] _ in self?.objectWillChange.send() }
             .store(in: &cancellables)
         ble.objectWillChange
+            .sink { [weak self] _ in self?.objectWillChange.send() }
+            .store(in: &cancellables)
+        iphoneExporter.objectWillChange
             .sink { [weak self] _ in self?.objectWillChange.send() }
             .store(in: &cancellables)
         NotificationCenter.default.publisher(for: AppLanguageStore.didChangeNotification)
@@ -161,6 +166,27 @@ import Foundation
             link.connect()
         }
         return err
+    }
+
+    func startMacBluetoothPairing(sdkToken: String) {
+        iphoneExporter.stop()
+        ble.start(sdkToken: sdkToken)
+    }
+
+    /// Starts ephemeral iPhone pairing JSON export ("MG-ios"). Stops any active
+    /// Mac BLE pairing peripheral to avoid GATT service collision, without ever
+    /// disturbing the Mac app's own Keychain pairing record or active Muse link.
+    func startIPhoneExport(sdkToken: String) {
+        ble.stop()
+        iphoneExporter.start(sdkToken: sdkToken)
+    }
+
+    func stopIPhoneExport() {
+        iphoneExporter.stop()
+    }
+
+    func clearIPhoneExport() {
+        iphoneExporter.clear()
     }
 
     // MARK: - Safety Gate UI

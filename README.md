@@ -98,11 +98,29 @@ GitHub Actions builds unsigned artifacts on every push to `main`:
      **System Settings → Privacy & Security** (click **Grant…** in the app,
      then **Refresh**; macOS may require restarting the app after granting
      Screen Recording).
-  4. Click **Pair with Muse** to pair over Bluetooth (`MG-mac`) from the
-     Muse app on your phone (or paste pairing JSON), then click **Connect**.
+  4. Click **Pair with Muse** to pair this Mac over Bluetooth (`MG-mac`)
+     from the Muse app on your phone (or paste pairing JSON), then click
+     **Connect**.
 - **iPhone (`MuseGhost-unsigned.ipa`):**
-  Download `MuseGhost-unsigned-ipa` from CI and sign with a free Personal
-  Team (or build directly from Xcode below).
+  1. Download `MuseGhost-unsigned-ipa` from CI and sign with a free
+     Personal Team (or build directly from Xcode below).
+  2. Complete Developer Mode pairing and export `MuseGhost-Loopback.conf`
+     into the official **WireGuard** app under **Settings → Connection**.
+  3. **Pair with Muse (no third-party pairing tool needed):**
+     - **Recommended (via MuseGhost for Mac):** open **MuseGhost** on
+       your Mac, click **Export iPhone Pairing JSON**, enter a Muse SDK
+       token (`mgst_…` from `gadgets.muse.ai`), and start pairing
+       (`MG-ios`). In the official **Muse** app on your iPhone, enable
+       **Settings → Devices → Developer mode → Allow community devices**,
+       tap **Add Device**, choose **`MG-ios`**, and pick **Use current
+       connection**. Copy the exported pairing JSON (ephemeral, never
+       saved to disk, never disturbs your Mac's own pairing) and paste it
+       into MuseGhost on your iPhone under **Settings → Connection → Pair
+       with Muse → Method 1** (or tap **Scan QR code** if pairing via a
+       QR-emitting helper such as Muse Pair).
+     - **Without a Mac:** use Method 2 on the iPhone pairing screen to
+       advertise `MG-ios` over Bluetooth and pair from a second phone
+       running the Muse app.
 
 ## Build
 

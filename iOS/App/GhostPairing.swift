@@ -128,13 +128,34 @@ struct GhostPairingRecord: Codable, Equatable, Sendable {
     }
 
     static func decodeValidatedJSON(_ text: String) -> GhostPairingRecord? {
-        let trimmed = text.trimmingCharacters(in: .whitespacesAndNewlines)
+        var trimmed = text.trimmingCharacters(in: .whitespacesAndNewlines)
+        if trimmed.hasPrefix("\u{FEFF}") {
+            trimmed.removeFirst()
+            trimmed = trimmed.trimmingCharacters(in: .whitespacesAndNewlines)
+        }
         guard let data = trimmed.data(using: .utf8),
               let parsed = try? JSONDecoder().decode(GhostPairingRecord.self, from: data),
               parsed.isValid else {
             return nil
         }
         return parsed.normalized()
+    }
+
+    /// Encodes a validated, normalized pairing record as JSON matching the exact
+    /// schema accepted by `decodeValidatedJSON(_:)` (iPhone "Import from Mac").
+    /// Defaults to compact single-line JSON so pasting into iOS `SecureField`
+    /// never truncates on newlines. Returns nil if the record is invalid.
+    func encodeExportJSON(prettyPrinted: Bool = false) -> String? {
+        guard isValid else { return nil }
+        let normalized = self.normalized()
+        let encoder = JSONEncoder()
+        var formatting: JSONEncoder.OutputFormatting = [.sortedKeys, .withoutEscapingSlashes]
+        if prettyPrinted {
+            formatting.insert(.prettyPrinted)
+        }
+        encoder.outputFormatting = formatting
+        guard let data = try? encoder.encode(normalized) else { return nil }
+        return String(data: data, encoding: .utf8)
     }
 }
 

@@ -30,7 +30,7 @@ echo "Flight UI logs and screenshots in $d"
 # account client, WebRTC, developer services or the native input library.
 mkdir "$d/App" "$d/Checks"
 cp Tests/Flight/Check.swift "$d/Checks/"
-cp iOS/App/{App,GhostLocale,GhostWireGuard,GhostCore,GhostNoise,GhostPairing,GhostGadget,GhostSession,GhostBLEPeripheral,GhostLink,LaunchName,OwnerWords,Direct,PhoneSetting,Channel,Brain,OnPhonePage,YourAIPage,TapReceipt,LiveView,Page,SettingsPage,HelpPage,BetterVoice,StartAction,FlightGuide,FlightOpening,FlightFault,FaultView,FlightSupport,FlightStyle,OwnerAsk,ScreenPose,StartGate}.swift Tests/Flight/LiveDouble.swift "$d/App/"
+cp iOS/App/{App,GhostLocale,GhostWireGuard,GhostCore,GhostNoise,GhostPairing,GhostGadget,GhostSession,GhostBLEPeripheral,GhostLink,GhostQRScanner,LaunchName,OwnerWords,Direct,PhoneSetting,Channel,Brain,OnPhonePage,YourAIPage,TapReceipt,LiveView,Page,SettingsPage,HelpPage,BetterVoice,StartAction,FlightGuide,FlightOpening,FlightFault,FaultView,FlightSupport,FlightStyle,OwnerAsk,ScreenPose,StartGate}.swift Tests/Flight/LiveDouble.swift "$d/App/"
 cp iOS/App/{CallControl.swift,CallStage.swift,TypingLayout.swift,KeyboardLayouts.json,Voice*.swift,*.metal} "$d/App/"
 cp -R iOS/App/en.lproj iOS/App/ja.lproj "$d/App/"
 sed -n '/^enum SoloPhase /p' iOS/App/Consent.swift > "$d/App/Phase.swift"

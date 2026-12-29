@@ -56,6 +56,26 @@ import Foundation
     }
 }
 
+private final class InMemoryPairingStore {
+    var records: [String: GhostPairingRecord] = [:]
+    var saveCount = 0
+    var clearCount = 0
+
+    var persistence: GhostLink.Persistence {
+        GhostLink.Persistence(
+            load: { service in self.records[service] },
+            save: { record, service in
+                self.saveCount += 1
+                self.records[service] = record.normalized()
+            },
+            clear: { service in
+                self.clearCount += 1
+                self.records.removeValue(forKey: service)
+            }
+        )
+    }
+}
+
 @main struct GhostMacChecks {
     static var count = 0
 
@@ -99,6 +119,7 @@ import Foundation
 
     @MainActor static func main() async throws {
         try testRegisterPayloadAndProfile()
+        await testIPhonePairingExportRoundTripAndIsolation()
         await testHealthAndGuide()
         await testScreenAndPermissions()
         await testClickTypeKeyOpenValidation()
@@ -161,6 +182,154 @@ import Foundation
         check(framed.count < GhostControlFraming.maxControlMessageBytes, "Mac register fits 256 KiB budget")
         let decoded = try GhostControlDecoder().feed(framed)
         check(decoded.count == 1 && (decoded[0]["id"] as? String) == "reg-mac-1", "Mac register framing round-trip")
+    }
+
+    // MARK: - 1b. iPhone pairing JSON export round-trip & ephemeral isolation
+
+    @MainActor static func testIPhonePairingExportRoundTripAndIsolation() async {
+        // Ephemeral iPhone export profile matches iPhone wire identity exactly while targeting no Keychain service.
+        check(GhostLinkProfile.iPhoneExport.displayName == GhostLinkProfile.iPhone.displayName, "iPhoneExport displayName matches iPhone")
+        check(GhostLinkProfile.iPhoneExport.modelId == GhostLinkProfile.iPhone.modelId, "iPhoneExport modelId matches iPhone")
+        check(GhostLinkProfile.iPhoneExport.platform == GhostLinkProfile.iPhone.platform, "iPhoneExport platform matches iPhone")
+        check(GhostLinkProfile.iPhoneExport.version == GhostLinkProfile.iPhone.version, "iPhoneExport version matches iPhone")
+        check(GhostLinkProfile.iPhoneExport.userAgent == GhostLinkProfile.iPhone.userAgent, "iPhoneExport userAgent matches iPhone")
+        check(GhostLinkProfile.iPhoneExport.metadata == GhostLinkProfile.iPhone.metadata, "iPhoneExport metadata matches iPhone")
+        check(GhostLinkProfile.iPhoneExport.keychainService.isEmpty, "iPhoneExport targets no Keychain service")
+        check(
+            GhostLinkProfile.iPhoneExport.keychainService != GhostMacLinkProfile.keychainService,
+            "iPhoneExport never shares Mac Keychain service"
+        )
+
+        let exportReg = GhostLinkProtocol.registerMessage(
+            id: "reg-ios-export-1",
+            nodeId: "gadget-ios999",
+            profile: .iPhoneExport
+        )
+        guard let exportParams = exportReg["params"] as? [String: Any],
+              let exportCommands = exportParams["commands_v2"] as? [String: Any] else {
+            preconditionFailure("iPhoneExport register params missing")
+        }
+        check((exportParams["display_name"] as? String) == "MuseGhost iPhone", "iPhoneExport register display_name")
+        check((exportParams["model_id"] as? String) == "museghost-iphone", "iPhoneExport register model_id")
+        check(Set(exportCommands.keys) == Set(GhostCommand.allCases.map(\.rawValue)), "iPhoneExport registers exact iPhone command set")
+        check(exportCommands["mac.screen"] == nil && exportCommands["mac.click"] == nil, "iPhoneExport omits mac.* commands")
+
+        // JSON schema round-trip: export shape == iPhone decodeValidatedJSON import parser.
+        let iphoneRecord = GhostPairingRecord(
+            node_id: "gadget-ios999",
+            access_token: "acc-iphone-secret",
+            refresh_token: "ref-iphone-secret",
+            username: "owner",
+            api_url: "https://api.muse.ai",
+            api_url_v2: "",
+            noise_host: "",
+            preferred_vm_id: "vm-main",
+            sdk_token: "mgst_ephemeral1234"
+        )
+        guard let compactJSON = iphoneRecord.encodeExportJSON(prettyPrinted: false),
+              let prettyJSON = iphoneRecord.encodeExportJSON(prettyPrinted: true) else {
+            preconditionFailure("valid record failed to encode export JSON")
+        }
+        check(!compactJSON.contains("\n"), "compact export JSON is single-line for iOS SecureField paste")
+        check(GhostPairingRecord.decodeValidatedJSON(compactJSON) == iphoneRecord.normalized(), "compact export JSON round-trips through import parser")
+        check(GhostPairingRecord.decodeValidatedJSON(prettyJSON) == iphoneRecord.normalized(), "pretty export JSON round-trips through import parser")
+
+        let invalidHostRecord = GhostPairingRecord(
+            node_id: "gadget-bad",
+            access_token: "acc",
+            refresh_token: "ref",
+            noise_host: "evil.example.invalid"
+        )
+        check(invalidHostRecord.encodeExportJSON() == nil, "disallowed host rejected by export encoder")
+
+        // Ephemeral isolation: exporting for iPhone must never overwrite or disturb Mac's own pairing record.
+        let macStore = InMemoryPairingStore()
+        let macLink = GhostLink(profile: .mac, persistence: macStore.persistence)
+        let macRecord = GhostPairingRecord(
+            node_id: "gadget-mac001",
+            access_token: "acc-mac-only",
+            refresh_token: "ref-mac-only",
+            username: "owner",
+            api_url: "https://api.muse.ai",
+            api_url_v2: "https://api.muse.ai",
+            noise_host: "hatch.metaaivm.com",
+            preferred_vm_id: "vm-mac",
+            sdk_token: "mgst_mac_token_001"
+        )
+        check(macLink.importPairingRecord(macRecord) == nil, "Mac link saved its own pairing record")
+        check(macLink.paired && macLink.nodeId == "gadget-mac001", "Mac link paired with gadget-mac001")
+        check(macStore.saveCount == 1 && macStore.clearCount == 0, "Mac store recorded initial Mac save")
+
+        var registeredNodes = [String]()
+        let exporter = GhostIPhonePairingExporter(registrar: { rec in
+            registeredNodes.append(rec.node_id)
+            return true
+        })
+        check(exporter.advertisedName == GhostMuseConstants.advertisedName, "iPhone exporter advertises as MG-ios")
+        check(exporter.advertisedName != GhostMuseConstants.macAdvertisedName, "iPhone exporter BLE name differs from Mac MG-mac")
+        check(exporter.userAgent == GhostLinkProtocol.userAgent, "iPhone exporter uses iPhone userAgent")
+
+        let pairErr = exporter.receivePairedRecord(iphoneRecord)
+        check(pairErr == nil, "iPhone exporter accepted valid paired record")
+        await exporter.waitForPendingExport()
+        check(registeredNodes == ["gadget-ios999"], "ephemeral registrar ran for exported iPhone node_id")
+
+        if case .ready(let exportedNodeId, let exportedJSON, let registered) = exporter.phase {
+            check(exportedNodeId == "gadget-ios999", "exported nodeId matches iPhone record")
+            check(registered, "ephemeral registration reported true")
+            check(exporter.exportedJSON == exportedJSON, "exportedJSON matches ready phase payload")
+            check(
+                GhostPairingRecord.decodeValidatedJSON(exportedJSON) == iphoneRecord.normalized(),
+                "exporter JSON round-trips through iPhone import parser"
+            )
+            // Verify iPhone GhostLink imports the exact exported JSON cleanly.
+            let iosStore = InMemoryPairingStore()
+            let iosLink = GhostLink(profile: .iPhone, persistence: iosStore.persistence)
+            check(iosLink.importPairingJSON(exportedJSON) == nil, "iPhone GhostLink imports exported JSON")
+            check(iosLink.paired && iosLink.nodeId == "gadget-ios999", "iPhone GhostLink paired from exported JSON")
+            check(iosStore.records[GhostPairingStore.defaultService] == iphoneRecord.normalized(), "iPhone Keychain record matches normalized export")
+        } else {
+            preconditionFailure("expected exporter phase .ready, got \(exporter.phase)")
+        }
+
+        // Verify Mac pairing record and persistence were completely undisturbed.
+        check(macLink.paired && macLink.nodeId == "gadget-mac001", "Mac link still paired as gadget-mac001 after iPhone export")
+        check(macStore.saveCount == 1 && macStore.clearCount == 0, "Mac store not written or cleared during iPhone export")
+        check(
+            macStore.records[GhostMacLinkProfile.keychainService] == macRecord.normalized(),
+            "Mac saved pairing record unchanged"
+        )
+        check(macStore.records.count == 1, "no extra Keychain service written by iPhone export")
+
+        // Fallback when ephemeral Noise registration cannot reach VM still yields valid JSON.
+        let offlineExporter = GhostIPhonePairingExporter(registrar: { _ in false })
+        check(offlineExporter.receivePairedRecord(iphoneRecord) == nil, "offline fallback exporter accepted record")
+        await offlineExporter.waitForPendingExport()
+        if case .ready(let nid, let json, let registered) = offlineExporter.phase {
+            check(nid == "gadget-ios999" && !registered, "offline fallback sets registered=false")
+            check(GhostPairingRecord.decodeValidatedJSON(json) == iphoneRecord.normalized(), "offline fallback JSON still valid")
+        } else {
+            preconditionFailure("expected offline fallback exporter to reach .ready")
+        }
+
+        // Invalid record and invalid SDK token fail cleanly without producing JSON or touching Mac state.
+        check(exporter.receivePairedRecord(invalidHostRecord) != nil, "exporter rejects invalid host record")
+        check(exporter.exportedJSON == nil, "failed export clears exportedJSON")
+        exporter.start(sdkToken: "not_mgst")
+        if case .failed = exporter.phase {
+            check(true, "invalid SDK token fails export cleanly")
+        } else {
+            preconditionFailure("expected .failed on invalid SDK token")
+        }
+
+        // Clearing the exporter wipes in-memory JSON and leaves Mac pairing intact.
+        _ = exporter.receivePairedRecord(iphoneRecord)
+        await exporter.waitForPendingExport()
+        check(exporter.exportedJSON != nil, "exported JSON present before clear")
+        exporter.clear()
+        check(exporter.phase == .idle && exporter.exportedJSON == nil, "clear wipes exported JSON from memory")
+        check(macLink.paired && macLink.nodeId == "gadget-mac001", "Mac link undisturbed after exporter clear")
+        check(macStore.saveCount == 1 && macStore.clearCount == 0, "Mac store untouched after exporter clear")
     }
 
     // MARK: - 2. device.health & device.guide

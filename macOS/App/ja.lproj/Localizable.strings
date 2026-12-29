@@ -66,6 +66,22 @@
 "Grant…" = "許可する…";
 
 /* ペアリングカード・BLE */
+"Export iPhone Pairing JSON" = "iPhone用ペアリングJSONを書き出す";
+"Hide iPhone Pairing Export" = "iPhone用ペアリング書き出しを閉じる";
+"This Mac (MG-mac)" = "この Mac（MG-mac）";
+"Export for iPhone (MG-ios)" = "iPhone 用を書き出す（MG-ios）";
+"Uses ephemeral keys and never changes this Mac’s own Muse pairing." = "一時的な鍵のみを使い、この Mac 自体の Muse ペアリング情報は一切変更しません。";
+"1. Enter a Muse SDK token (mgst_…) from gadgets.muse.ai and click Start.\n2. On your iPhone’s Muse app: Settings › Devices › Developer mode › Allow community devices › Add Device › choose %@ › Use current connection.\n3. Copy the pairing JSON shown below and paste it into MuseGhost on your iPhone." = "1. gadgets.muse.ai で発行した Muse SDK トークン（mgst_…）を入力し、開始をクリックします。\n2. iPhone の Muse アプリで「設定 › デバイス › 開発者モード › コミュニティデバイスを許可 › デバイスを追加」から %@ を選び、Wi-Fi は「Use current connection」を選択します。\n3. 下に表示されるペアリング JSON をコピーし、iPhone 版 MuseGhost に貼り付けます。";
+"Start iPhone Pairing" = "iPhone ペアリングを開始";
+"Stop" = "停止";
+"Still waiting. Check that Allow community devices is enabled in the Muse app and Bluetooth is on." = "待機中です。Muse アプリで「コミュニティデバイスを許可」がオンであることと、Bluetooth がオンであることを確認してください。";
+"Paired as %@. Registering with Muse…" = "%@ としてペアリング完了。Muse に登録中…";
+"Ready for iPhone (%@). Registered with Muse." = "iPhone 用の準備ができました（%@）。Muse への登録も完了しました。";
+"Ready for iPhone (%@). Paste this JSON into MuseGhost on your iPhone to connect." = "iPhone 用の準備ができました（%@）。この JSON を iPhone 版 MuseGhost に貼り付けて接続してください。";
+"Contains credentials. Do not share, post, or screenshot this JSON. It is not saved to disk and will clear when you close this panel." = "認証情報が含まれます。この JSON を共有・投稿・スクリーンショットしないでください。ディスクには保存されず、このパネルを閉じると消去されます。";
+"Copy Pairing JSON" = "ペアリング JSON をコピー";
+"Copied" = "コピーしました";
+"Clear JSON" = "JSON を消去";
 "Bluetooth (Muse app on phone)" = "Bluetooth（スマートフォンの Muse アプリ）";
 "In the Muse app: Settings › Devices › Developer mode › Allow community devices › Add Device › choose %@ › Use current connection." = "Muse アプリで「設定 › デバイス › 開発者モード › コミュニティデバイスを許可 › デバイスを追加」から %@ を選び、Wi-Fi は「Use current connection」を選択してください。";
 "Muse SDK token (mgst_…)" = "Muse SDK トークン（mgst_…）";

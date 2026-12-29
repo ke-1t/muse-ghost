@@ -59,10 +59,23 @@ import Foundation
         }
     }
 
+    struct Persistence {
+        let load: (String) -> GhostPairingRecord?
+        let save: (GhostPairingRecord, String) throws -> Void
+        let clear: (String) throws -> Void
+
+        static let keychain = Persistence(
+            load: { service in GhostPairingStore.load(service: service) },
+            save: { record, service in try GhostPairingStore.save(record, service: service) },
+            clear: { service in try GhostPairingStore.clear(service: service) }
+        )
+    }
+
     @Published private(set) var statusKind: StatusKind = .notPaired
     var status: String { statusKind.localized }
 
     private var profile: GhostLinkProfile
+    private let persistence: Persistence
     private var record: GhostPairingRecord?
     private var handler: (any GhostMessageHandler)?
     private var runTask: Task<Void, Never>?
@@ -80,8 +93,9 @@ import Foundation
         return URLSession(configuration: cfg)
     }()
 
-    init(profile: GhostLinkProfile = .unconfigured) {
+    init(profile: GhostLinkProfile = .unconfigured, persistence: Persistence = .keychain) {
         self.profile = profile
+        self.persistence = persistence
         reloadFromKeychain()
         NotificationCenter.default.publisher(for: AppLanguageStore.didChangeNotification)
             .receive(on: DispatchQueue.main)
@@ -111,7 +125,7 @@ import Foundation
     // MARK: - Pairing persistence (Keychain only)
 
     func reloadFromKeychain() {
-        if let stored = GhostPairingStore.load(service: profile.keychainService) {
+        if let stored = persistence.load(profile.keychainService) {
             record = stored
             paired = true
             nodeId = stored.node_id
@@ -141,7 +155,7 @@ import Foundation
             return GhostL10n.tr("The pairing record is missing required fields or uses a disallowed host.")
         }
         do {
-            try GhostPairingStore.save(parsed, service: profile.keychainService)
+            try persistence.save(parsed, profile.keychainService)
         } catch {
             return GhostL10n.tr("Could not save pairing to the Keychain.")
         }
@@ -155,7 +169,7 @@ import Foundation
 
     func unpair() {
         disconnect()
-        try? GhostPairingStore.clear(service: profile.keychainService)
+        try? persistence.clear(profile.keychainService)
         reloadFromKeychain()
     }
 
@@ -207,8 +221,8 @@ import Foundation
                 if let refreshed = await refreshToken(for: current) {
                     current.access_token = refreshed.accessToken
                     current.refresh_token = refreshed.refreshToken
-                    try? GhostPairingStore.save(current, service: profile.keychainService)
-                    record = GhostPairingStore.load(service: profile.keychainService) ?? current
+                    try? persistence.save(current, profile.keychainService)
+                    record = persistence.load(profile.keychainService) ?? current
                     continue
                 } else {
                     statusKind = .sessionExpired
@@ -262,7 +276,7 @@ import Foundation
 
             switch outcome {
             case .unpaired:
-                try? GhostPairingStore.clear(service: profile.keychainService)
+                try? persistence.clear(profile.keychainService)
                 record = nil
                 paired = false
                 nodeId = ""

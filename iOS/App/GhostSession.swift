@@ -31,6 +31,32 @@ struct GhostLinkProfile {
         metadata: ["model_name": GhostLinkProtocol.displayName],
         commandsV2: { [:] }
     )
+
+    /// iPhone gadget registration profile declaring strictly the `GhostCommand` set.
+    static let iPhone = GhostLinkProfile(
+        displayName: GhostLinkProtocol.displayName,
+        modelId: GhostLinkProtocol.modelId,
+        platform: "linux",
+        version: GhostLinkProtocol.version,
+        userAgent: GhostLinkProtocol.userAgent,
+        keychainService: GhostPairingStore.defaultService,
+        metadata: ["model_name": GhostLinkProtocol.displayName],
+        commandsV2: { GhostCommand.commandsV2 }
+    )
+
+    /// Ephemeral iPhone registration profile used by the Mac app's "Export iPhone Pairing JSON"
+    /// helper. Identical on the wire to `.iPhone`, with an empty `keychainService` so it never
+    /// targets Keychain storage.
+    static let iPhoneExport = GhostLinkProfile(
+        displayName: GhostLinkProtocol.displayName,
+        modelId: GhostLinkProtocol.modelId,
+        platform: "linux",
+        version: GhostLinkProtocol.version,
+        userAgent: GhostLinkProtocol.userAgent,
+        keychainService: "",
+        metadata: ["model_name": GhostLinkProtocol.displayName],
+        commandsV2: { GhostCommand.commandsV2 }
+    )
 }
 
 /// Wire-level protocol builders and parsers for the Muse Gadget control stream.
@@ -39,6 +65,11 @@ enum GhostLinkProtocol {
     static let modelId = "museghost-iphone"
     static let version = "1.0.0"
     static let userAgent = "museghost-ios/" + version
+
+    /// Default iPhone `link.register` request declaring strictly the `GhostCommand` set.
+    static func registerMessage(id: String, nodeId: String) -> [String: Any] {
+        registerMessage(id: id, nodeId: nodeId, profile: .iPhone)
+    }
 
     /// `link.register` request declaring strictly the profile's command set and nothing more.
     static func registerMessage(id: String, nodeId: String, profile: GhostLinkProfile) -> [String: Any] {

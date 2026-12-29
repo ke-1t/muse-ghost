@@ -158,33 +158,56 @@ distribution-suitable.
 ## Muse gadget pairing (owner)
 
 First pairing cannot run phone-to-itself, because the official Muse app
-must connect over Bluetooth LE to a separate peripheral. Use either a
-second phone or a Mac:
+must connect over Bluetooth LE to a separate peripheral. Choose **either**
+Method 1 (recommended) or Method 2:
 
-### Option A: Second phone (built-in Bluetooth pairing)
+### Method 1: Via MuseGhost for Mac (recommended)
 
-1. Get a Muse SDK token (`mgst_…`) from your Muse account settings.
+No third-party pairing app is required — MuseGhost for Mac includes a built-in
+ephemeral iPhone pairing exporter (`Export iPhone Pairing JSON` /
+`iPhone用ペアリングJSONを書き出す`) that never overwrites or disturbs the Mac's
+own Muse pairing record:
+
+1. Issue a Muse SDK token (`mgst_…`) at `gadgets.muse.ai`.
+2. Open **MuseGhost** on your Mac, click **Export iPhone Pairing JSON**,
+   enter the `mgst_…` token there (do **not** enter the SDK token in
+   MuseGhost on the iPhone — that field is only for Method 2), and click
+   **Start iPhone Pairing**. The Mac advertises over BLE with the exact
+   iPhone identity (`MG-ios`, setup service UUID `7fdd3d1c-…`, Community
+   Pairing v5) using separate ephemeral keys.
+3. On your iPhone, open the official **Muse** app, enable **Settings →
+   Devices → Developer mode → Allow community devices**, tap **Add
+   Device**, select **`MG-ios`**, and choose **Use current connection**
+   for Wi-Fi.
+4. Once BLE verification and the one-shot ephemeral Noise XX
+   `link.register` (`MuseGhost iPhone`) finish, MuseGhost for Mac clears
+   the token field and displays the pairing JSON in memory only (never
+   saved to disk). Click **Copy Pairing JSON** — do not share, post, or
+   screenshot it — and click **Clear JSON** (or close the panel) when done.
+5. In MuseGhost on the iPhone, open **Settings → Connection → Pair with
+   Muse**, paste the pairing JSON into Method 1 (or tap **Scan QR code**
+   to scan a pairing QR code such as from Muse Pair via VisionKit
+   `DataScannerViewController` with an `AVFoundation` fallback — both
+   feed the same JSON validator), and tap **Save pairing**.
+   MuseGhost validates the required fields and host allowlist, saves the
+   record to this iPhone's device-only Keychain (`ThisDeviceOnly`,
+   non-synchronizable), and connects.
+
+### Method 2: Bluetooth via a second phone (only without a Mac)
+
+1. Issue a Muse SDK token (`mgst_…`) at `gadgets.muse.ai`.
 2. On the iPhone running MuseGhost, open **Settings → Connection → Pair
-   with Muse**.
-3. Enter your `mgst_…` token and tap **Start Bluetooth pairing**.
-   MuseGhost advertises as **`MG-ios`** with the Muse setup service UUID.
-4. On the second phone, open the official **Muse** app, enable
+   with Muse**, enter your `mgst_…` token in the Method 2 field, and tap
+   **Start Bluetooth pairing**. MuseGhost advertises as **`MG-ios`** with
+   the Muse setup service UUID.
+3. On the second phone, open the official **Muse** app, enable
    **Settings → Devices → Developer mode → Allow community devices**, tap
    **Add Device**, and select **`MG-ios`**.
-5. When prompted to choose Wi-Fi, tap **Use current connection** (no
+4. When prompted to choose Wi-Fi, tap **Use current connection** (no
    Wi-Fi password needed).
-6. Once verified against `/fetch_vms`, MuseGhost saves the credentials to
+5. Once verified against `/fetch_vms`, MuseGhost saves the credentials to
    this iPhone's device-only Keychain (`ThisDeviceOnly`, non-synchronizable)
    and starts the Noise XX session.
-
-### Option B: Mac handoff (Muse Pair)
-
-1. Run Muse Pair on a Mac to complete BLE pairing with the official Muse
-   app on your iPhone and obtain the pairing JSON.
-2. In MuseGhost, open **Settings → Connection → Pair with Muse**, paste
-   the pairing JSON into **Import from Mac**, and tap **Save pairing**.
-3. MuseGhost validates the required fields and host allowlist, saves the
-   record to this iPhone's device-only Keychain, and connects.
 
 To revoke access from this iPhone, open **Settings → Connection** and tap
 **Unpair Muse** (removes the Keychain record and closes the session).
@@ -245,12 +268,16 @@ exact same transport and safety layers as iPhone — shared, not forked:
   - No Network Extension, no VPN, no WireGuard responder, no ESP32 board,
     and no Rust/WebRTC/CoreAIModels dependency.
 - **Project & UI (`macOS/project.yml`, `Tools/prepare-mac.sh`,
-  `macOS/App/MuseGhostMacApp.swift`, `GhostMacController.swift`):**
+  `macOS/App/MuseGhostMacApp.swift`, `GhostMacController.swift`,
+  `GhostMacIPhoneExport.swift`):**
   - Standalone macOS 15+ XcodeGen spec (`build/Mac/src/MuseGhostMac.xcodeproj`),
     non-sandboxed (`com.apple.security.app-sandbox: false`) so `CGEvent`
     and Accessibility work under a free Personal Team or unsigned local run.
   - Compact SwiftUI main window + `MenuBarExtra` showing Muse pairing
-    status, Bluetooth (`MG-mac`) & JSON pairing, Connect/Disconnect,
+    status, Bluetooth (`MG-mac`) & JSON pairing, a distinct ephemeral
+    **Export iPhone Pairing JSON** (`MG-ios`, `GhostIPhonePairingExporter`)
+    helper so first-time iPhone pairing needs no third-party tool and never
+    touches the Mac's own Keychain pairing record, Connect/Disconnect,
     Unpair, Screen Recording & Accessibility TCC status with Grant/Refresh
     controls, and prominent **Allow / Don't Allow** Safety Gate prompts.
 - **Commands (`macOS/App/GhostMacGadget.swift` — strictly closed 8-command set):**
@@ -449,6 +476,10 @@ Specifically unverified on a live Mac (`MuseGhostMac`):
   against the official Muse app on a phone, Keychain persistence under
   `jp.studiolouis.museghost.mac.muse` without entitlements, and live Noise
   XX `/api/gadget/control` registration with `model_id: "museghost-mac"`.
+- Ephemeral **Export iPhone Pairing JSON** flow (`MG-ios` BLE advertising
+  from macOS + one-shot Noise XX `link.register` as `MuseGhost iPhone` +
+  JSON handoff into MuseGhost on iPhone) against the live official Muse app
+  while keeping the Mac's own pairing record undisturbed.
 - Live `SCScreenshotManager.captureImage` main-display capture on single-
   and multi-display Macs, Vision OCR latency & coordinate accuracy on
   Retina scaling, and Accessibility BFS control extraction across native

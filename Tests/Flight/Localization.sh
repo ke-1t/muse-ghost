@@ -171,10 +171,12 @@ ios_swift = [
     "iOS/App/GhostLocale.swift",
     "iOS/App/GhostLink.swift",
     "iOS/App/GhostBLEPeripheral.swift",
+    "iOS/App/GhostQRScanner.swift",
 ]
 mac_swift = [
     "macOS/App/MuseGhostMacApp.swift",
     "macOS/App/GhostMacController.swift",
+    "macOS/App/GhostMacIPhoneExport.swift",
     "iOS/App/GhostLocale.swift",
     "iOS/App/GhostLink.swift",
     "iOS/App/GhostBLEPeripheral.swift",
@@ -184,7 +186,7 @@ ios_checked = check_swift_keys(ios_swift, "iOS/App/en.lproj/Localizable.strings"
 mac_checked = check_swift_keys(mac_swift, "macOS/App/en.lproj/Localizable.strings")
 
 # Verify machine-facing gadget specs and device.guide stay English (no GhostL10n references).
-for gadget_file in ["iOS/App/GhostGadget.swift", "macOS/App/GhostMacGadget.swift"]:
+for gadget_file in ["iOS/App/GhostCore.swift", "iOS/App/GhostGadget.swift", "macOS/App/GhostMacGadget.swift"]:
     src = pathlib.Path(gadget_file).read_text(encoding="utf-8")
     assert "GhostL10n" not in src, f"{gadget_file} must not localize machine-facing gadget commands/guide"
 

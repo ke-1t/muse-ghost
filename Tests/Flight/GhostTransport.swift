@@ -691,5 +691,40 @@ private final class IndependentNoiseXXResponder {
 
         let missingFieldJSON = #"{"node_id":"gadget-010203","access_token":"acc-1","refresh_token":""}"#
         check(GhostPairingRecord.decodeValidatedJSON(missingFieldJSON) == nil, "empty refresh_token JSON rejected")
+
+        // Export JSON encoder round-trips cleanly through decodeValidatedJSON.
+        let sample = GhostPairingRecord(
+            node_id: "gadget-a1b2c3",
+            access_token: "acc-live",
+            refresh_token: "ref-live",
+            username: "keito",
+            api_url: "https://api.muse.ai",
+            api_url_v2: "",
+            noise_host: "",
+            preferred_vm_id: "vm-01",
+            sdk_token: "mgst_sampletoken"
+        )
+        guard let compact = sample.encodeExportJSON(prettyPrinted: false),
+              let pretty = sample.encodeExportJSON(prettyPrinted: true) else {
+            preconditionFailure("encodeExportJSON failed for valid record")
+        }
+        check(!compact.contains("\n"), "compact export JSON has no newlines")
+        check(GhostPairingRecord.decodeValidatedJSON(compact) == sample.normalized(), "compact export round-trip")
+        check(GhostPairingRecord.decodeValidatedJSON(pretty) == sample.normalized(), "pretty export round-trip")
+
+        let invalidExport = GhostPairingRecord(
+            node_id: "gadget-bad",
+            access_token: "",
+            refresh_token: "ref-live"
+        )
+        check(invalidExport.encodeExportJSON() == nil, "invalid record returns nil from encodeExportJSON")
+
+        // QR-code payloads (e.g. Muse Pair QR or Mac export QR) feed the same JSON parser.
+        let qrWithExtraFieldsAndBOM = "\u{FEFF}\n  {\"node_id\":\"gadget-qr1\",\"access_token\":\"acc-qr\",\"refresh_token\":\"ref-qr\",\"extra_qr_field\":true}\n"
+        let qrDecoded = GhostPairingRecord.decodeValidatedJSON(qrWithExtraFieldsAndBOM)
+        check(qrDecoded?.node_id == "gadget-qr1", "QR payload with BOM and extra fields accepted")
+        check(qrDecoded?.api_url_v2 == GhostMuseConstants.defaultAPIBase, "QR payload normalizes default api_url_v2")
+        check(qrDecoded?.noise_host == GhostMuseConstants.defaultNoiseHost, "QR payload normalizes default noise_host")
+        check(GhostPairingRecord.decodeValidatedJSON("https://gadgets.muse.ai/not-json") == nil, "non-JSON URL QR rejected")
     }
 }

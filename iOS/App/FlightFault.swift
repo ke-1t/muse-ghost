@@ -65,11 +65,12 @@ extension FlightFault {
                 "Tap **Pair again**. If it still fails, restart your iPhone."], fix: .pair)
 
     // MARK: 20–29 Loopback VPN (official WireGuard app + MuseGhost local responder)
-    static let vpnPermission = Self(code: 20, title: "Turn on the loopback VPN",
-        message: "MuseGhost has no VPN of its own. It reaches this iPhone through WireGuard, and no VPN is connected.",
-        steps: ["Open **WireGuard** and turn on **MuseGhost-Loopback**.",
-                "Need the config? Export **MuseGhost-Loopback.conf** in Settings › Connection and import it into **WireGuard**.",
-                "Allow the VPN configuration if iOS asks, then come back and tap **Try again**."])
+    static let vpnPermission = Self(code: 20, title: "The loopback VPN isn’t on yet",
+        message: "The loopback tunnel isn’t on yet. First install WireGuard if needed, export the config from Settings › Connection, and turn it on.",
+        steps: ["Install the **WireGuard** app from the App Store if you don’t have it yet.",
+                "In MuseGhost, open **Settings › Connection**, tap **Export WireGuard config**, and import **MuseGhost-Loopback.conf** into **WireGuard**.",
+                "In **WireGuard**, turn on **MuseGhost-Loopback** and allow the VPN configuration if iOS asks.",
+                "Come back to MuseGhost and tap **Try again**."])
     static let vpnStart = Self(code: 21, title: "The loopback VPN didn’t answer",
         message: "A VPN is connected, but it didn’t return MuseGhost’s address to this iPhone.",
         steps: ["In **WireGuard**, check **MuseGhost-Loopback** is the tunnel turned on.",

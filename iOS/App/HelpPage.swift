@@ -41,7 +41,7 @@ struct Topic: Identifiable {
             words: "Yes, once a session has started. iOS only opens its controls on Wi-Fi or offline, so when MuseGhost asks:",
             steps: ["Turn on **Airplane Mode**.", "Wait for MuseGhost to connect.", "Turn it **off** again."]),
         Topic(question: "How do I pair with Muse?", title: "Pairing with Muse", id: "plan",
-            words: "Pair over Bluetooth (MG-ios) from a second phone running the Muse app with community devices enabled, or import pairing JSON from Muse Pair on a Mac.",
+            words: "Use MuseGhost for Mac (recommended) to export a pairing JSON and paste it here, or pair over Bluetooth (MG-ios) from a second phone running the Muse app with community devices enabled.",
             note: "Credentials stay in this iPhone’s device-only Keychain. You can unpair anytime under Settings › Connection."),
         Topic(question: "What gets downloaded?", title: "Downloads", id: "download",
             words: "Apple’s control files (20.5 MB) once if your iPhone needs them, and optionally the on-device phone.task executor (Sico-GUI 4B, ~2.6 GB) if you prepare it under Settings › Your AI."),

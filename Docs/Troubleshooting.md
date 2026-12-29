@@ -140,13 +140,14 @@ MuseGhost couldn’t open its pairing service.
 
 ### MD-20
 
-**Turn on the loopback VPN**
+**The loopback VPN isn’t on yet**
 
-MuseGhost has no VPN of its own. It reaches this iPhone through WireGuard, and no VPN is connected.
+The loopback tunnel isn’t on yet. First install WireGuard if needed, export the config from Settings → Connection, and turn it on.
 
-1. Open WireGuard and turn on MuseGhost-Loopback.
-2. Need the config? Export MuseGhost-Loopback.conf in Settings → Connection and import it into WireGuard.
-3. Allow the VPN configuration if iOS asks, then come back and tap Try again.
+1. Install the WireGuard app from the App Store if you don’t have it yet.
+2. In MuseGhost, open Settings → Connection, tap Export WireGuard config, and import MuseGhost-Loopback.conf into WireGuard.
+3. In WireGuard, turn on MuseGhost-Loopback and allow the VPN configuration if iOS asks.
+4. Come back to MuseGhost and tap Try again.
 
 The tunnel routes only `10.7.0.1/32` to MuseGhost’s local responder on `127.0.0.1:51820`. DNS and ordinary traffic stay untouched, keys are generated per install on this iPhone, and MuseGhost must be running to answer.
 
