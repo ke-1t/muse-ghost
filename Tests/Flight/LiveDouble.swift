@@ -138,6 +138,7 @@ enum MindLog { static func add(_ words: String) {}; static func woke() {} }
     @Published var ask: OwnerAsk?
     func allow(_ yes: Bool) { ask = nil; lastAnswer = yes ? "You said yes." : "You said no." }
     func reply(_ words: String) -> Bool { lastAnswer = "You wrote: " + words; objectWillChange.send(); return true }
+    func attachSpeechPCM(_ listener: (@Sendable (Data) -> Void)?) -> Bool { _ = listener; return false }
     @Published var needsPairing=false
     private var didRepair=false
     private var didFail=false

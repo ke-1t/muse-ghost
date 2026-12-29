@@ -895,6 +895,27 @@ final class GhostNoiseTransport {
         self.recv = recv
     }
 
+    func encryptHTTPRequest(
+        method: String,
+        path: String,
+        body: Data = Data(),
+        service: GhostServiceType = .daemon,
+        headers: [GhostHeader] = []
+    ) throws -> (streamId: Int64, frames: [Data]) {
+        guard !dead else { throw GhostNoiseError.poisoned }
+        do {
+            let sid = nextStreamId
+            nextStreamId += 1
+            let req = GhostApplicationRequest(verb: method, path: path, headers: headers, body: body, endBody: true)
+            let frame = GhostServiceFrame(streamId: sid, payload: .request(req))
+            let frames = try encryptRequest(service: service, frame: frame)
+            return (sid, frames)
+        } catch {
+            dead = true
+            throw error
+        }
+    }
+
     func startStreamRequest(
         method: String,
         path: String,

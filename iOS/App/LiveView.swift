@@ -7,7 +7,9 @@ import UIKit
 struct LiveView: View {
     @ObservedObject var model: FlightLive
     @ObservedObject var setup: FlightModel
+    @ObservedObject private var muse = GhostLink.shared
     @ObservedObject private var language = AppLanguageStore.shared
+    @StateObject private var speech = GhostSpeechRecognizer()
     @Environment(\.scenePhase) private var scene
     @Environment(\.accessibilityReduceMotion) private var reduced
     @Environment(\.dynamicTypeSize) private var typeSize
@@ -59,10 +61,31 @@ struct LiveView: View {
         return text
     }
     private func send() {
-        let words = draft.trimmingCharacters(in: .whitespacesAndNewlines)
-        guard !words.isEmpty, model.reply(words) else { return }
+        sendText(draft)
+    }
+    private func sendText(_ raw: String) {
+        let words = raw.trimmingCharacters(in: .whitespacesAndNewlines)
+        guard !words.isEmpty else { return }
         draft = ""
         writing = false
+        speech.clearError()
+        if muse.paired {
+            Task { await muse.sendChat(words) }
+        } else {
+            _ = model.reply(words)
+        }
+    }
+    private func toggleVoice() {
+        writing = false
+        speech.toggle(
+            attachLivePCM: live ? { listener in model.attachSpeechPCM(listener) } : nil,
+            onTranscript: { transcript in
+                sendText(transcript)
+            }
+        )
+    }
+    private var showingChat: Bool {
+        !sharing && !interrupted && model.ask == nil && !muse.chatMessages.isEmpty
     }
     /// Set up, between sessions, with nothing to fix.
     private var settled: Bool {
@@ -83,11 +106,19 @@ struct LiveView: View {
             .onChange(of: model.supportStep) { _, step in
                 if step == .offer { completedSetup = false }
             }
-            .onChange(of: scene) { _, phase in
+            .onChange(of: scene, initial: true) { _, phase in
                 if phase == .active { micDenied = AVAudioApplication.shared.recordPermission == .denied }
+                muse.setChatForeground(phase == .active)
+                if phase != .active { speech.cancel() }
                 if model.brain == .phone, idle {
                     if phase == .active { PhoneMind.shared.wake() } else if phase == .background { PhoneMind.shared.sleep() }
                 }
+            }
+            .onChange(of: model.ask != nil) { _, hasAsk in
+                if hasAsk { speech.cancel() }
+            }
+            .onChange(of: model.phase) { _, phase in
+                if phase == .sharing || phase == .stopping { speech.cancel() }
             }
             .onChange(of: model.account.browserURL) { _, url in
                 page = url.map { AuthorizationPage(url: $0) }
@@ -115,19 +146,24 @@ struct LiveView: View {
                             completedSetup = true
                         }, test: { showTest = true }, pairMuse: { sheet = .muse })
                 } else {
-                    // Without the room, the same page scrolls.
-                    ViewThatFits(in: .vertical) {
-                        stage(airy: true)
-                        ScrollView { stage(airy: false) }
-                            .scrollBounceBehavior(.basedOnSize).defaultScrollAnchor(sharing ? .top : .bottom, for: .alignment).fadesBelow()
+                    if showingChat {
+                        conversationStage
+                            .frame(maxWidth: 520, maxHeight: .infinity)
+                    } else {
+                        // Without the room, the same page scrolls.
+                        ViewThatFits(in: .vertical) {
+                            stage(airy: true)
+                            ScrollView { stage(airy: false) }
+                                .scrollBounceBehavior(.basedOnSize).defaultScrollAnchor(sharing ? .top : .bottom, for: .alignment).fadesBelow()
+                        }
+                        .frame(maxWidth: 520, maxHeight: .infinity)
                     }
-                    .frame(maxWidth: 520, maxHeight: .infinity)
-                    VStack(spacing: 14) {
+                    VStack(spacing: 12) {
                         action
-                        if !typeSize.isAccessibilitySize { disclosure }
+                        if !typeSize.isAccessibilitySize && !showingChat { disclosure }
                     }
                     .frame(maxWidth: 480)
-                    .padding(.horizontal, 22).padding(.top, 14).padding(.bottom, 14)
+                    .padding(.horizontal, 22).padding(.top, 10).padding(.bottom, 14)
                 }
             }
             .foregroundStyle(FlightPalette.ink)
@@ -265,7 +301,7 @@ struct LiveView: View {
     }
 
     private var orb: some View {
-        let size: CGFloat = typeSize.isAccessibilitySize ? 96 : answer != nil || said != nil || model.ask != nil ? 132 : interrupted ? 0 : 216
+        let size: CGFloat = typeSize.isAccessibilitySize ? 96 : answer != nil || said != nil || model.ask != nil ? 132 : interrupted ? 0 : settled ? 164 : 216
         return FlightCloud(level: level, live: live, moving: !idle, paused: paused)
             .frame(width: size, height: size).opacity(size == 0 ? 0 : 1)
             .contentShape(Circle())
@@ -346,24 +382,219 @@ struct LiveView: View {
             .fixedSize(horizontal: false, vertical: true).frame(maxWidth: .infinity, alignment: .leading)
     }
 
+    private var conversationStage: some View {
+        VStack(spacing: 0) {
+            HStack(spacing: 8) {
+                Circle()
+                    .fill(muse.connected ? FlightPalette.good : FlightPalette.detail.opacity(0.45))
+                    .frame(width: 7, height: 7)
+                    .accessibilityHidden(true)
+                Text(verbatim: muse.status)
+                    .font(.caption)
+                    .foregroundStyle(FlightPalette.detail)
+                    .lineLimit(1)
+                Spacer(minLength: 8)
+                if idle {
+                    Button(GhostL10n.tr("Clear")) {
+                        muse.clearChat()
+                        model.clear()
+                    }
+                    .font(.caption.weight(.medium))
+                    .foregroundStyle(FlightPalette.detail)
+                    .accessibilityIdentifier("flight.chat.clear")
+                }
+            }
+            .padding(.horizontal, 22)
+            .padding(.vertical, 6)
+
+            ScrollViewReader { proxy in
+                ScrollView {
+                    VStack(alignment: .leading, spacing: 10) {
+                        ForEach(muse.chatMessages) { msg in
+                            chatBubble(msg)
+                        }
+                        if muse.chatBusy || muse.chatActivity != nil {
+                            HStack(spacing: 8) {
+                                ProgressView()
+                                    .controlSize(.small)
+                                Text(verbatim: muse.chatActivity ?? GhostL10n.tr("Muse is working…"))
+                                    .font(.footnote)
+                                    .foregroundStyle(FlightPalette.detail)
+                            }
+                            .padding(.horizontal, 4)
+                            .padding(.top, 2)
+                        }
+                        Color.clear
+                            .frame(height: 1)
+                            .id("chat.bottom")
+                    }
+                    .padding(.horizontal, 22)
+                    .padding(.top, 6)
+                    .padding(.bottom, 12)
+                }
+                .scrollDismissesKeyboard(.interactively)
+                .onAppear {
+                    proxy.scrollTo("chat.bottom", anchor: .bottom)
+                }
+                .onChange(of: muse.chatMessages) { _, _ in
+                    withAnimation(reduced ? nil : .easeOut(duration: 0.18)) {
+                        proxy.scrollTo("chat.bottom", anchor: .bottom)
+                    }
+                }
+                .onChange(of: muse.chatBusy) { _, _ in
+                    proxy.scrollTo("chat.bottom", anchor: .bottom)
+                }
+            }
+        }
+    }
+
+    @ViewBuilder private func chatBubble(_ msg: GhostChatMessage) -> some View {
+        if msg.role == .user {
+            HStack {
+                Spacer(minLength: 44)
+                VStack(alignment: .trailing, spacing: 4) {
+                    Text(verbatim: msg.text)
+                        .font(.body)
+                        .foregroundStyle(FlightPalette.ground)
+                        .padding(.horizontal, 14)
+                        .padding(.vertical, 10)
+                        .background(
+                            msg.failed ? FlightPalette.stop : FlightPalette.ink,
+                            in: RoundedRectangle(cornerRadius: 20, style: .continuous)
+                        )
+                        .textSelection(.enabled)
+                    if msg.failed, let note = msg.errorNote, !note.isEmpty {
+                        Text(verbatim: note)
+                            .font(.caption2)
+                            .foregroundStyle(FlightPalette.stop)
+                    }
+                }
+            }
+        } else {
+            HStack {
+                VStack(alignment: .leading, spacing: 6) {
+                    Text(verbatim: msg.text)
+                        .font(.body)
+                        .foregroundStyle(FlightPalette.ink)
+                        .lineSpacing(2)
+                        .textSelection(.enabled)
+                        .privacySensitive()
+                        .fixedSize(horizontal: false, vertical: true)
+                    if msg.streaming {
+                        HStack(spacing: 5) {
+                            ProgressView()
+                                .controlSize(.mini)
+                            Text(verbatim: GhostL10n.tr("Replying…"))
+                                .font(.caption2)
+                                .foregroundStyle(FlightPalette.detail)
+                        }
+                    }
+                }
+                .padding(.horizontal, 14)
+                .padding(.vertical, 10)
+                .background(
+                    FlightPalette.surface,
+                    in: RoundedRectangle(cornerRadius: 20, style: .continuous)
+                )
+                .overlay(
+                    RoundedRectangle(cornerRadius: 20, style: .continuous)
+                        .strokeBorder(FlightPalette.line, lineWidth: 1)
+                )
+                Spacer(minLength: 28)
+            }
+        }
+    }
+
+    @ViewBuilder private var chatErrorNotice: some View {
+        if let note = speech.error ?? muse.chatError, !note.isEmpty {
+            Text(verbatim: note)
+                .font(.footnote)
+                .foregroundStyle(FlightPalette.stop)
+                .frame(maxWidth: .infinity, alignment: .leading)
+                .padding(.horizontal, 6)
+        }
+    }
+
     private var answering: some View {
         let empty = draft.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty
-        return HStack(alignment: .bottom, spacing: 4) {
-            TextField(GhostL10n.format("Reply to %@", model.brain.name), text: $draft, axis: .vertical).lineLimit(1...4)
-                .focused($writing).submitLabel(.send)
-                .onChange(of: draft) { _, text in
-                    if text.hasSuffix("\n") { send() }
+        return Group {
+            if speech.isRecording {
+                HStack(alignment: .center, spacing: 10) {
+                    Circle()
+                        .fill(FlightPalette.stop)
+                        .frame(width: 10, height: 10)
+                        .scaleEffect(reduced ? 1 : 1 + CGFloat(speech.level) * 0.45)
+                        .accessibilityHidden(true)
+                    VStack(alignment: .leading, spacing: 2) {
+                        Text(verbatim: speech.state == .finishing ? GhostL10n.tr("Sending…") : GhostL10n.tr("Listening…"))
+                            .font(.caption.weight(.semibold))
+                            .foregroundStyle(FlightPalette.stop)
+                        if !speech.transcript.isEmpty {
+                            Text(verbatim: speech.transcript)
+                                .font(.body)
+                                .foregroundStyle(FlightPalette.ink)
+                                .lineLimit(3)
+                        }
+                    }
+                    .frame(maxWidth: .infinity, alignment: .leading)
+                    .padding(.vertical, 10)
+
+                    Button(action: speech.cancel) {
+                        Image(systemName: "xmark")
+                            .font(.system(size: 14, weight: .semibold))
+                            .foregroundStyle(FlightPalette.ink)
+                            .frame(width: 36, height: 36)
+                            .background(FlightPalette.soft, in: Circle())
+                    }
+                    .accessibilityLabel(GhostL10n.tr("Cancel voice input"))
+                    .accessibilityIdentifier("flight.mic.cancel")
+
+                    Button(action: speech.stopAndSend) {
+                        Image(systemName: "stop.fill")
+                            .font(.system(size: 14, weight: .bold))
+                            .foregroundStyle(.white)
+                            .frame(width: 38, height: 38)
+                            .background(FlightPalette.stop, in: Circle())
+                    }
+                    .disabled(speech.state == .finishing)
+                    .accessibilityLabel(GhostL10n.tr("Stop and send"))
+                    .accessibilityIdentifier("flight.mic.stop")
                 }
-                .padding(.leading, 20).padding(.vertical, 17)
-                .accessibilityIdentifier("flight.reply")
-            Button(action: send) {
-                Image(systemName: "arrow.up").font(.system(size: 16, weight: .bold))
-                    .foregroundStyle(empty ? FlightPalette.detail : FlightPalette.ground)
-                    .frame(width: 38, height: 38).background(empty ? FlightPalette.soft : FlightPalette.ink, in: Circle())
-                    .frame(width: 58, height: 56).contentShape(Rectangle())
+                .padding(.leading, 18)
+                .padding(.trailing, 10)
+                .frame(minHeight: 56)
+            } else {
+                HStack(alignment: .bottom, spacing: 6) {
+                    TextField(GhostL10n.format("Reply to %@", model.brain.name), text: $draft, axis: .vertical).lineLimit(1...4)
+                        .focused($writing).submitLabel(.send)
+                        .onChange(of: draft) { _, text in
+                            if text.hasSuffix("\n") { send() }
+                        }
+                        .padding(.leading, 18).padding(.vertical, 16)
+                        .accessibilityIdentifier("flight.reply")
+
+                    Button(action: toggleVoice) {
+                        Image(systemName: "mic.fill")
+                            .font(.system(size: 15, weight: .semibold))
+                            .foregroundStyle(FlightPalette.ink)
+                            .frame(width: 38, height: 38)
+                            .background(FlightPalette.soft, in: Circle())
+                            .frame(width: 44, height: 54).contentShape(Rectangle())
+                    }
+                    .accessibilityLabel(GhostL10n.tr("Voice input"))
+                    .accessibilityIdentifier("flight.mic")
+
+                    Button(action: send) {
+                        Image(systemName: "arrow.up").font(.system(size: 16, weight: .bold))
+                            .foregroundStyle(empty ? FlightPalette.detail : FlightPalette.ground)
+                            .frame(width: 38, height: 38).background(empty ? FlightPalette.soft : FlightPalette.ink, in: Circle())
+                            .frame(width: 48, height: 54).contentShape(Rectangle())
+                    }
+                    .disabled(empty)
+                    .accessibilityLabel(GhostL10n.tr("Send")).accessibilityIdentifier("flight.send")
+                }
+                .padding(.trailing, 6)
             }
-            .disabled(empty)
-            .accessibilityLabel(GhostL10n.tr("Send")).accessibilityIdentifier("flight.send")
         }
         .flightCard(radius: 29)
     }
@@ -377,6 +608,7 @@ struct LiveView: View {
             Button(GhostL10n.format("Stop %@", model.brain.name), action: model.stop).buttonStyle(FlightTextButton(color: FlightPalette.stop))
                 .accessibilityIdentifier("flight.stop")
         } else if live {
+            chatErrorNotice
             answering
             primary(GhostL10n.format("Stop %@", model.brain.name), id: "stop", tone: .stop, perform: model.stop)
         } else if !idle {
@@ -401,6 +633,10 @@ struct LiveView: View {
         } else if micDenied {
             primary(GhostL10n.tr("Open Settings"), id: "microphone", perform: AppSettings.open)
         } else {
+            if !interrupted {
+                chatErrorNotice
+                answering
+            }
             HStack(spacing: 10) {
                 primary(GhostL10n.tr(interrupted ? "Try again" : "Start MuseGhost"), id: "start", perform: model.start)
                 if !interrupted { SpeakButton() }

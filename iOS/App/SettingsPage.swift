@@ -171,7 +171,7 @@ struct ConnectionPage: View {
                 .accessibilityIdentifier("flight.muse.status")
                 if muse.paired {
                     Button {
-                        if muse.active { muse.disconnect() } else { muse.connect() }
+                        if muse.active { muse.disconnect(userInitiated: true) } else { muse.connect() }
                     } label: {
                         FlightRow(
                             title: muse.active ? "Disconnect Muse" : "Connect to Muse",

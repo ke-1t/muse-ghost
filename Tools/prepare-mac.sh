@@ -11,6 +11,7 @@ cp \
     iOS/App/GhostLocale.swift \
     iOS/App/GhostCore.swift \
     iOS/App/GhostNoise.swift \
+    iOS/App/GhostChat.swift \
     iOS/App/GhostPairing.swift \
     iOS/App/GhostBLEPeripheral.swift \
     iOS/App/GhostSession.swift \

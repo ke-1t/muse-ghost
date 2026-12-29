@@ -64,6 +64,7 @@ struct GhostPairingRecord: Codable, Equatable, Sendable {
     var noise_host: String
     var preferred_vm_id: String
     var sdk_token: String?
+    var chat_session_id: String?
 
     init(
         node_id: String,
@@ -74,7 +75,8 @@ struct GhostPairingRecord: Codable, Equatable, Sendable {
         api_url_v2: String = GhostMuseConstants.defaultAPIBase,
         noise_host: String = GhostMuseConstants.defaultNoiseHost,
         preferred_vm_id: String = "",
-        sdk_token: String? = nil
+        sdk_token: String? = nil,
+        chat_session_id: String? = nil
     ) {
         self.node_id = node_id
         self.access_token = access_token
@@ -85,10 +87,11 @@ struct GhostPairingRecord: Codable, Equatable, Sendable {
         self.noise_host = noise_host
         self.preferred_vm_id = preferred_vm_id
         self.sdk_token = sdk_token
+        self.chat_session_id = chat_session_id
     }
 
     enum CodingKeys: String, CodingKey {
-        case node_id, access_token, refresh_token, username, api_url, api_url_v2, noise_host, preferred_vm_id, sdk_token
+        case node_id, access_token, refresh_token, username, api_url, api_url_v2, noise_host, preferred_vm_id, sdk_token, chat_session_id
     }
 
     init(from decoder: Decoder) throws {
@@ -102,6 +105,21 @@ struct GhostPairingRecord: Codable, Equatable, Sendable {
         noise_host = (try? c.decodeIfPresent(String.self, forKey: .noise_host)) ?? GhostMuseConstants.defaultNoiseHost
         preferred_vm_id = (try? c.decodeIfPresent(String.self, forKey: .preferred_vm_id)) ?? ""
         sdk_token = try? c.decodeIfPresent(String.self, forKey: .sdk_token)
+        chat_session_id = try? c.decodeIfPresent(String.self, forKey: .chat_session_id)
+    }
+
+    static func sanitizeChatSessionId(_ value: String?) -> String? {
+        guard let raw = value?.trimmingCharacters(in: .whitespacesAndNewlines),
+              !raw.isEmpty, raw.count <= 128,
+              raw.unicodeScalars.allSatisfy({
+                  ($0.value >= 0x41 && $0.value <= 0x5A) ||
+                  ($0.value >= 0x61 && $0.value <= 0x7A) ||
+                  ($0.value >= 0x30 && $0.value <= 0x39) ||
+                  $0 == "-" || $0 == "_" || $0 == "."
+              }) else {
+            return nil
+        }
+        return raw
     }
 
     var isValid: Bool {
@@ -123,8 +141,19 @@ struct GhostPairingRecord: Codable, Equatable, Sendable {
             api_url_v2: api_url_v2.isEmpty ? GhostMuseConstants.defaultAPIBase : api_url_v2,
             noise_host: noise_host.isEmpty ? GhostMuseConstants.defaultNoiseHost : noise_host,
             preferred_vm_id: GhostVMSelector.sanitizePreferredVM(preferred_vm_id),
-            sdk_token: sdk_token
+            sdk_token: sdk_token,
+            chat_session_id: Self.sanitizeChatSessionId(chat_session_id)
         )
+    }
+
+    /// Returns a normalized copy with a dedicated UUID `chat_session_id`,
+    /// preserving any already-stored session ID and generating one only once when absent.
+    func ensuringChatSessionId(generator: () -> String = { UUID().uuidString.lowercased() }) -> GhostPairingRecord {
+        var copy = normalized()
+        if copy.chat_session_id == nil {
+            copy.chat_session_id = Self.sanitizeChatSessionId(generator()) ?? UUID().uuidString.lowercased()
+        }
+        return copy
     }
 
     static func decodeValidatedJSON(_ text: String) -> GhostPairingRecord? {
@@ -144,10 +173,12 @@ struct GhostPairingRecord: Codable, Equatable, Sendable {
     /// Encodes a validated, normalized pairing record as JSON matching the exact
     /// schema accepted by `decodeValidatedJSON(_:)` (iPhone "Import from Mac").
     /// Defaults to compact single-line JSON so pasting into iOS `SecureField`
-    /// never truncates on newlines. Returns nil if the record is invalid.
+    /// never truncates on newlines. Omits `chat_session_id` so the receiving
+    /// device generates its own dedicated side-chat UUID on Keychain save.
     func encodeExportJSON(prettyPrinted: Bool = false) -> String? {
         guard isValid else { return nil }
-        let normalized = self.normalized()
+        var normalized = self.normalized()
+        normalized.chat_session_id = nil
         let encoder = JSONEncoder()
         var formatting: JSONEncoder.OutputFormatting = [.sortedKeys, .withoutEscapingSlashes]
         if prettyPrinted {

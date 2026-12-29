@@ -112,3 +112,18 @@
 "Delivered %@" = "%@ を実行しました";
 "Status: %@" = "状態: %@";
 "Fork of PallavAg/mobile-dive (Apache-2.0). Unofficial — not affiliated with Meta, Apple or OpenAI." = "PallavAg/mobile-dive のフォーク（Apache-2.0）。非公式プロジェクトであり、Meta・Apple・OpenAI とは無関係です。";
+
+/* Link チャット */
+"Chat with Muse" = "Muse とチャット";
+"Type an instruction for Muse. Replies appear here." = "Muse への指示を入力してください。返信がここに表示されます。";
+"Muse is working…" = "Muse が作業中…";
+"Message Muse…" = "Muse にメッセージ…";
+"Send" = "送信";
+"Clear" = "消去";
+"Replying…" = "返信中…";
+"Pair with Muse first." = "先に Muse とペアリングしてください。";
+"Not connected to Muse." = "Muse に接続されていません。";
+"Message is too long." = "メッセージが長すぎます。";
+"Muse did not respond in time." = "Muse からの応答がタイムアウトしました。";
+"Muse could not accept the message (HTTP %d)." = "Muse がメッセージを受け付けられませんでした（HTTP %d）。";
+"Could not send message to Muse." = "Muse にメッセージを送信できませんでした。";

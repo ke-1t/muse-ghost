@@ -673,3 +673,24 @@
 "Check Wi-Fi for a Call" = "Check Wi-Fi for a Call";
 "Check for a Call" = "Check for a Call";
 "Try again." = "Try again.";
+
+/* Link Chat & On-Device Voice Input */
+"Clear" = "Clear";
+"Muse is working…" = "Muse is working…";
+"Replying…" = "Replying…";
+"Sending…" = "Sending…";
+"Listening…" = "Listening…";
+"Voice input" = "Voice input";
+"Cancel voice input" = "Cancel voice input";
+"Stop and send" = "Stop and send";
+"Pair with Muse first." = "Pair with Muse first.";
+"Not connected to Muse." = "Not connected to Muse.";
+"Message is too long." = "Message is too long.";
+"Muse did not respond in time." = "Muse did not respond in time.";
+"Muse could not accept the message (HTTP %d)." = "Muse could not accept the message (HTTP %d).";
+"Could not send message to Muse." = "Could not send message to Muse.";
+"Allow Microphone and Speech Recognition in Settings to use voice input." = "Allow Microphone and Speech Recognition in Settings to use voice input.";
+"On-device speech recognition isn’t available right now." = "On-device speech recognition isn’t available right now.";
+"On-device speech recognition isn’t available for this language." = "On-device speech recognition isn’t available for this language.";
+"Couldn’t start the microphone for voice input." = "Couldn’t start the microphone for voice input.";
+"Couldn’t recognize speech. Try again." = "Couldn’t recognize speech. Try again.";

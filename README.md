@@ -21,6 +21,13 @@ Muse Gadget protocol to your own account.
 - **Input:** taps, swipes and typing go through the same iOS developer
   services path as [Mobile Dive](https://github.com/PallavAg/mobile-dive),
   which this project forks.
+- **In-app chat & voice:** type or speak directly in MuseGhost on iPhone
+  (text + on-device Apple Speech recognition in Japanese/English matching
+  the selected app language). Messages go to your paired Muse over the
+  existing Noise XX session via the Muse Gadget SDK Link chat endpoints
+  (`POST /chat/stream` and `POST /chat/subscribe`) in a dedicated per-device
+  side chat (UUID stored in Keychain with the pairing record); streamed
+  assistant replies appear directly in the app.
 - **Commands (10):** `phone.screen` (OCR-first default, JPEG on demand),
   `phone.tap`, `phone.swipe`, `phone.type` (Japanese via clipboard paste),
   `phone.open`, `phone.home`, `phone.batch` (1–20 steps), `phone.task`
@@ -36,6 +43,10 @@ Muse Gadget protocol to your own account.
   controls on the main display (`0...1` upright coordinates; multi-display
   is main display only in v1), `CGEvent` click/type/key (Japanese via
   `Cmd+V` clipboard paste fallback), and `NSWorkspace` app launch.
+- **In-app chat:** type instructions to your paired Muse directly in the
+  MuseGhost Mac window (`Chat with Muse` card) over the same Link chat
+  stream (`POST /chat/stream` + `POST /chat/subscribe`) with streamed
+  replies rendered in-app.
 - **Commands (8):** `mac.screen` (OCR-first default, JPEG on demand),
   `mac.click`, `mac.type`, `mac.key` (named keys & shortcuts), `mac.open`
   (name or bundle ID), `mac.batch` (1–20 ordered steps), `device.health`,

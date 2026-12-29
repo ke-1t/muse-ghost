@@ -10,7 +10,7 @@ work=$(mktemp -d "${TMPDIR:-/tmp}/flight-ghost-speed.XXXXXXXX")
 trap 'rm -r "$work"' EXIT
 cp iOS/App/KeyboardLayouts.json "$work/"
 swiftc -swift-version 5 -parse-as-library \
-    iOS/App/{LaunchName,Channel,PilotAction,TypingLayout,FlightPolicy,OwnerWords,Direct,PhoneMove,PhoneSetting,OwnerAsk,ScreenFrame,ScreenPatch,ScreenRead,MindStep,MindList,GhostCore,GhostNoise,GhostPairing,GhostSession,GhostGadget,GhostScreenCore,GhostScreen,GhostTask}.swift \
+    iOS/App/{LaunchName,Channel,PilotAction,TypingLayout,FlightPolicy,OwnerWords,Direct,PhoneMove,PhoneSetting,OwnerAsk,ScreenFrame,ScreenPatch,ScreenRead,MindStep,MindList,GhostCore,GhostNoise,GhostChat,GhostPairing,GhostSession,GhostGadget,GhostScreenCore,GhostScreen,GhostTask}.swift \
     Tests/Flight/GhostSpeed.swift \
     -o "$work/test-ghost-speed"
 "$work/test-ghost-speed"

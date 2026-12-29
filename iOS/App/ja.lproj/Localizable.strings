@@ -673,3 +673,24 @@
 "Check Wi-Fi for a Call" = "セッション用の Wi-Fi を確認";
 "Check for a Call" = "セッション状態を確認";
 "Try again." = "もう一度お試しください。";
+
+/* Link チャット・オンデバイス音声入力 */
+"Clear" = "消去";
+"Muse is working…" = "Muse が作業中…";
+"Replying…" = "返信中…";
+"Sending…" = "送信中…";
+"Listening…" = "聞き取り中…";
+"Voice input" = "音声入力";
+"Cancel voice input" = "音声入力をキャンセル";
+"Stop and send" = "停止して送信";
+"Pair with Muse first." = "先に Muse とペアリングしてください。";
+"Not connected to Muse." = "Muse に接続されていません。";
+"Message is too long." = "メッセージが長すぎます。";
+"Muse did not respond in time." = "Muse からの応答がタイムアウトしました。";
+"Muse could not accept the message (HTTP %d)." = "Muse がメッセージを受け付けられませんでした（HTTP %d）。";
+"Could not send message to Muse." = "Muse にメッセージを送信できませんでした。";
+"Allow Microphone and Speech Recognition in Settings to use voice input." = "音声入力を使うには、設定でマイクと音声認識を許可してください。";
+"On-device speech recognition isn’t available right now." = "現在オンデバイス音声認識を利用できません。";
+"On-device speech recognition isn’t available for this language." = "この言語ではオンデバイス音声認識を利用できません。";
+"Couldn’t start the microphone for voice input." = "音声入力用のマイクを開始できませんでした。";
+"Couldn’t recognize speech. Try again." = "音声を認識できませんでした。もう一度お試しください。";

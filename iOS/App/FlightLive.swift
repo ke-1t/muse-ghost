@@ -138,6 +138,13 @@ import AVFAudio
             Task {await self.comeForward()}
         }
         GhostLink.shared.attach(phone: FlightGhostPhone(live: self))
+        GhostLink.shared.onAssistantReply = { [weak self] text in
+            guard let self else { return }
+            self.lastAnswer = text
+            if self.phase == .live {
+                self.notices.answer(text)
+            }
+        }
     }
     func foreground(){
         controls.publish()
@@ -1197,6 +1204,11 @@ extension FlightLive {
     var activeGhostCall: GhostCall? {
         guard phase == .live else { return nil }
         return session as? GhostCall
+    }
+    func attachSpeechPCM(_ listener: (@Sendable (Data) -> Void)?) -> Bool {
+        guard let call = activeGhostCall else { return false }
+        call.attachSpeechPCM(listener)
+        return true
     }
     fileprivate func tell(_ words:String){notices.finish(words)}
     fileprivate var missing:FlightFault? {

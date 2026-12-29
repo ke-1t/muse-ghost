@@ -258,7 +258,14 @@ private final class InMemoryPairingStore {
         )
         check(macLink.importPairingRecord(macRecord) == nil, "Mac link saved its own pairing record")
         check(macLink.paired && macLink.nodeId == "gadget-mac001", "Mac link paired with gadget-mac001")
+        let macChatSessionId = macLink.chatSessionId
+        check(UUID(uuidString: macChatSessionId) != nil, "Mac link generated dedicated UUID chat_session_id on save")
         check(macStore.saveCount == 1 && macStore.clearCount == 0, "Mac store recorded initial Mac save")
+
+        // Reloading from Keychain preserves the exact same chat_session_id without rewriting.
+        macLink.reloadFromKeychain()
+        check(macLink.chatSessionId == macChatSessionId, "Mac chat_session_id stable across Keychain reload")
+        check(macStore.saveCount == 1, "reload did not rewrite Keychain when chat_session_id already present")
 
         var registeredNodes = [String]()
         let exporter = GhostIPhonePairingExporter(registrar: { rec in
@@ -282,21 +289,40 @@ private final class InMemoryPairingStore {
                 GhostPairingRecord.decodeValidatedJSON(exportedJSON) == iphoneRecord.normalized(),
                 "exporter JSON round-trips through iPhone import parser"
             )
-            // Verify iPhone GhostLink imports the exact exported JSON cleanly.
+            // Verify iPhone GhostLink imports the exact exported JSON cleanly and generates its own distinct chat_session_id.
             let iosStore = InMemoryPairingStore()
             let iosLink = GhostLink(profile: .iPhone, persistence: iosStore.persistence)
             check(iosLink.importPairingJSON(exportedJSON) == nil, "iPhone GhostLink imports exported JSON")
             check(iosLink.paired && iosLink.nodeId == "gadget-ios999", "iPhone GhostLink paired from exported JSON")
-            check(iosStore.records[GhostPairingStore.defaultService] == iphoneRecord.normalized(), "iPhone Keychain record matches normalized export")
+            check(UUID(uuidString: iosLink.chatSessionId) != nil, "iPhone GhostLink generated dedicated UUID chat_session_id")
+            check(iosLink.chatSessionId != macChatSessionId, "iPhone chat_session_id differs from Mac chat_session_id")
+            var expectedIOS = iphoneRecord.normalized()
+            expectedIOS.chat_session_id = iosLink.chatSessionId
+            check(iosStore.records[GhostPairingStore.defaultService] == expectedIOS, "iPhone Keychain record matches normalized export + generated chat_session_id")
+
+            // Legacy stored record without chat_session_id gets one generated and persisted once on reload.
+            let legacyStore = InMemoryPairingStore()
+            legacyStore.records[GhostPairingStore.defaultService] = iphoneRecord.normalized()
+            let legacyLink = GhostLink(profile: .iPhone, persistence: legacyStore.persistence)
+            let legacySid = legacyLink.chatSessionId
+            check(UUID(uuidString: legacySid) != nil, "legacy Keychain record migrated to dedicated UUID chat_session_id")
+            check(legacyStore.saveCount == 1, "legacy migration saved once")
+            legacyLink.reloadFromKeychain()
+            check(legacyLink.chatSessionId == legacySid && legacyStore.saveCount == 1, "subsequent reload keeps migrated chat_session_id")
+            legacyLink.unpair()
+            check(legacyLink.chatSessionId.isEmpty && !legacyLink.paired, "unpair clears chatSessionId")
         } else {
             preconditionFailure("expected exporter phase .ready, got \(exporter.phase)")
         }
 
         // Verify Mac pairing record and persistence were completely undisturbed.
         check(macLink.paired && macLink.nodeId == "gadget-mac001", "Mac link still paired as gadget-mac001 after iPhone export")
+        check(macLink.chatSessionId == macChatSessionId, "Mac chat_session_id unchanged after iPhone export")
         check(macStore.saveCount == 1 && macStore.clearCount == 0, "Mac store not written or cleared during iPhone export")
+        var expectedMac = macRecord.normalized()
+        expectedMac.chat_session_id = macChatSessionId
         check(
-            macStore.records[GhostMacLinkProfile.keychainService] == macRecord.normalized(),
+            macStore.records[GhostMacLinkProfile.keychainService] == expectedMac,
             "Mac saved pairing record unchanged"
         )
         check(macStore.records.count == 1, "no extra Keychain service written by iPhone export")

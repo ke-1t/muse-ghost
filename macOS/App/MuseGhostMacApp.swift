@@ -159,6 +159,7 @@ private struct MacMainView: View {
     @State private var showPairing = false
     @State private var pairingMode: MacPairingMode = .thisMac
     @State private var confirmUnpair = false
+    @State private var chatDraft = ""
 
     var body: some View {
         ScrollView {
@@ -173,6 +174,10 @@ private struct MacMainView: View {
 
                 if showPairing {
                     pairingCard
+                }
+
+                if controller.link.paired {
+                    chatCard
                 }
 
                 permissionsCard
@@ -193,9 +198,14 @@ private struct MacMainView: View {
                 openWindow(id: "main")
             }
             controller.refreshPermissions()
+            controller.setChatForeground(true)
+        }
+        .onDisappear {
+            controller.setChatForeground(false)
         }
         .onReceive(NotificationCenter.default.publisher(for: NSApplication.didBecomeActiveNotification)) { _ in
             controller.refreshPermissions()
+            controller.setChatForeground(true)
         }
         .confirmationDialog(GhostL10n.tr("Unpair this Mac from Muse?"), isPresented: $confirmUnpair, titleVisibility: .visible) {
             Button(GhostL10n.tr("Unpair"), role: .destructive) {
@@ -355,6 +365,129 @@ private struct MacMainView: View {
         if controller.link.connected { return GhostL10n.tr("Connected") }
         if controller.link.connecting { return GhostL10n.tr("Connecting") }
         return GhostL10n.tr(controller.link.paired ? "Paired" : "Not paired")
+    }
+
+    // MARK: - Chat card
+
+    private func sendMacChat() {
+        let trimmed = chatDraft.trimmingCharacters(in: .whitespacesAndNewlines)
+        guard !trimmed.isEmpty else { return }
+        chatDraft = ""
+        controller.sendChat(trimmed)
+    }
+
+    private var chatCard: some View {
+        GroupBox(GhostL10n.tr("Chat with Muse")) {
+            VStack(alignment: .leading, spacing: 10) {
+                if controller.link.chatMessages.isEmpty {
+                    Text(verbatim: GhostL10n.tr("Type an instruction for Muse. Replies appear here."))
+                        .font(.caption)
+                        .foregroundStyle(MacPalette.detail)
+                } else {
+                    ScrollViewReader { proxy in
+                        ScrollView {
+                            VStack(alignment: .leading, spacing: 8) {
+                                ForEach(controller.link.chatMessages) { msg in
+                                    macChatBubble(msg)
+                                }
+                                if controller.link.chatBusy || controller.link.chatActivity != nil {
+                                    HStack(spacing: 6) {
+                                        ProgressView()
+                                            .controlSize(.small)
+                                        Text(verbatim: controller.link.chatActivity ?? GhostL10n.tr("Muse is working…"))
+                                            .font(.caption)
+                                            .foregroundStyle(MacPalette.detail)
+                                    }
+                                }
+                                Color.clear
+                                    .frame(height: 1)
+                                    .id("mac.chat.bottom")
+                            }
+                            .frame(maxWidth: .infinity, alignment: .leading)
+                        }
+                        .frame(minHeight: 72, maxHeight: 200)
+                        .onAppear {
+                            proxy.scrollTo("mac.chat.bottom", anchor: .bottom)
+                        }
+                        .onChange(of: controller.link.chatMessages) { _, _ in
+                            proxy.scrollTo("mac.chat.bottom", anchor: .bottom)
+                        }
+                    }
+                }
+
+                if let err = controller.link.chatError, !err.isEmpty {
+                    Text(verbatim: err)
+                        .font(.caption)
+                        .foregroundStyle(MacPalette.stop)
+                }
+
+                HStack(spacing: 8) {
+                    TextField(GhostL10n.tr("Message Muse…"), text: $chatDraft)
+                        .textFieldStyle(.roundedBorder)
+                        .onSubmit { sendMacChat() }
+
+                    Button(GhostL10n.tr("Send")) {
+                        sendMacChat()
+                    }
+                    .buttonStyle(.borderedProminent)
+                    .disabled(chatDraft.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty)
+
+                    if !controller.link.chatMessages.isEmpty {
+                        Button(GhostL10n.tr("Clear")) {
+                            controller.clearChat()
+                        }
+                        .buttonStyle(.bordered)
+                    }
+                }
+            }
+        }
+    }
+
+    @ViewBuilder private func macChatBubble(_ msg: GhostChatMessage) -> some View {
+        if msg.role == .user {
+            HStack {
+                Spacer(minLength: 36)
+                VStack(alignment: .trailing, spacing: 3) {
+                    Text(verbatim: msg.text)
+                        .font(.callout)
+                        .foregroundStyle(MacPalette.ground)
+                        .padding(.horizontal, 10)
+                        .padding(.vertical, 6)
+                        .background(
+                            msg.failed ? MacPalette.stop : MacPalette.ink,
+                            in: RoundedRectangle(cornerRadius: 10, style: .continuous)
+                        )
+                        .textSelection(.enabled)
+                    if msg.failed, let note = msg.errorNote, !note.isEmpty {
+                        Text(verbatim: note)
+                            .font(.caption2)
+                            .foregroundStyle(MacPalette.stop)
+                    }
+                }
+            }
+        } else {
+            HStack {
+                VStack(alignment: .leading, spacing: 4) {
+                    Text(verbatim: msg.text)
+                        .font(.callout)
+                        .foregroundStyle(MacPalette.ink)
+                        .textSelection(.enabled)
+                        .fixedSize(horizontal: false, vertical: true)
+                    if msg.streaming {
+                        Text(verbatim: GhostL10n.tr("Replying…"))
+                            .font(.caption2)
+                            .foregroundStyle(MacPalette.detail)
+                    }
+                }
+                .padding(.horizontal, 10)
+                .padding(.vertical, 6)
+                .background(
+                    MacPalette.soft,
+                    in: RoundedRectangle(cornerRadius: 10, style: .continuous)
+                )
+                Spacer(minLength: 24)
+            }
+        }
     }
 
     // MARK: - Permissions card

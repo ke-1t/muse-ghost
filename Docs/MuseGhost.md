@@ -123,6 +123,54 @@ phone is an external loopback VPN, not an in-app tunnel (see Signing).
   reflects Keychain state only; `GhostLink.connected` reflects a live
   registered session. Settings → Connection provides a minimal Muse
   pairing / status / unpair surface.
+- In-app Link chat & on-device voice input (`iOS/App/GhostChat.swift`,
+  `GhostSpeech.swift`, `GhostNoise.swift`, `GhostSession.swift`,
+  `GhostLink.swift`, `LiveView.swift`, `GhostCall.swift`, `FlightLive.swift`,
+  `macOS/App/MuseGhostMacApp.swift`, `GhostMacController.swift`; wire shapes
+  ported from `facebookincubator/muse-gadget-sdk` `link_client.py`,
+  `muse_turn.py`, `terminal_chat.py`, and `noise/transport.py`, Apache-2.0):
+  - **Dedicated side-chat `session_id`:** a UUIDv4 `chat_session_id` is
+    generated once per paired device and persisted in device-only Keychain
+    inside `GhostPairingRecord` (legacy stored records migrate once on load;
+    ephemeral iPhone pairing JSON exports omit `chat_session_id` so each
+    device gets its own isolated UUID). Sending to a fresh UUID creates a
+    dedicated Muse side chat.
+  - **Multiplexed Noise XX chat streams:** `GhostNoiseTransport.encryptHTTPRequest`
+    and `GhostNoiseSession` multiplex `POST /chat/stream` (attributed via
+    `device_id: node_id` so Muse routes gadget commands back to this device)
+    and `POST /chat/subscribe` (NDJSON event stream, 256 KiB line cap,
+    malformed-line resilient) on the `.daemon` service alongside the
+    `.gadget` `/api/gadget/control` stream, sharing the strictly ordered
+    outbound Noise queue and existing exponential reconnect backoff.
+  - **Foreground subscription & reducer (`GhostChatReducer`):** subscribes
+    while the app is in foreground (cancelling only the `/chat/subscribe`
+    stream when backgrounded while keeping `/api/gadget/control` alive),
+    handles HTTP 404 cleanly before a brand-new side chat's first message
+    and immediately subscribes after the first `send_chat`, suppresses local
+    `message.user` echoes by acknowledged message ID, merges live
+    `delta.message_start` / `delta.text_append` / `delta.message_done` with
+    canonical `message.assistant` (`assistant-msg-` prefix) rows while
+    filtering `commentary` transcript items, and tracks `agent.status` /
+    `task.status` activity. No `/chat/history` endpoint exists in the SDK, so
+    history stays in-memory for the active app session.
+  - **iPhone text + on-device voice UI (`LiveView`, `GhostSpeechRecognizer`):**
+    Home screen text field + mic tap-toggle + send button (shown both when
+    ready/idle and during a live screen-sharing session) with clear
+    recording state (live partial transcript, red stop-and-send, cancel) and
+    scrollable sent bubbles + streamed Muse replies. Voice uses Apple
+    `Speech.framework` strictly on-device (`requiresOnDeviceRecognition`,
+    `ja-JP` / `en-US` per `AppLanguage`), with localized `en`/`ja`
+    `NSMicrophoneUsageDescription` and `NSSpeechRecognitionUsageDescription`.
+    During a live screen-sharing session, `GhostSpeechRecognizer` taps
+    `GhostVoice`'s existing 48 kHz mono Int16 PCM stream instead of opening a
+    competing `AVAudioEngine` / `AVAudioSession`.
+  - **Mac text chat UI (`MuseGhostMacApp`, `GhostMacController`):**
+    `Chat with Muse` card in the main window with scrollable sent/assistant
+    bubbles, live streaming replies, activity status, and text input.
+  - **Safety unchanged:** owner text/voice input is treated as owner
+    instruction to their own Muse; `GhostSafetyGate`, foreground checks, and
+    sensitive-screen protections remain untouched, and no tokens, credentials,
+    or chat messages are logged.
 
 ## Loopback VPN setup (owner, on the iPhone)
 
@@ -463,6 +511,11 @@ Specifically unverified on device:
   Sico-GUI 4B inference and ScreenCaptureKit + Vision OCR.
 - Japanese input via `rr_device_paste` (`PasteboardServiceClient` +
   HID Command-V) and iOS's "Allow Paste" banner behavior.
+- Live Link chat (`POST /chat/stream` + `POST /chat/subscribe`) with a fresh
+  Keychain `chat_session_id` UUID (404-before-first-send -> create side chat
+  -> subscribe -> streamed `delta.text_append` / `message.assistant` replies)
+  and on-device Apple Speech recognition (`ja-JP` / `en-US`) both idle and
+  tapping live `GhostVoice` PCM during a screen-sharing session.
 
 Specifically unverified on a live Mac (`MuseGhostMac`):
 - Installing and launching `MuseGhostMac-unsigned.zip` (Gatekeeper
@@ -492,3 +545,6 @@ Specifically unverified on a live Mac (`MuseGhostMac`):
   `openWindow(id: "main")` when minimized or menu-bar-only), timeout
   refusal, and target-app focus restoration (`previousApp.activate()`)
   before executing the approved step.
+- Live Mac Link chat (`Chat with Muse` card over `POST /chat/stream` +
+  `POST /chat/subscribe`) sending instructions to Muse while Muse operates
+  other windows on the main display.

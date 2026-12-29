@@ -2,4 +2,5 @@
 "NSBluetoothAlwaysUsageDescription" = "この iPhone を Bluetooth 経由で Muse ガジェットとしてペアリングします。";
 "NSLocalNetworkUsageDescription" = "Muse が画面を確認してタップ操作を行えるよう、この iPhone をペアリングします。";
 "NSCameraUsageDescription" = "この iPhone を Muse とペアリングするための QR コードを読み取るためにカメラを使用します。セッション中にカメラは使用しません。";
-"NSMicrophoneUsageDescription" = "MuseGhost が指示を待機している間、あなたの画面があなた自身の Muse に共有されます。";
+"NSMicrophoneUsageDescription" = "Muse への音声指示や画面共有中のセッション維持のためにマイクを使用します。";
+"NSSpeechRecognitionUsageDescription" = "この iPhone 上で音声をテキストに変換し、Muse に指示を送信します。";

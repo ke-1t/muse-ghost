@@ -63,7 +63,7 @@ See iOS/App/Unicode-License.txt for the copyright notice and license.
 
 Local, the AI on the iPhone, uses Sico-GUI-4B by Microsoft (MIT License), converted for Apple's Neural Engine, and runs it with Apple's coreai-models, changed as shown in iOS/Mind/coreai-models.patch. The model is a separate download. See iOS/App/DiveMind-LICENSES.txt.
 
-MuseGhost gadget transport
+MuseGhost gadget transport & Link chat
 The Muse BLE Community Pairing v5, Noise XX transport, and /api/gadget/control
 session files (iOS/App/GhostNoise.swift, GhostPairing.swift, GhostBLEPeripheral.swift,
 GhostSession.swift, GhostLink.swift) and protocol test vectors
@@ -74,3 +74,11 @@ Those files include software translated from the Muse Gadget SDK
 (https://github.com/facebookincubator/muse-gadget-sdk, commit 6a1630e),
 Copyright (c) Meta Platforms, Inc. and affiliates, licensed under the
 Apache License, Version 2.0.
+
+Link chat framing and event reduction (iOS/App/GhostChat.swift and multiplexed
+POST /chat/stream + POST /chat/subscribe handling in GhostNoise.swift,
+GhostSession.swift, and GhostLink.swift) are ported and adapted from the
+Muse Gadget SDK (https://github.com/facebookincubator/muse-gadget-sdk,
+linux/src/musegadget/link_client.py, muse_turn.py, terminal_chat.py, and
+noise/transport.py, commit 3232ba6b1557), Copyright (c) Meta Platforms, Inc.
+and affiliates, licensed under the Apache License, Version 2.0.

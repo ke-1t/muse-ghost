@@ -183,6 +183,8 @@ private final class IndependentNoiseXXResponder {
         try testPairingV5Vectors()
         try testBLEFramingAndVMSelection()
         testHostAllowlistAndRecordValidation()
+        try testLinkChatWireFramingAndReducer()
+        try testChatSessionIdPersistenceShape()
         print("Passed \(count) Ghost transport checks.")
     }
 
@@ -726,5 +728,286 @@ private final class IndependentNoiseXXResponder {
         check(qrDecoded?.api_url_v2 == GhostMuseConstants.defaultAPIBase, "QR payload normalizes default api_url_v2")
         check(qrDecoded?.noise_host == GhostMuseConstants.defaultNoiseHost, "QR payload normalizes default noise_host")
         check(GhostPairingRecord.decodeValidatedJSON("https://gadgets.muse.ai/not-json") == nil, "non-JSON URL QR rejected")
+    }
+
+    static func testLinkChatWireFramingAndReducer() throws {
+        // 1. Multiplexed POST /chat/stream and POST /chat/subscribe on .daemon alongside .gadget control stream.
+        let initiator = GhostNoiseXXInitiator()
+        let responder = IndependentNoiseXXResponder()
+        try initiator.initialize()
+        let msg1 = try initiator.writeMessage1()
+        let msg2 = try responder.respondToMessage1(msg1, payload: Data())
+        _ = try initiator.readMessage2(msg2)
+        let msg3 = try initiator.writeMessage3()
+        try responder.consumeMessage3(msg3)
+        let (iSend, iRecv) = try initiator.split()
+        let (rSend, rRecv) = try responder.split()
+        let client = GhostNoiseTransport(send: iSend, recv: iRecv)
+        let respDecoder = GhostNoiseFrameDecoder()
+
+        let (ctrlSid, ctrlFrames) = try client.startStreamRequest(method: "POST", path: "/api/gadget/control", service: .gadget)
+        check(ctrlSid == 1, "control stream gets streamId 1")
+        for f in ctrlFrames { _ = try respDecoder.decode(try rRecv.decrypt(ad: Data(), ciphertext: f)) }
+
+        // Encode send_chat request and verify Noise frame carries POST /chat/stream on .daemon with endBody=true.
+        let chatSession = "11111111-2222-4333-8444-555555555555"
+        let sendBody = try GhostChatProtocol.encodeSendChatBody(
+            message: "地図を開いて次の電車を調べて",
+            deviceId: "gadget-a1b2c3",
+            sessionId: chatSession
+        )
+        let sendHeaders = GhostChatProtocol.httpHeaders(
+            [GhostHeader(key: "Content-Type", value: "application/json")],
+            requestId: "req-chat-1"
+        )
+        let (chatSid, chatFrames) = try client.encryptHTTPRequest(
+            method: "POST",
+            path: GhostChatProtocol.chatPath,
+            body: sendBody,
+            service: .daemon,
+            headers: sendHeaders
+        )
+        check(chatSid == 2, "chat request multiplexed onto streamId 2")
+        var reassembledChat: Data?
+        for f in chatFrames { reassembledChat = try respDecoder.decode(try rRecv.decrypt(ad: Data(), ciphertext: f)) }
+        let chatSvcReq = try GhostServiceRequest.decode(reassembledChat!)
+        check(chatSvcReq.service == .daemon, "send_chat targets .daemon service")
+        let chatFrame = try GhostServiceFrame.decode(chatSvcReq.payload)
+        check(chatFrame.streamId == 2, "chat frame carries streamId 2")
+        if case .request(let appReq) = chatFrame.payload {
+            check(appReq.verb == "POST", "send_chat uses POST")
+            check(appReq.path == "/chat/stream", "send_chat path is /chat/stream")
+            check(appReq.endBody == true, "inline send_chat sets endBody=true")
+            check(appReq.headers.contains(GhostHeader(key: "x-app-id", value: "musegadget")), "x-app-id header set")
+            check(appReq.headers.contains(GhostHeader(key: "x-request-id", value: "req-chat-1")), "x-request-id header set")
+            let bodyJSON = try JSONSerialization.jsonObject(with: appReq.body) as? [String: Any]
+            check((bodyJSON?["message"] as? String) == "地図を開いて次の電車を調べて", "send_chat preserves UTF-8 Japanese message")
+            check((bodyJSON?["device_id"] as? String) == "gadget-a1b2c3", "send_chat sets device_id")
+            check((bodyJSON?["session_id"] as? String) == chatSession, "send_chat sets dedicated session_id")
+            check((bodyJSON?["output_modality"] as? String) == "text", "send_chat defaults output_modality=text")
+        } else {
+            preconditionFailure("expected .request for send_chat")
+        }
+
+        // Encode subscribe_chat request on streamId 3 with Accept: application/x-ndjson.
+        let subBody = try GhostChatProtocol.encodeSubscribeBody(sessionId: chatSession)
+        let subHeaders = GhostChatProtocol.httpHeaders(
+            [
+                GhostHeader(key: "Content-Type", value: "application/json"),
+                GhostHeader(key: "Accept", value: "application/x-ndjson"),
+            ],
+            requestId: "req-sub-1"
+        )
+        let (subSid, subFrames) = try client.encryptHTTPRequest(
+            method: "POST",
+            path: GhostChatProtocol.subscribePath,
+            body: subBody,
+            service: .daemon,
+            headers: subHeaders
+        )
+        check(subSid == 3, "subscribe_chat multiplexed onto streamId 3")
+        var reassembledSub: Data?
+        for f in subFrames { reassembledSub = try respDecoder.decode(try rRecv.decrypt(ad: Data(), ciphertext: f)) }
+        let subSvcReq = try GhostServiceRequest.decode(reassembledSub!)
+        check(subSvcReq.service == .daemon, "subscribe_chat targets .daemon service")
+        let subFrame = try GhostServiceFrame.decode(subSvcReq.payload)
+        if case .request(let appReq) = subFrame.payload {
+            check(appReq.verb == "POST" && appReq.path == "/chat/subscribe", "subscribe path matches")
+            check(appReq.headers.contains(GhostHeader(key: "Accept", value: "application/x-ndjson")), "Accept ndjson header set")
+            let bodyJSON = try JSONSerialization.jsonObject(with: appReq.body) as? [String: Any]
+            check((bodyJSON?["session_id"] as? String) == chatSession, "subscribe_chat scopes to session_id")
+        } else {
+            preconditionFailure("expected .request for subscribe_chat")
+        }
+
+        // Server responds on streamId 2 (send_chat ACK) and streamId 3 (NDJSON chat deltas).
+        let ackData = Data(#"{"ok":true,"result":{"message_id":"user-msg-1","session_id":"11111111-2222-4333-8444-555555555555","is_thread":true}}"#.utf8)
+        let ackResp = GhostServiceFrame(
+            streamId: chatSid,
+            payload: .response(GhostApplicationResponse(status: 200, body: ackData, endBody: true))
+        )
+        let ackWire = try GhostNoiseFrame.split(GhostServiceResponse(payload: ackResp.encode()).encode())
+            .map { try rSend.encrypt(ad: Data(), plaintext: $0) }
+        var decodedAckFrame: GhostServiceFrame?
+        for w in ackWire { decodedAckFrame = try client.decryptFrame(w) }
+        check(decodedAckFrame?.streamId == chatSid, "ACK response routed to chatSid")
+        if case .response(let resp) = decodedAckFrame?.payload {
+            let ack = try GhostChatProtocol.parseSendAck(status: resp.status, body: resp.body)
+            check(ack.userMessageIds == ["user-msg-1"], "parsed acknowledged user message_id")
+            check(ack.sessionId == chatSession && ack.isThread, "parsed side-chat ack metadata")
+        } else {
+            preconditionFailure("expected ACK response")
+        }
+
+        // Error cases on send_chat encode & ACK parse.
+        var threwEmpty = false
+        do { _ = try GhostChatProtocol.encodeSendChatBody(message: "   ", deviceId: "n", sessionId: nil) }
+        catch GhostChatError.emptyMessage { threwEmpty = true }
+        check(threwEmpty, "whitespace-only chat message rejected")
+
+        var threwHTTP = false
+        do { _ = try GhostChatProtocol.parseSendAck(status: 403, body: Data("{}".utf8)) }
+        catch GhostChatError.httpStatus(403) { threwHTTP = true }
+        check(threwHTTP, "HTTP 403 send_chat rejected")
+
+        var threwBadJSON = false
+        do { _ = try GhostChatProtocol.parseSendAck(status: 200, body: Data("not-json".utf8)) }
+        catch GhostChatError.invalidAcknowledgement { threwBadJSON = true }
+        check(threwBadJSON, "non-JSON ACK rejected")
+
+        // 2. NDJSON decoder: fragmented delivery, malformed lines dropped, non-event ignored, >256 KiB rejected.
+        let ndjsonDecoder = GhostChatNDJSONDecoder()
+        let streamLines = [
+            "",
+            "{malformed json",
+            #"{"type":"ping"}"#,
+            #"{"type":"event","seq":1,"event":"delta.message_start","payload":{"message_id":"a-1","session_id":"11111111-2222-4333-8444-555555555555"}}"#,
+            #"{"type":"event","seq":2,"event":"delta.text_append","payload":{"message_id":"a-1","session_id":"11111111-2222-4333-8444-555555555555","text":"次の電車は "}}"#,
+            #"{"type":"event","seq":3,"event":"delta.text_append","payload":{"message_id":"a-1","session_id":"11111111-2222-4333-8444-555555555555","text":"10:15 です。"}}"#,
+            #"{"type":"event","seq":4,"event":"delta.message_done","payload":{"message_id":"a-1","session_id":"11111111-2222-4333-8444-555555555555"}}"#,
+        ].joined(separator: "\n") + "\n"
+        let streamBytes = Data(streamLines.utf8)
+        var parsedEvents = [[String: Any]]()
+        var pos = streamBytes.startIndex
+        while pos < streamBytes.endIndex {
+            let next = streamBytes.index(pos, offsetBy: 19, limitedBy: streamBytes.endIndex) ?? streamBytes.endIndex
+            parsedEvents.append(contentsOf: try ndjsonDecoder.feed(Data(streamBytes[pos..<next])))
+            pos = next
+        }
+        check(parsedEvents.count == 4, "fragmented NDJSON decoded 4 valid events and dropped malformed/non-event lines")
+
+        var threwOversizedEvent = false
+        do {
+            _ = try GhostChatNDJSONDecoder().feed(Data(repeating: 0x41, count: GhostChatProtocol.maxEventBytes + 1))
+        } catch GhostChatError.eventTooLarge {
+            threwOversizedEvent = true
+        }
+        check(threwOversizedEvent, "oversized NDJSON chat event line (>256 KiB) rejected")
+
+        // 3. GhostChatReducer: local send bubble, echo suppression, streaming deltas, canonical assistant row, status, session filter.
+        var reducer = GhostChatReducer(sessionId: chatSession)
+        let local = reducer.beginLocalSend(localId: "local-1", text: "地図を開いて\u{0007}次の電車")
+        check(local.text == "地図を開いて次の電車", "control characters stripped from sent message")
+        check(reducer.messages.count == 1 && reducer.messages[0].role == .user, "local user bubble shown immediately")
+
+        // Echo of user-msg-1 arriving while in-flight must be suppressed once ACK supplies user-msg-1,
+        // whereas an unrelated remote user message user-msg-other must be shown.
+        _ = reducer.apply([
+            "type": "event", "seq": 1, "event": "message.user",
+            "payload": ["message_id": "user-msg-1", "session_id": chatSession, "display_text": "地図を開いて次の電車"],
+        ])
+        _ = reducer.apply([
+            "type": "event", "seq": 2, "event": "message.user",
+            "payload": ["message_id": "user-msg-other", "session_id": chatSession, "display_text": "From another client"],
+        ])
+        check(reducer.messages.count == 1, "user events buffered while local send in flight")
+        reducer.completeLocalSend(
+            localId: "local-1",
+            ack: GhostChatAck(userMessageIds: ["user-msg-1"], sessionId: chatSession, isThread: true)
+        )
+        check(reducer.messages.count == 2, "echo suppressed by ID while remote user message flushed")
+        check(reducer.messages[1].text == "From another client", "remote user message preserved")
+
+        // Agent status & foreign session filtering.
+        _ = reducer.apply([
+            "type": "event", "event": "agent.status",
+            "payload": ["session_id": "other-session-uuid", "activity_code": "working", "activity_text": "Foreign"],
+        ])
+        check(reducer.activityText == nil, "events for other session_id ignored")
+        _ = reducer.apply([
+            "type": "event", "event": "agent.status",
+            "payload": ["session_id": chatSession, "activity_code": "working", "activity_text": "Checking Maps"],
+        ])
+        check(reducer.isBusy && reducer.activityText == "Checking Maps", "agent.status updates activityText")
+
+        // Feed the 4 streamed NDJSON events.
+        var completedReply: String?
+        for ev in parsedEvents {
+            let res = reducer.apply(ev)
+            if let done = res.completedAssistantText { completedReply = done }
+        }
+        check(completedReply == "次の電車は 10:15 です。", "delta stream assembled final reply")
+        check(reducer.messages.last?.role == .assistant && reducer.messages.last?.streaming == false, "assistant bubble finalized")
+        check(reducer.messages.last?.text == "次の電車は 10:15 です。", "assistant bubble text matches")
+
+        // Canonical message.assistant with "assistant-msg-" prefix updates the same bubble (no duplicate!)
+        // and strips commentary items from structured transcript.
+        _ = reducer.apply([
+            "type": "event", "seq": 1, "event": "message.assistant",
+            "payload": [
+                "id": "assistant-msg-a-1",
+                "session_id": chatSession,
+                "role": "assistant",
+                "display_text_ready": true,
+                "transcript": [
+                    "messages": [
+                        [
+                            "id": "assistant-msg-a-1",
+                            "role": "assistant",
+                            "content": [
+                                ["type": "text", "recipient": "commentary", "text": "internal thought"],
+                                ["type": "text", "text": "次の電車は 10:15 発です。"],
+                            ],
+                        ],
+                    ],
+                ],
+            ] as [String: Any],
+        ])
+        check(reducer.messages.filter { $0.role == .assistant }.count == 1, "canonical assistant-msg- row merged without duplicate")
+        check(reducer.messages.last?.text == "次の電車は 10:15 発です。", "transcript commentary excluded and final text applied")
+
+        // Terminal task.status clears busy state.
+        _ = reducer.apply([
+            "type": "event", "event": "task.status",
+            "payload": ["session_id": chatSession, "status": "completed", "task_id": "t-1"],
+        ])
+        check(!reducer.isBusy && reducer.activityText == nil, "terminal task.status clears busy state")
+    }
+
+    static func testChatSessionIdPersistenceShape() throws {
+        // Legacy pairing record without chat_session_id decodes cleanly, then generates one UUID once.
+        let legacyJSON = #"{"node_id":"gadget-010203","access_token":"acc-1","refresh_token":"ref-1"}"#
+        guard let legacy = GhostPairingRecord.decodeValidatedJSON(legacyJSON) else {
+            preconditionFailure("legacy pairing JSON failed decode")
+        }
+        check(legacy.chat_session_id == nil, "legacy JSON decodes with nil chat_session_id")
+
+        var generatedCount = 0
+        let fixedUUID = "aaaaaaaa-bbbb-4ccc-8ddd-eeeeeeeeeeee"
+        let withId = legacy.ensuringChatSessionId {
+            generatedCount += 1
+            return fixedUUID
+        }
+        check(generatedCount == 1, "UUID generator called once when chat_session_id absent")
+        check(withId.chat_session_id == fixedUUID, "generated chat_session_id stored on record")
+
+        // Calling ensuringChatSessionId again must preserve the existing UUID and never call generator.
+        let preserved = withId.ensuringChatSessionId {
+            generatedCount += 1
+            return "ffffffff-ffff-4fff-8fff-ffffffffffff"
+        }
+        check(generatedCount == 1 && preserved.chat_session_id == fixedUUID, "existing chat_session_id never regenerated")
+
+        // Codable Keychain JSON round-trip preserves chat_session_id.
+        let encoded = try JSONEncoder().encode(withId)
+        let decoded = try JSONDecoder().decode(GhostPairingRecord.self, from: encoded)
+        check(decoded.chat_session_id == fixedUUID, "chat_session_id survives Codable Keychain round-trip")
+        check(decoded.normalized().chat_session_id == fixedUUID, "normalized() preserves valid chat_session_id")
+
+        // Export JSON intentionally omits chat_session_id so receiving device generates its own dedicated UUID.
+        guard let exported = withId.encodeExportJSON(prettyPrinted: false),
+              let exportedDecoded = GhostPairingRecord.decodeValidatedJSON(exported) else {
+            preconditionFailure("encodeExportJSON failed")
+        }
+        check(exportedDecoded.chat_session_id == nil, "encodeExportJSON omits chat_session_id for target device isolation")
+
+        // Unsafe characters in chat_session_id are sanitized out.
+        let badIdRecord = GhostPairingRecord(
+            node_id: "gadget-1",
+            access_token: "acc",
+            refresh_token: "ref",
+            chat_session_id: "bad\nid with spaces"
+        )
+        check(badIdRecord.normalized().chat_session_id == nil, "invalid chat_session_id sanitized to nil")
     }
 }

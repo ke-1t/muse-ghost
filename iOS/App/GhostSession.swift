@@ -1,9 +1,10 @@
-// MuseGhost: Noise XX WebSocket session for /api/gadget/control.
+// MuseGhost: Noise XX WebSocket session for /api/gadget/control and multiplexed
+// Link chat (/chat/stream, /chat/subscribe).
 //
 // Ported and adapted from notef-neighbor/musedive-iphone
 // (Sources/Device/MuseBridge.swift, Copyright 2026 notef, Apache-2.0),
-// which translated portions from the Muse Gadget SDK
-// (linux/src/musegadget/muse_api.py and link_client.py, commit 6a1630e,
+// and the Muse Gadget SDK (linux/src/musegadget/muse_api.py and link_client.py,
+// commits 6a1630e and 3232ba6b1557,
 // Copyright (c) Meta Platforms, Inc. and affiliates, Apache-2.0).
 // Modified for MuseGhost. See NOTICE.
 
@@ -174,7 +175,8 @@ enum GhostLinkProtocol {
 }
 
 /// Active Noise XX WebSocket session to `wss://<noise_host>/v1/noise` carrying
-/// the `POST /api/gadget/control` stream.
+/// the `POST /api/gadget/control` stream and multiplexed Link chat streams
+/// (`POST /chat/stream` and `POST /chat/subscribe` on `.daemon`).
 @MainActor
 final class GhostNoiseSession {
     enum Outcome: Equatable {
@@ -182,6 +184,144 @@ final class GhostNoiseSession {
         case authRejected
         case forbidden
         case unpaired
+    }
+
+    enum ChatSubscriptionOutcome: Equatable, Sendable {
+        case ended
+        case notFound
+        case httpError(Int32)
+        case reset(String)
+        case cancelled
+        case closed
+    }
+
+    @MainActor
+    private final class PendingHTTPRequest {
+        var status: Int32 = 0
+        var body = Data()
+        var continuation: CheckedContinuation<(Int32, Data), Error>?
+        private(set) var finished = false
+
+        func finish(_ result: Result<(Int32, Data), Error>) {
+            guard !finished else { return }
+            finished = true
+            let cont = continuation
+            continuation = nil
+            cont?.resume(with: result)
+        }
+
+        func onFrame(_ frame: GhostServiceFrame) {
+            guard !finished else { return }
+            switch frame.payload {
+            case .reset(let reset):
+                finish(.failure(GhostChatError.streamReset(reset.reason)))
+            case .response(let resp):
+                guard status == 0, (100...599).contains(resp.status) else {
+                    finish(.failure(GhostChatError.invalidAcknowledgement))
+                    return
+                }
+                status = resp.status
+                append(resp.body, endBody: resp.endBody)
+            case .bodyChunk(let chunk):
+                guard status != 0 else {
+                    finish(.failure(GhostChatError.invalidAcknowledgement))
+                    return
+                }
+                append(chunk.data, endBody: chunk.endBody)
+            case .request, nil:
+                break
+            }
+        }
+
+        private func append(_ data: Data, endBody: Bool) {
+            if body.count + data.count > GhostChatProtocol.maxResponseBytes {
+                finish(.failure(GhostChatError.responseTooLarge))
+                return
+            }
+            body.append(data)
+            if endBody {
+                finish(.success((status, body)))
+            }
+        }
+    }
+
+    @MainActor
+    private final class ActiveChatStream {
+        private let decoder = GhostChatNDJSONDecoder()
+        private let onOpened: @MainActor () -> Void
+        private let onEvent: @MainActor ([String: Any]) -> Void
+        var continuation: CheckedContinuation<ChatSubscriptionOutcome, Never>?
+        private var opened = false
+        private(set) var finished = false
+
+        init(
+            onOpened: @escaping @MainActor () -> Void,
+            onEvent: @escaping @MainActor ([String: Any]) -> Void
+        ) {
+            self.onOpened = onOpened
+            self.onEvent = onEvent
+        }
+
+        func finish(_ outcome: ChatSubscriptionOutcome) {
+            guard !finished else { return }
+            finished = true
+            let cont = continuation
+            continuation = nil
+            cont?.resume(returning: outcome)
+        }
+
+        /// Returns false when a framing/size error requires resetting this stream.
+        func onFrame(_ frame: GhostServiceFrame) -> Bool {
+            guard !finished else { return true }
+            switch frame.payload {
+            case .reset(let reset):
+                finish(.reset(reset.reason))
+                return true
+            case .response(let resp):
+                if resp.status == 404 {
+                    finish(.notFound)
+                    return true
+                }
+                guard (200..<300).contains(resp.status) else {
+                    finish(.httpError(resp.status))
+                    return true
+                }
+                opened = true
+                onOpened()
+                return consume(resp.body, endBody: resp.endBody)
+            case .bodyChunk(let chunk):
+                guard opened else {
+                    finish(.reset("response body before headers"))
+                    return false
+                }
+                return consume(chunk.data, endBody: chunk.endBody)
+            case .request, nil:
+                return true
+            }
+        }
+
+        private func consume(_ data: Data, endBody: Bool) -> Bool {
+            if !data.isEmpty {
+                do {
+                    let events = try decoder.feed(data)
+                    for event in events {
+                        guard !finished else { return true }
+                        onEvent(event)
+                    }
+                } catch {
+                    finish(.reset("chat event framing error"))
+                    return false
+                }
+            }
+            if endBody {
+                for event in decoder.finish() {
+                    guard !finished else { return true }
+                    onEvent(event)
+                }
+                finish(.ended)
+            }
+            return true
+        }
     }
 
     private let noiseHost: String
@@ -194,11 +334,14 @@ final class GhostNoiseSession {
 
     private var ws: URLSessionWebSocketTask?
     private var transport: GhostNoiseTransport?
+    private var transportReady = false
     private var controlStreamId: Int64 = 0
     private var registerId = ""
     private var controlDecoder = GhostControlDecoder()
     private var pingTask: Task<Void, Never>?
     private var invokeTasks = [UUID: Task<Void, Never>]()
+    private var pendingRequests = [Int64: PendingHTTPRequest]()
+    private var activeChatStreams = [Int64: ActiveChatStream]()
     private var outboundQueue = [Data]()
     private var drainTask: Task<Void, Never>?
     private var closed = false
@@ -223,6 +366,7 @@ final class GhostNoiseSession {
 
     func close() {
         closed = true
+        transportReady = false
         pingTask?.cancel()
         pingTask = nil
         drainTask?.cancel()
@@ -230,9 +374,171 @@ final class GhostNoiseSession {
         outboundQueue.removeAll()
         for (_, task) in invokeTasks { task.cancel() }
         invokeTasks.removeAll()
+        let requests = pendingRequests
+        pendingRequests.removeAll()
+        for (_, req) in requests {
+            req.finish(.failure(GhostChatError.notConnected))
+        }
+        let streams = activeChatStreams
+        activeChatStreams.removeAll()
+        for (_, stream) in streams {
+            stream.finish(.closed)
+        }
         ws?.cancel(with: .normalClosure, reason: nil)
         ws = nil
         transport = nil
+    }
+
+    /// Posts a user text message to Muse (`POST /chat/stream` on `.daemon`)
+    /// attributed to this device (`device_id: nodeId`) and targeting `sessionId`.
+    func sendChat(
+        message: String,
+        sessionId: String?,
+        outputModality: String = "text",
+        timeoutSeconds: Double = 60
+    ) async throws -> GhostChatAck {
+        guard !closed, transportReady, let transport else {
+            throw GhostChatError.notConnected
+        }
+        let body = try GhostChatProtocol.encodeSendChatBody(
+            message: message,
+            deviceId: nodeId,
+            sessionId: sessionId,
+            outputModality: outputModality
+        )
+        let headers = GhostChatProtocol.httpHeaders([
+            GhostHeader(key: "Content-Type", value: "application/json"),
+        ])
+
+        let streamId: Int64
+        var allFrames = [Data]()
+        do {
+            if body.count <= GhostChatProtocol.maxInlineRequestBytes {
+                let encrypted = try transport.encryptHTTPRequest(
+                    method: "POST",
+                    path: GhostChatProtocol.chatPath,
+                    body: body,
+                    service: .daemon,
+                    headers: headers
+                )
+                streamId = encrypted.streamId
+                allFrames = encrypted.frames
+            } else {
+                let opened = try transport.startStreamRequest(
+                    method: "POST",
+                    path: GhostChatProtocol.chatPath,
+                    service: .daemon,
+                    headers: headers
+                )
+                streamId = opened.streamId
+                allFrames.append(contentsOf: opened.frames)
+                var offset = body.startIndex
+                while offset < body.endIndex {
+                    let end = body.index(offset, offsetBy: GhostChatProtocol.requestChunkBytes, limitedBy: body.endIndex) ?? body.endIndex
+                    let chunk = Data(body[offset..<end])
+                    let chunkFrames = try transport.encryptBodyChunk(
+                        streamId: streamId,
+                        data: chunk,
+                        service: .daemon,
+                        endBody: end == body.endIndex
+                    )
+                    allFrames.append(contentsOf: chunkFrames)
+                    offset = end
+                }
+            }
+        } catch {
+            ws?.cancel(with: .protocolError, reason: nil)
+            throw GhostChatError.notConnected
+        }
+
+        let pending = PendingHTTPRequest()
+        pendingRequests[streamId] = pending
+        enqueueWireFrames(allFrames)
+
+        let timeoutTask = Task { @MainActor [weak self, weak pending] in
+            try? await Task.sleep(for: .seconds(timeoutSeconds))
+            guard !Task.isCancelled, let pending, !pending.finished else { return }
+            self?.pendingRequests.removeValue(forKey: streamId)
+            self?.sendReset(streamId: streamId, service: .daemon, reason: "request timeout")
+            pending.finish(.failure(GhostChatError.timeout))
+        }
+        defer { timeoutTask.cancel() }
+
+        let (status, responseBody): (Int32, Data) = try await withTaskCancellationHandler {
+            try await withCheckedThrowingContinuation { cont in
+                if pending.finished {
+                    cont.resume(throwing: GhostChatError.notConnected)
+                } else {
+                    pending.continuation = cont
+                }
+            }
+        } onCancel: {
+            Task { @MainActor [weak self, weak pending] in
+                guard let pending, !pending.finished else { return }
+                self?.pendingRequests.removeValue(forKey: streamId)
+                self?.sendReset(streamId: streamId, service: .daemon, reason: "request cancelled")
+                pending.finish(.failure(CancellationError()))
+            }
+        }
+        pendingRequests.removeValue(forKey: streamId)
+        return try GhostChatProtocol.parseSendAck(status: status, body: responseBody)
+    }
+
+    /// Subscribes to Muse's NDJSON chat event stream (`POST /chat/subscribe` on `.daemon`).
+    /// Cancelling the enclosing task cleanly resets only this stream while keeping
+    /// `/api/gadget/control` alive.
+    func subscribeChat(
+        sessionId: String?,
+        onOpened: @escaping @MainActor () -> Void,
+        onEvent: @escaping @MainActor ([String: Any]) -> Void
+    ) async -> ChatSubscriptionOutcome {
+        guard !closed, transportReady, let transport else { return .closed }
+        guard let body = try? GhostChatProtocol.encodeSubscribeBody(sessionId: sessionId) else {
+            return .closed
+        }
+        let headers = GhostChatProtocol.httpHeaders([
+            GhostHeader(key: "Content-Type", value: "application/json"),
+            GhostHeader(key: "Accept", value: "application/x-ndjson"),
+        ])
+        let streamId: Int64
+        let frames: [Data]
+        do {
+            let encrypted = try transport.encryptHTTPRequest(
+                method: "POST",
+                path: GhostChatProtocol.subscribePath,
+                body: body,
+                service: .daemon,
+                headers: headers
+            )
+            streamId = encrypted.streamId
+            frames = encrypted.frames
+        } catch {
+            ws?.cancel(with: .protocolError, reason: nil)
+            return .closed
+        }
+
+        let stream = ActiveChatStream(onOpened: onOpened, onEvent: onEvent)
+        activeChatStreams[streamId] = stream
+        enqueueWireFrames(frames)
+
+        let outcome: ChatSubscriptionOutcome = await withTaskCancellationHandler {
+            await withCheckedContinuation { cont in
+                if stream.finished {
+                    cont.resume(returning: .closed)
+                } else {
+                    stream.continuation = cont
+                }
+            }
+        } onCancel: {
+            Task { @MainActor [weak self, weak stream] in
+                guard let stream, !stream.finished else { return }
+                self?.activeChatStreams.removeValue(forKey: streamId)
+                self?.sendReset(streamId: streamId, service: .daemon, reason: "consumer closed")
+                stream.finish(.cancelled)
+            }
+        }
+        activeChatStreams.removeValue(forKey: streamId)
+        return outcome
     }
 
     func run() async -> Outcome {
@@ -305,6 +611,7 @@ final class GhostNoiseSession {
                 endBody: false
             )
             for frame in wireFrames { try await task.send(.data(frame)) }
+            transportReady = true
         } catch {
             return .closed("register failed")
         }
@@ -318,7 +625,7 @@ final class GhostNoiseSession {
             }
         }
 
-        // 4. Control stream read loop.
+        // 4. Multiplexed Noise read loop (control stream + Link chat HTTP streams).
         while !Task.isCancelled, !closed {
             let raw: Data
             do {
@@ -333,7 +640,25 @@ final class GhostNoiseSession {
             } catch {
                 return .closed("decrypt failed")
             }
-            guard let frame, frame.streamId == controlStreamId else { continue }
+            guard let frame else { continue }
+
+            if frame.streamId != controlStreamId {
+                if let stream = activeChatStreams[frame.streamId] {
+                    let ok = stream.onFrame(frame)
+                    if !ok {
+                        activeChatStreams.removeValue(forKey: frame.streamId)
+                        sendReset(streamId: frame.streamId, service: .daemon, reason: "chat stream error")
+                    } else if stream.finished {
+                        activeChatStreams.removeValue(forKey: frame.streamId)
+                    }
+                } else if let pending = pendingRequests[frame.streamId] {
+                    pending.onFrame(frame)
+                    if pending.finished {
+                        pendingRequests.removeValue(forKey: frame.streamId)
+                    }
+                }
+                continue
+            }
 
             switch frame.payload {
             case .reset:
@@ -412,6 +737,25 @@ final class GhostNoiseSession {
             ws?.cancel(with: .protocolError, reason: nil)
             return
         }
+        enqueueWireFrames(wireFrames)
+    }
+
+    private func sendReset(streamId: Int64, service: GhostServiceType, reason: String) {
+        guard !closed, transportReady, let transport else { return }
+        guard let wireFrames = try? transport.encryptReset(
+            streamId: streamId,
+            service: service,
+            code: .cancelled,
+            reason: reason
+        ) else {
+            ws?.cancel(with: .protocolError, reason: nil)
+            return
+        }
+        enqueueWireFrames(wireFrames)
+    }
+
+    private func enqueueWireFrames(_ wireFrames: [Data]) {
+        guard !closed, !wireFrames.isEmpty else { return }
         outboundQueue.append(contentsOf: wireFrames)
         guard drainTask == nil else { return }
         drainTask = Task { @MainActor [weak self] in

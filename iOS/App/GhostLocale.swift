@@ -55,6 +55,11 @@ enum AppLanguage: String, CaseIterable, Identifiable, Sendable {
         }
     }
 
+    /// Concrete BCP-47 locale identifier for on-device speech recognition (`ja-JP` or `en-US`).
+    var speechLocaleIdentifier: String {
+        resolvedCode == "ja" ? "ja-JP" : "en-US"
+    }
+
     static func resolveSystemCode(_ preferredLanguages: [String]) -> String {
         for tag in preferredLanguages {
             let lower = tag.lowercased()

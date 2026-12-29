@@ -13,16 +13,22 @@ final class GhostVoice: VoiceInput, @unchecked Sendable {
     private var stopped = false
     private var delivered: UInt = 0
     private var dropped: UInt = 0
+    private var speechListener: (@Sendable (Data) -> Void)?
 
     var enabled: Bool {
         get { lock.withLock { on } }
         set { lock.withLock { on = newValue && !stopped } }
     }
 
+    func setSpeechListener(_ listener: (@Sendable (Data) -> Void)?) {
+        lock.withLock { speechListener = listener }
+    }
+
     func stop() {
         lock.withLock {
             on = false
             stopped = true
+            speechListener = nil
         }
     }
 
@@ -30,10 +36,12 @@ final class GhostVoice: VoiceInput, @unchecked Sendable {
     var droppedFrames: UInt { lock.withLock { dropped } }
 
     func pushPCM(_ pcm: Data) {
-        lock.withLock {
-            guard on, !stopped else { return }
+        let listener = lock.withLock { () -> (@Sendable (Data) -> Void)? in
+            guard on, !stopped else { return nil }
             delivered += UInt(pcm.count / 2)
+            return speechListener
         }
+        listener?(pcm)
     }
 }
 
@@ -134,9 +142,18 @@ final class GhostVoice: VoiceInput, @unchecked Sendable {
         cachedScreen = (0, "", [])
     }
 
+    func attachSpeechPCM(_ listener: (@Sendable (Data) -> Void)?) {
+        microphone.setSpeechListener(listener)
+    }
+
     func say(_ text: String) -> Bool {
-        _ = text
-        return false
+        let trimmed = text.trimmingCharacters(in: .whitespacesAndNewlines)
+        guard !trimmed.isEmpty, GhostLink.shared.paired else { return false }
+        touchActivity()
+        Task { @MainActor in
+            await GhostLink.shared.sendChat(trimmed)
+        }
+        return true
     }
 
     func answer(_ id: UUID, _ yes: Bool) {

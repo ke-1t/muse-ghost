@@ -146,8 +146,22 @@ import Foundation
 
     func disconnect() {
         cancelPendingAsk()
-        link.disconnect()
+        link.disconnect(userInitiated: true)
         activityKind = .disconnected
+    }
+
+    func setChatForeground(_ active: Bool) {
+        link.setChatForeground(active)
+    }
+
+    func sendChat(_ text: String) {
+        Task {
+            await link.sendChat(text)
+        }
+    }
+
+    func clearChat() {
+        link.clearChat()
     }
 
     func unpair() {

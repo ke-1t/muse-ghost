@@ -112,3 +112,18 @@
 "Delivered %@" = "Delivered %@";
 "Status: %@" = "Status: %@";
 "Fork of PallavAg/mobile-dive (Apache-2.0). Unofficial — not affiliated with Meta, Apple or OpenAI." = "Fork of PallavAg/mobile-dive (Apache-2.0). Unofficial — not affiliated with Meta, Apple or OpenAI.";
+
+/* Link Chat */
+"Chat with Muse" = "Chat with Muse";
+"Type an instruction for Muse. Replies appear here." = "Type an instruction for Muse. Replies appear here.";
+"Muse is working…" = "Muse is working…";
+"Message Muse…" = "Message Muse…";
+"Send" = "Send";
+"Clear" = "Clear";
+"Replying…" = "Replying…";
+"Pair with Muse first." = "Pair with Muse first.";
+"Not connected to Muse." = "Not connected to Muse.";
+"Message is too long." = "Message is too long.";
+"Muse did not respond in time." = "Muse did not respond in time.";
+"Muse could not accept the message (HTTP %d)." = "Muse could not accept the message (HTTP %d).";
+"Could not send message to Muse." = "Could not send message to Muse.";

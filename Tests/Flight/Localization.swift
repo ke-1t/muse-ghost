@@ -80,16 +80,19 @@ import Foundation
         check(GhostL10n.tr("Settings", bundle: bundle) == "設定", "immediate switch to ja")
         check(AppLanguageStore.shared.locale.identifier == "ja", "locale updates to ja")
         check(AppLanguage.ja.preferredVoiceLocale == "ja-JP", "ja voice hint")
+        check(AppLanguage.ja.speechLocaleIdentifier == "ja-JP", "ja speech locale")
         check(notified == .ja || saved == .ja, "change notification fired for ja")
 
         AppLanguageStore.shared.select(.en)
         check(GhostL10n.tr("Settings", bundle: bundle) == "Settings", "immediate switch to en")
         check(AppLanguageStore.shared.locale.identifier == "en", "locale updates to en")
         check(AppLanguage.en.preferredVoiceLocale == "en-US", "en voice hint")
+        check(AppLanguage.en.speechLocaleIdentifier == "en-US", "en speech locale")
         check(notified == .en, "change notification fired for en")
 
         AppLanguageStore.shared.select(.system)
         check(AppLanguage.system.preferredVoiceLocale == nil, "system voice hint is nil")
+        check(["ja-JP", "en-US"].contains(AppLanguage.system.speechLocaleIdentifier), "system speech locale resolves to ja-JP or en-US")
 
         print("Passed \(count) localization checks.")
     }

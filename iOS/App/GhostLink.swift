@@ -26,6 +26,16 @@ import Foundation
     /// True while a connection or reconnection loop is running.
     @Published private(set) var connecting = false
     @Published private(set) var nodeId = ""
+    /// Dedicated UUID for this device's Muse side chat, stored in Keychain with the pairing record.
+    @Published private(set) var chatSessionId = ""
+    @Published private(set) var chatMessages: [GhostChatMessage] = []
+    @Published private(set) var chatActivity: String?
+    @Published private(set) var chatBusy = false
+    @Published private(set) var chatSubscribed = false
+    @Published private(set) var chatError: String?
+
+    /// Optional callback fired when Muse completes an assistant text reply.
+    var onAssistantReply: (@MainActor (String) -> Void)?
 
     enum StatusKind: Equatable, Sendable {
         case notPaired
@@ -81,6 +91,11 @@ import Foundation
     private var runTask: Task<Void, Never>?
     private var activeSession: GhostNoiseSession?
     private var sessionRegistered = false
+    private var chatReducer = GhostChatReducer()
+    private var chatForegroundWanted = false
+    private var chatSubscribeTask: Task<Void, Never>?
+    private var chatSideChatAwaitingFirstMessage = false
+    private var userDisconnected = false
     private var cancellables = Set<AnyCancellable>()
 
     private lazy var http: URLSession = {
@@ -125,20 +140,39 @@ import Foundation
     // MARK: - Pairing persistence (Keychain only)
 
     func reloadFromKeychain() {
-        if let stored = persistence.load(profile.keychainService) {
+        if var stored = persistence.load(profile.keychainService) {
+            if stored.chat_session_id == nil {
+                let withSession = stored.ensuringChatSessionId()
+                stored = withSession
+                try? persistence.save(withSession, profile.keychainService)
+            }
             record = stored
             paired = true
             nodeId = stored.node_id
+            let sid = stored.chat_session_id ?? ""
+            if chatSessionId != sid {
+                chatSessionId = sid
+                chatReducer = GhostChatReducer(sessionId: sid.isEmpty ? nil : sid)
+                chatSideChatAwaitingFirstMessage = false
+                chatError = nil
+                syncChatState()
+            }
             if !connected && !connecting {
                 statusKind = .pairedNotConnected
             }
         } else {
             if runTask != nil || activeSession != nil {
-                disconnect()
+                disconnect(userInitiated: false)
             }
+            stopChatSubscription()
             record = nil
             paired = false
             nodeId = ""
+            chatSessionId = ""
+            chatReducer = GhostChatReducer()
+            chatSideChatAwaitingFirstMessage = false
+            chatError = nil
+            syncChatState()
             statusKind = .notPaired
         }
     }
@@ -154,12 +188,14 @@ import Foundation
         guard parsed.isValid else {
             return GhostL10n.tr("The pairing record is missing required fields or uses a disallowed host.")
         }
+        let prepared = parsed.ensuringChatSessionId()
         do {
-            try persistence.save(parsed, profile.keychainService)
+            try persistence.save(prepared, profile.keychainService)
         } catch {
             return GhostL10n.tr("Could not save pairing to the Keychain.")
         }
-        disconnect()
+        userDisconnected = false
+        disconnect(userInitiated: false)
         reloadFromKeychain()
         guard paired else {
             return GhostL10n.tr("Could not verify saved pairing in the Keychain.")
@@ -168,7 +204,8 @@ import Foundation
     }
 
     func unpair() {
-        disconnect()
+        userDisconnected = false
+        disconnect(userInitiated: false)
         try? persistence.clear(profile.keychainService)
         reloadFromKeychain()
     }
@@ -176,6 +213,7 @@ import Foundation
     // MARK: - Session lifecycle
 
     func connect() {
+        userDisconnected = false
         if record == nil { reloadFromKeychain() }
         guard paired, record != nil, runTask == nil else { return }
         connecting = true
@@ -184,7 +222,9 @@ import Foundation
         }
     }
 
-    func disconnect() {
+    func disconnect(userInitiated: Bool = false) {
+        if userInitiated { userDisconnected = true }
+        stopChatSubscription()
         runTask?.cancel()
         runTask = nil
         activeSession?.close()
@@ -194,6 +234,174 @@ import Foundation
         if paired {
             statusKind = .pairedNotConnected
         }
+    }
+
+    // MARK: - Link chat (POST /chat/stream & POST /chat/subscribe)
+
+    /// Controls foreground chat event subscription. Backgrounding cancels only the
+    /// `/chat/subscribe` stream while leaving `/api/gadget/control` active.
+    func setChatForeground(_ active: Bool) {
+        chatForegroundWanted = active
+        if active {
+            if paired && runTask == nil && !userDisconnected {
+                connect()
+            }
+            ensureChatSubscriptionIfNeeded()
+        } else {
+            stopChatSubscription()
+        }
+    }
+
+    /// Sends an owner instruction to Muse on this device's dedicated side-chat UUID.
+    @discardableResult
+    func sendChat(_ rawText: String) async -> Bool {
+        let text = rawText.trimmingCharacters(in: .whitespacesAndNewlines)
+        guard !text.isEmpty else { return false }
+        if record == nil { reloadFromKeychain() }
+        guard paired, !chatSessionId.isEmpty else {
+            chatError = GhostL10n.tr("Pair with Muse first.")
+            return false
+        }
+
+        chatError = nil
+        let localId = UUID().uuidString.lowercased()
+        chatReducer.beginLocalSend(localId: localId, text: text)
+        syncChatState()
+
+        if !connected || activeSession == nil {
+            userDisconnected = false
+            if runTask == nil { connect() }
+            let deadline = ProcessInfo.processInfo.systemUptime + 12
+            while !connected || activeSession == nil {
+                if Task.isCancelled || !paired || ProcessInfo.processInfo.systemUptime >= deadline {
+                    break
+                }
+                try? await Task.sleep(for: .milliseconds(100))
+            }
+        }
+
+        guard let session = activeSession, connected else {
+            let note = GhostL10n.tr("Not connected to Muse.")
+            chatReducer.failLocalSend(localId: localId, errorNote: note)
+            chatError = note
+            syncChatState()
+            return false
+        }
+
+        if chatForegroundWanted && !chatSideChatAwaitingFirstMessage {
+            ensureChatSubscriptionIfNeeded()
+        }
+
+        do {
+            let ack = try await session.sendChat(message: text, sessionId: chatSessionId)
+            chatReducer.completeLocalSend(localId: localId, ack: ack)
+            chatSideChatAwaitingFirstMessage = false
+            chatError = nil
+            syncChatState()
+            if chatForegroundWanted {
+                ensureChatSubscriptionIfNeeded()
+            }
+            return true
+        } catch {
+            let note = Self.localizedChatError(error)
+            chatReducer.failLocalSend(localId: localId, errorNote: note)
+            chatError = note
+            syncChatState()
+            return false
+        }
+    }
+
+    func clearChat() {
+        chatReducer.clear()
+        chatError = nil
+        syncChatState()
+    }
+
+    private func ensureChatSubscriptionIfNeeded() {
+        guard chatForegroundWanted, connected, activeSession != nil,
+              !chatSessionId.isEmpty, !chatSideChatAwaitingFirstMessage,
+              chatSubscribeTask == nil else {
+            return
+        }
+        chatSubscribeTask = Task { @MainActor [weak self] in
+            var retryBackoff: Double = 2
+            defer {
+                self?.chatSubscribed = false
+                self?.chatSubscribeTask = nil
+            }
+            while !Task.isCancelled {
+                guard let self, self.chatForegroundWanted, self.connected,
+                      let session = self.activeSession, !self.chatSessionId.isEmpty else {
+                    return
+                }
+                let outcome = await session.subscribeChat(
+                    sessionId: self.chatSessionId,
+                    onOpened: { [weak self] in
+                        guard let self else { return }
+                        self.chatSubscribed = true
+                        self.chatSideChatAwaitingFirstMessage = false
+                        self.chatError = nil
+                        retryBackoff = 2
+                    },
+                    onEvent: { [weak self] event in
+                        self?.handleChatEvent(event)
+                    }
+                )
+                self.chatSubscribed = false
+                if Task.isCancelled || !self.chatForegroundWanted || !self.connected || self.activeSession !== session {
+                    return
+                }
+                switch outcome {
+                case .notFound:
+                    // A fresh UUID side chat does not exist until the first send_chat creates it.
+                    self.chatSideChatAwaitingFirstMessage = true
+                    return
+                case .cancelled, .closed:
+                    return
+                case .ended, .reset, .httpError:
+                    try? await Task.sleep(for: .seconds(retryBackoff))
+                    retryBackoff = min(retryBackoff * 2, 30)
+                }
+            }
+        }
+    }
+
+    private func stopChatSubscription() {
+        chatSubscribeTask?.cancel()
+        chatSubscribeTask = nil
+        chatSubscribed = false
+    }
+
+    private func handleChatEvent(_ event: [String: Any]) {
+        let applied = chatReducer.apply(event)
+        syncChatState()
+        if let completed = applied.completedAssistantText, !completed.isEmpty {
+            onAssistantReply?(completed)
+        }
+    }
+
+    private func syncChatState() {
+        chatMessages = chatReducer.messages
+        chatActivity = chatReducer.activityText
+        chatBusy = chatReducer.isBusy
+    }
+
+    private static func localizedChatError(_ error: Error) -> String {
+        if let chatError = error as? GhostChatError {
+            switch chatError {
+            case .notConnected:
+                return GhostL10n.tr("Not connected to Muse.")
+            case .messageTooLarge:
+                return GhostL10n.tr("Message is too long.")
+            case .timeout:
+                return GhostL10n.tr("Muse did not respond in time.")
+            case .httpStatus(let code):
+                return GhostL10n.format("Muse could not accept the message (HTTP %d).", Int(code))
+            case .emptyMessage, .eventTooLarge, .responseTooLarge, .invalidAcknowledgement, .streamReset, .encodeFailed:
+                return GhostL10n.tr("Could not send message to Muse.")
+            }
+        }
+        return GhostL10n.tr("Could not send message to Muse.")
     }
 
     private func connectionLoop() async {
@@ -252,6 +460,10 @@ import Foundation
                     self.connected = true
                     self.connecting = false
                     self.statusKind = .connected
+                    self.chatSideChatAwaitingFirstMessage = false
+                    self.chatReducer.resetForReconnect()
+                    self.syncChatState()
+                    self.ensureChatSubscriptionIfNeeded()
                 },
                 onInvoke: { [weak self] message in
                     guard let self else { return nil }
@@ -269,6 +481,7 @@ import Foundation
             )
             activeSession = session
             let outcome = await session.run()
+            stopChatSubscription()
             activeSession = nil
             connected = false
             if sessionRegistered { backoff = 2 }
@@ -280,6 +493,10 @@ import Foundation
                 record = nil
                 paired = false
                 nodeId = ""
+                chatSessionId = ""
+                chatReducer = GhostChatReducer()
+                chatError = nil
+                syncChatState()
                 statusKind = .removedByMuse
                 return
             case .authRejected:

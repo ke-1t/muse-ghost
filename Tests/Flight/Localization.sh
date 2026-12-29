@@ -172,6 +172,7 @@ ios_swift = [
     "iOS/App/GhostLink.swift",
     "iOS/App/GhostBLEPeripheral.swift",
     "iOS/App/GhostQRScanner.swift",
+    "iOS/App/GhostSpeech.swift",
 ]
 mac_swift = [
     "macOS/App/MuseGhostMacApp.swift",
@@ -198,6 +199,11 @@ for proj in ["iOS/project.yml", "macOS/project.yml"]:
 
 prep_mac = pathlib.Path("Tools/prepare-mac.sh").read_text(encoding="utf-8")
 assert "iOS/App/GhostLocale.swift" in prep_mac, "Tools/prepare-mac.sh must stage GhostLocale.swift"
+assert "iOS/App/GhostChat.swift" in prep_mac, "Tools/prepare-mac.sh must stage GhostChat.swift"
+
+ios_yml = pathlib.Path("iOS/project.yml").read_text(encoding="utf-8")
+assert "NSSpeechRecognitionUsageDescription:" in ios_yml, "iOS/project.yml missing NSSpeechRecognitionUsageDescription"
+assert "Speech.framework" in ios_yml, "iOS/project.yml missing Speech.framework"
 
 print(
     f"Passed localization table parity ({total_keys} keys across {len(pairs)} pairs), "
